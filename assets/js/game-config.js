@@ -585,25 +585,21 @@ window.ArdayGameConfig = {
       "挂钟": [
         ["木框挂钟","▧","buy-furniture-catalog-050","60",""]
       ],
-      "花瓶": [
+      "花艺": [
         ["陶土花瓶","▧","buy-furniture-catalog-010","40",""],
         ["陶艺摆件","▧","buy-furniture-catalog-112","60",""],
-        ["落地陶瓷瓶","▧","buy-furniture-catalog-122","150",""]
+        ["落地陶瓷瓶","▧","buy-furniture-catalog-122","150",""],
+        ["花束","▧","buy-furniture-catalog-074","30",""],
+        ["棕榈树","▧","buy-furniture-catalog-020","80",""],
+        ["龟背竹盆栽","▧","buy-furniture-catalog-113","100",""]
       ],
       "摆件": [
         ["黄铜地球仪","▧","buy-furniture-catalog-123","120",""],
         ["金属雕塑","▧","buy-furniture-catalog-124","150",""],
         ["玻璃微景观","▧","buy-furniture-catalog-125","100",""]
       ],
-      "花束": [
-        ["花束","▧","buy-furniture-catalog-074","30",""]
-      ],
       "镜子": [
         ["拱形镜","▧","buy-furniture-catalog-085","180",""]
-      ],
-      "绿植": [
-        ["棕榈树","▧","buy-furniture-catalog-020","80",""],
-        ["龟背竹盆栽","▧","buy-furniture-catalog-113","100",""]
       ],
       "屏风": [
         ["屏风","▧","buy-furniture-catalog-005","250",""]
