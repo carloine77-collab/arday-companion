@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v385";
+const CACHE_NAME = "arday-shell-v386";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -40,7 +40,7 @@ const APP_SHELL = [
   "./assets/js/dungeon-board.js?v=20261121-global-balance4",
   "./assets/js/game-data/exchange-data.js?v=20261122-exchange-terminal1",
   "./assets/js/game.js?v=20261129-walk-gait-rebuild1",
-  "./assets/icons/arday-icon.svg?v=20261129-icon-refresh1"
+  "./assets/icons/arday-icon-180.png?v=20261129-icon-png1"
 ];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
