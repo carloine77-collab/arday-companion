@@ -635,7 +635,8 @@ window.ArdayGameConfig = {
         ["电脑","▧","buy-furniture-catalog-094","3900",""],
         ["任务板","▧","buy-furniture-catalog-071","50",""],
         ["跑步机","▧","buy-furniture-catalog-077","2140",""],
-        ["哑铃架","▧","buy-furniture-catalog-034","250",""]
+        ["哑铃架","▧","buy-furniture-catalog-034","250",""],
+        ["力量敏捷训练架","▧","buy-furniture-combat-training-rig","2680",""]
       ],
       "休闲互动": [
         ["木鱼","▧","buy-furniture-wooden-fish","68",""]
