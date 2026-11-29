@@ -1161,7 +1161,7 @@ window.ArdayFurnitureModels = (() => {
      const pillow=sphere(x,.52,-.62,.34,.13,.24,m.cream);pillow.rotation.x=-.16;
     }
    }else if(modelName==='力量敏捷训练架'){
-    action=()=>openFurnitureActions('dumbbellRack',id);
+    action=()=>openFurnitureActions('combatTrainingRig',id);
     width=1.58;depth=1.34;height=2.08;
     const frame=mat(0x343b40,.42,.72),steel=mat(0xaeb8bb,.28,.78),rubber=mat(0x252a2d,.92),bench=mat(0x79604c,.94),stitch=mat(0xb59a79,.88);
     // Compact strength-and-agility station: squat frame, pull-up bar, bench and step platform.
