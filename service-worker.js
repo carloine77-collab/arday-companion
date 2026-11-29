@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v374";
+const CACHE_NAME = "arday-shell-v375";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -9,7 +9,7 @@ const APP_SHELL = [
   "./assets/css/game-world.css?v=20261123-recruit-reply2",
   "./assets/css/game-career.css?v=20261128-guild-referral-quota1",
   "./assets/css/exchange.css?v=20261123-exchange-owned1",
-  "./assets/css/commission.css?v=20261123-commission-owned1",
+  "./assets/css/commission.css?v=20261129-special-empty-warm1",
 
   "./assets/css/dungeon-board.css?v=20261123-board-css-dedupe1",
   "./assets/css/ui-foundation.css?v=20261123-tokens-only1",
@@ -17,7 +17,7 @@ const APP_SHELL = [
   "./assets/js/furniture-catalog.js?v=20261129-functional-furniture1",
   "./assets/js/game-data/dungeon-data.js?v=20261121-long-progression1",
   "./assets/js/commission-data.js?v=20261122-special1",
-  "./assets/js/commission-system.js?v=20261122-special2",
+  "./assets/js/commission-system.js?v=20261129-special-discovery-day-fix1",
   "./assets/js/game-data/career-data.js?v=20261123-infinite-org-team1",
   "./assets/js/schedule-engine.js?v=20261129-combat-training2",
   "./assets/js/food-models.js?v=20261122-food-models2",
