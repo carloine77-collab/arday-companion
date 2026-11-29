@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v370";
+const CACHE_NAME = "arday-shell-v371";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -13,13 +13,13 @@ const APP_SHELL = [
 
   "./assets/css/dungeon-board.css?v=20261123-board-css-dedupe1",
   "./assets/css/ui-foundation.css?v=20261123-tokens-only1",
-  "./assets/js/game-config.js?v=20261128-player-meals1",
-  "./assets/js/furniture-catalog.js?v=20261128-decor-aliases1",
+  "./assets/js/game-config.js?v=20261129-combat-furniture1",
+  "./assets/js/furniture-catalog.js?v=20261129-functional-furniture1",
   "./assets/js/game-data/dungeon-data.js?v=20261121-long-progression1",
   "./assets/js/commission-data.js?v=20261122-special1",
   "./assets/js/commission-system.js?v=20261122-special2",
   "./assets/js/game-data/career-data.js?v=20261123-infinite-org-team1",
-  "./assets/js/schedule-engine.js?v=20261123-org-schedule1",
+  "./assets/js/schedule-engine.js?v=20261129-combat-training1",
   "./assets/js/food-models.js?v=20261122-food-models2",
   "./assets/js/furniture-models-bathroom.js?v=20261123-cabinet-top-surfaces2",
   "./assets/js/furniture-models-bedroom.js?v=20261123-seat-cushion1",
@@ -28,18 +28,18 @@ const APP_SHELL = [
   "./assets/js/furniture-models-living.js?v=20261128-blue-velvet-sectional3",
   "./assets/js/furniture-models-office.js?v=20261123-cabinet-top-surfaces2",
   "./assets/js/furniture-models-tables.js?v=20261123-table-builder-fix1",
-  "./assets/js/furniture-models.js?v=20261123-cabinet-top-surfaces2",
+  "./assets/js/furniture-models.js?v=20261129-wooden-fish-training-rig1",
   "./assets/js/furniture-placement.js?v=20261129-support-footprint-fix2",
   "./assets/js/economy.js?v=20261123-schedule-goals1",
   "./assets/js/chat-copy.js?v=20261119a",
   "./assets/js/chat-system.js?v=20261119a",
-  "./assets/js/letter-copy.js?v=20261128-absence-letters2",
+  "./assets/js/letter-copy.js?v=20261129-meal-missed-letters2",
   "./assets/js/character-tap-lines.js?v=20261119a",
   "./assets/js/character-model.js?v=20261128-hairline-rebuild2",
   "./assets/js/hall/hall-scene.js?v=20261122-exchange-label2",
   "./assets/js/dungeon-board.js?v=20261121-global-balance4",
   "./assets/js/game-data/exchange-data.js?v=20261122-exchange-terminal1",
-  "./assets/js/game.js?v=20261129-meal-letters-emotion-exclusive1",
+  "./assets/js/game.js?v=20261129-functional-furniture-meals2",
   "./assets/icons/arday-icon.svg"
 ];
 self.addEventListener("install", event => {
