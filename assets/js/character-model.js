@@ -186,6 +186,10 @@
       const hairCap=mesh(head,hairCapGeometry,hair,"wolfcut-continuous-crown-shell");
       hairCap.position.set(0,.49,-.035);hairCap.scale.set(.414,.385,.365);hairCap.userData.characterOutline=true;
       hairCap.material.side=T.FrontSide;
+      // A rear-only scalp shell closes the exposed occipital area without covering the face.
+      const rearHairGeometry=new T.SphereGeometry(1,48,32,Math.PI,Math.PI,0,1.92);madeGeometries.add(rearHairGeometry);
+      const rearHair=mesh(head,rearHairGeometry,hairLight,"wolfcut-occipital-shell");
+      rearHair.position.set(0,.49,-.038);rearHair.scale.set(.418,.39,.374);rearHair.material.side=T.DoubleSide;rearHair.userData.characterOutline=true;
       // Four overlapping curved fringe panels follow the forehead instead of
       // spanning it with a few flat triangles. Their root overlaps the crown.
       const makeFringePanel=(name,cx,width,tipY,material)=>{
@@ -241,9 +245,9 @@
         lock.userData.characterOutline=true;return lock;
       };
       // Layered nape strands overlap the rear shell and taper toward the neck.
-      makeWolfLock("wolfcut-nape-center",0,-.075,-.205,.12,.88,.13,.015);
-      makeWolfLock("wolfcut-nape-left",-.13,-.045,-.205,.105,.78,.12,-.10,hairLight);
-      makeWolfLock("wolfcut-nape-right",.13,-.045,-.205,.105,.78,.12,.10,hairLight);
+      makeWolfLock("wolfcut-nape-center",0,-.055,-.315,.13,.78,.15,.015);
+      makeWolfLock("wolfcut-nape-left",-.13,-.035,-.305,.112,.72,.14,-.10,hairLight);
+      makeWolfLock("wolfcut-nape-right",.13,-.035,-.305,.112,.72,.14,.10,hairLight);
       // Temple and cheek-framing panels form a continuous transition at both sides.
       makeWolfLock("wolfcut-temple-left",-.315,.34,.055,.105,.52,.11,-.10);
       makeWolfLock("wolfcut-temple-right",.315,.34,.055,.105,.52,.11,.10);
@@ -256,10 +260,11 @@
         ellipsoid(finger.tip,0,-.010,.002,.008,.017,.008,skin,"finger-distal");
       }
       for(const l of legs){
-        const shoeMount=new T.Group();shoeMount.position.set(0,.11,.02);l.foot.add(shoeMount);
-        const heel=ellipsoid(shoeMount,0,-.135,-.045,.103,.092,.11,shoe,"shoe-heel-quarter");heel.userData.characterOutline=true;
-        const toeUpper=ellipsoid(l.toe,0,-.02,.035,.102,.078,.095,shoe,"shoe-articulated-toe");toeUpper.userData.characterOutline=true;
-        const base=ellipsoid(shoeMount,0,-.237,.025,.101,.016,.16,sole,"shoe-sole");base.userData.characterOutline=true;
+        const shoeMount=new T.Group();shoeMount.position.set(0,.15,.02);l.foot.add(shoeMount);
+        // One continuous upper overlaps the trouser cuff and heel; the toe is no longer a detached bone-mounted piece.
+        const upper=ellipsoid(shoeMount,0,-.115,.035,.105,.14,.19,shoe,"shoe-continuous-upper");upper.userData.characterOutline=true;
+        const toeCap=ellipsoid(shoeMount,0,-.145,.145,.101,.095,.09,shoe,"shoe-rounded-toe-cap");toeCap.userData.characterOutline=true;
+        const base=ellipsoid(shoeMount,0,-.265,.055,.103,.018,.17,sole,"shoe-continuous-sole");base.userData.characterOutline=true;
       }
       const shadow=new T.Mesh(new T.CircleGeometry(.48,32),new T.MeshBasicMaterial({color:0x40362d,transparent:true,opacity:.18,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.018;person.add(shadow);
       bodyMesh.updateMatrixWorld(true);skeleton.update();
