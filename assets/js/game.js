@@ -339,7 +339,7 @@ function inventoryOriginalPrice(entity){
 function recycleInventoryItem(index){
  const entity=s.inventory[index];if(!entity)return;const original=inventoryOriginalPrice(entity);if(original<=0){toast('该物品暂时无法回收');return}
  const refund=Math.round(original*.3),name=entity.name,isDungeonItem=entity.kind==='dungeon-item';s.inventory.splice(index,1);
- if(isDungeonItem)s.points=(Number(s.points)||0)+refund;else{s.money=(Number(s.money)||0)+refund;moneyRecord('shared','income',refund,'背包回收：'+name)}
+ if(isDungeonItem||entity.exchangeCurrency==='points')s.points=(Number(s.points)||0)+refund;else{s.money=(Number(s.money)||0)+refund;moneyRecord('shared','income',refund,'背包回收：'+name)}
  save();render();openTab('物品',true);toast('已回收：'+name);
 }
 function recyclePantryIngredient(key){
@@ -1225,6 +1225,7 @@ function finishImmediateInteraction(at=Date.now()){
  s.activeInteraction=null;
  const activity=normalizeActivity(interaction.activity),meta=activityMeta[activity];
  if(activity==='guildTraining')grantGuildTrainingAttribute(at);
+ if(activity==='combatTraining')grantCombatTrainingAttribute(at);
  if(activity==='walk')discoverSpecialCommission(at);
  if(meta){
   const effects={...(meta.effect||{})};
@@ -1259,6 +1260,7 @@ function beginImmediateInteraction(action,options={}){
  if(s.activeDungeon){toast('副本进行中，暂时无法进行即时互动');return false}
  const activity=normalizeActivity(action),meta=activityMeta[activity];
  if(!meta||activity==='idle'||!['short','long'].includes(meta.duration))return false;
+ if(activity==='combatTraining'&&combatTrainingDailyCount()>=3){saySystem('今天的力量与敏捷训练额度已经用完。');return false;}
  if(meta.duration==='short'&&!['furniture','window'].includes(options.source))return false;
  const now=Date.now(),hourKey=keyAt(now)+'-'+new Date(now).getHours();
  if(activity==='guildTraining'&&(!isGuildMember()||s.guildTrainingDate===keyAt(now))){saySystem(!isGuildMember()?'只有公会成员才能参加公会训练。':'今天已经完成过公会训练了。');return false}
@@ -1289,7 +1291,7 @@ function beginImmediateInteraction(action,options={}){
  const startedAt=now,durationMs=meta.duration==='short'?24000:120000;
  const nextScheduleBoundary=new Date(now);nextScheduleBoundary.setMinutes(0,0,0);nextScheduleBoundary.setHours(nextScheduleBoundary.getHours()+1);
  if(startedAt+durationMs>nextScheduleBoundary.getTime()){say('这段时间不够完成互动，等下一段日程开始再说吧。');return false}
- if(meta.duration==='long'&&!consumeDailyChanceAttempt('日程互动申请',now))return false;
+ if(meta.duration==='long'&&activity!=='combatTraining'&&!consumeDailyChanceAttempt('日程互动申请',now))return false;
  s.interactionAttempts[attemptKey]=[...attempts,attemptId];
  Object.keys(s.interactionAttempts).forEach(key=>{if(key.slice(0,10)<hourKey.slice(0,10))delete s.interactionAttempts[key]});save();
  if(meta.duration==='long'&&Math.random()<immediateInteractionRefusalRate){rejectActivityProposal(activity);save();return false}
@@ -1321,7 +1323,7 @@ function furnitureKindForPlaced(item){
  if(/钢琴/.test(name))return 'piano';
  if(/洗衣机/.test(name))return 'washingMachine';
  if(/跑步机/.test(name))return 'treadmill';
- if(/哑铃架/.test(name))return 'dumbbellRack';
+ if(/力量敏捷训练架|哑铃架/.test(name))return 'dumbbellRack';
  if(/窗户|^窗$/.test(name))return 'window';
  if(/海报|壁画|照片墙/.test(name))return 'wallArt';
  if(/坐垫/.test(name))return 'cushion';
@@ -1395,10 +1397,7 @@ function processActivityAt(value){
     s.mealMissedKeys.push(missedKey);s.mealMissedKeys=s.mealMissedKeys.slice(-60);
     s.mealPrepMisses=Math.max(0,Number(s.mealPrepMisses)||0)+1;
    }
-   if(s.lastMealLetterDay!==key){
-    const missedLetter=writeArdayLetter(d.getTime(),'meal-missed',{misses:Math.max(0,Number(s.mealPrepMisses)||0)});
-    if(missedLetter)s.lastMealLetterDay=key;
-   }
+   writeArdayLetter(d.getTime(),'meal-missed',{misses:Math.max(0,Number(s.mealPrepMisses)||0)});
    if(s.lastMealPromptDay!==key){
     const misses=Math.max(0,Number(s.mealPrepMisses)||0);
     say(misses>=3?'你已经好几顿没给我做饭了。是最近太忙，还是不想再给我准备了？':'今天怎么没给我准备饭？是忘了，还是有什么原因？');
@@ -1418,6 +1417,7 @@ function processActivityAt(value){
  }
  if(sessionStart&&!s.activeInteraction){
   if(activity==='guildTraining')grantGuildTrainingAttribute(d.getTime());
+  if(activity==='combatTraining')grantCombatTrainingAttribute(d.getTime());
   if(activity==='walk')discoverSpecialCommission(d.getTime());
   if(ev?.kind==='autonomous'){
    const notes={laundry:'阿尔把一轮衣物洗好了。',exercise:'阿尔自己锻炼了一会儿。',playPiano:'阿尔在钢琴前坐了一阵。',walk:'阿尔出门散了会儿步。',read:'阿尔读了一会儿书。',music:'阿尔听了一阵音乐。',listenRecords:'阿尔听了一阵唱片。'};
@@ -1511,7 +1511,7 @@ function openFurnitureActions(kind,furnitureId=null){
  drawer.classList.remove('open','furniture-drawer','shop-drawer','profile-expanded');
  const targetItem=window.ArdayGetFurnitureHotspot?.(furnitureId)?.__furnitureItem||null;
  const room=targetItem?.room||(s.placed||[]).find(item=>String(item.id)===String(furnitureId))?.room||(stage.classList.contains('bathroom-mode')?'bathroom':stage.classList.contains('bedroom-mode')?'bedroom':stage.classList.contains('kitchen-mode')?'kitchen':'living');
- const actions=Object.entries(set.activities||{}).filter(([activity,meta])=>activityMeta[activity]&&furnitureRequirementAvailable(activityMeta[activity].requires,room)&&(activity!=='guildTraining'||(isGuildMember()&&s.guildTrainingDate!==keyAt(Date.now()))));
+ const actions=Object.entries(set.activities||{}).filter(([activity,meta])=>activityMeta[activity]&&furnitureRequirementAvailable(activityMeta[activity].requires,room)&&(activity!=='guildTraining'||(isGuildMember()&&s.guildTrainingDate!==keyAt(Date.now())))&&(activity!=='combatTraining'||combatTrainingDailyCount()<3));
  const blockedReason=furnitureInteractionBlockReason();
  const stageRect=stage.getBoundingClientRect();
  const hotspot=window.ArdayGetFurnitureHotspot?.(furnitureId)||Array.from(stage.querySelectorAll('.furniture-hotspot')).find(button=>button.dataset.furnitureId===String(furnitureId||''));
@@ -1887,6 +1887,31 @@ function grantGuildTrainingAttribute(at=Date.now()){
  const key=eligible[Math.floor(Math.random()*eligible.length)];s.attributes[key]=clamp(s.attributes[key])+1;s.combat=Math.round(keys.reduce((sum,name)=>sum+(Number(s.attributes[name])||0),0)/keys.length);
  remember('guild-training','完成公会训练：'+({agility:'敏捷',strength:'力量',intelligence:'智力',perception:'感知',willpower:'意志'}[key])+' +1',1);
  say('训练结束了。今天的状态还不错，'+({agility:'敏捷',strength:'力量',intelligence:'智力',perception:'感知',willpower:'意志'}[key])+'有了些进步。');save();return {ok:true,key};
+}
+function combatTrainingDailyCount(at=Date.now()){
+ const progress=s.combatTrainingProgress;
+ return progress?.day===keyAt(at)?Math.max(0,Math.min(3,Math.floor(Number(progress.count)||0))):0;
+}
+function grantCombatTrainingAttribute(at=Date.now()){
+ const day=keyAt(at),count=combatTrainingDailyCount(at);
+ if(count>=3)return {ok:false,reason:'今天的训练额度已用完'};
+ const eligible=['strength','agility'].filter(key=>Number(s.attributes?.[key])<100);
+ if(!eligible.length)return {ok:false,reason:'力量与敏捷均已达到上限'};
+ const key=eligible[Math.floor(Math.random()*eligible.length)];
+ s.attributes[key]=Math.min(100,(Number(s.attributes[key])||0)+1);
+ s.combat=Math.round(['agility','strength','intelligence','perception','willpower'].reduce((sum,name)=>sum+(Number(s.attributes[name])||0),0)/5);
+ s.combatTrainingProgress={day,count:count+1};
+ const label=key==='strength'?'力量':'敏捷';
+ remember('combat-training','完成力量敏捷训练：'+label+' +1',1);
+ say('今天的训练有了结果。'+label+'提高了 1 点。还剩 '+(2-count)+' 次训练额度。');
+ save();render();return {ok:true,key,count:count+1};
+}
+function tapWoodenFish(item){
+ const reward=Math.round((.5+Math.random())*10)/10;
+ s.money=Number(((Number(s.money)||0)+reward).toFixed(1));
+ moneyRecord('shared','income',reward,'敲击木鱼：'+(item?.name||'木鱼'));
+ save();render();toast('木鱼响了一声，获得 ¥'+reward.toFixed(1));
+ return reward;
 }
 function organizationWeekKey(date=new Date()){const d=new Date(date);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function createOrganizationMaterialStock(guildId,week){
@@ -2318,15 +2343,31 @@ function purchaseDungeonExchangeItem(id){
  remember('purchase','积分兑换：'+item.name,2);
  save();render();toast('兑换成功：'+item.name);return true;
 }
+function purchaseCombatTrainingFurniture(){
+ const price=180;
+ if(s.activeDungeon){toast('副本进行中无法兑换');return false}
+ if((Number(s.points)||0)<price){toast('积分不足，还差 '+(price-(Number(s.points)||0))+' 积分');return false}
+ const entity=addInventoryItem('力量敏捷训练架','furniture');
+ if(!entity){toast('兑换失败');return false}
+ entity.originalPrice=price;entity.exchangePrice=price;entity.exchangeCurrency='points';
+ s.points-=price;
+ addEvent('兑换训练器材','力量敏捷训练架已放入背包，可摆放并加入日程。','player-action');
+ remember('purchase','积分兑换：力量敏捷训练架',2);
+ save();render();toast('兑换成功：力量敏捷训练架');return true;
+}
 function showExchange(activeType='all'){
  closeCalendar();
  $('drawer').classList.remove('exchange-drawer','shop-drawer','profile-expanded','furniture-drawer');
  $('drawer').classList.add('exchange-drawer');
  $('drawerTitle').textContent='兑换区';
  $('choices').className='choices exchange-view';
- const filters=[['all','全部'],['buff','增益类'],['life','保命类'],['tactical','战术干预'],['probability','概率类']];
+ const filters=[['all','全部'],['buff','增益类'],['life','保命类'],['tactical','战术干预'],['probability','概率类'],['training','训练器材']];
+ const isTraining=activeType==='training';
  const items=Object.entries(DUNGEON_ITEM_CATALOG).filter(([id,item])=>activeType==='all'||item.type===activeType);
- const cards=items.map(([id,item],index)=>{
+ const trainingPrice=180,trainingOwned=s.inventory.filter(entry=>entry?.kind==='furniture'&&entry.name==='力量敏捷训练架').length;
+ const trainingBlocked=!!s.activeDungeon,trainingPoor=(Number(s.points)||0)<trainingPrice;
+ const trainingCard='<article class="exchange-product"><div class="exchange-product-art"><span>✣</span><small>TR-01</small></div><div class="exchange-product-main"><div class="exchange-product-kind">训练器材</div><h3>力量敏捷训练架</h3><p>摆放后可进行力量与敏捷训练；每次完成随机提升其中一项 1 点，每日合计最多提升 3 点。</p><div class="exchange-product-stock">'+(trainingOwned?'持有 '+trainingOwned+' 件':'尚未持有')+'</div></div><div class="exchange-product-action"><strong>'+trainingPrice+' <small>PT</small></strong><button type="button" data-exchange-training-buy '+(trainingBlocked||trainingPoor?'disabled':'')+'>'+(trainingBlocked?'副本中':trainingPoor?'积分不足':'兑换')+'</button></div></article>';
+ const cards=isTraining?trainingCard:items.map(([id,item],index)=>{
   const price=Number(DUNGEON_EXCHANGE_PRICES[id])||0;
   const owned=s.inventory.filter(entry=>entry?.kind==='dungeon-item'&&entry.itemId===id).length;
   const blocked=!!s.activeDungeon,poor=(Number(s.points)||0)<price;
@@ -2334,15 +2375,20 @@ function showExchange(activeType='all'){
   const code='EX-'+String(Object.keys(DUNGEON_ITEM_CATALOG).indexOf(id)+1).padStart(2,'0');
   return '<article class="exchange-product"><div class="exchange-product-art"><span>'+item.icon+'</span><small>'+code+'</small></div><div class="exchange-product-main"><div class="exchange-product-kind">'+DUNGEON_ITEM_TYPE_LABELS[item.type]+'</div><h3>'+item.name+'</h3><p>'+detail+'</p><div class="exchange-product-stock">'+(owned?'持有 '+owned+' 件':'尚未持有')+'</div></div><div class="exchange-product-action"><strong>'+price+' <small>PT</small></strong><button type="button" data-exchange-buy="'+id+'" '+(blocked||poor?'disabled':'')+'>'+(blocked?'副本中':poor?'积分不足':'兑换')+'</button></div></article>';
  }).join('');
+ const resultCount=isTraining?1:items.length,totalCount=Object.keys(DUNGEON_ITEM_CATALOG).length+1;
  $('choices').innerHTML=
   '<section class="exchange-masthead"><div class="exchange-orbit"><i></i><b>✦</b></div><div class="exchange-heading"><small>ARDAY / MATERIAL EXCHANGE</small><h2>物资兑换</h2><span>FIELD EQUIPMENT DIVISION</span></div><div class="exchange-balance"><small>AVAILABLE POINTS</small><strong>'+Number(s.points||0).toLocaleString('zh-CN')+'</strong><em>PT</em></div><span class="exchange-index">EXCHANGE<br>DEPOT / 04</span></section>'+
   '<nav class="exchange-filters">'+filters.map(([id,label])=>'<button type="button" data-exchange-filter="'+id+'" class="'+(activeType===id?'active':'')+'">'+label+'</button>').join('')+'</nav>'+
-  '<div class="exchange-results-head"><span>物资目录</span><b>'+items.length.toString().padStart(2,'0')+' / '+Object.keys(DUNGEON_ITEM_CATALOG).length+'</b></div>'+
+  '<div class="exchange-results-head"><span>物资目录</span><b>'+resultCount.toString().padStart(2,'0')+' / '+totalCount+'</b></div>'+
   '<div class="exchange-product-grid">'+(cards||'<div class="exchange-empty">NO MATCHING EQUIPMENT</div>')+'</div>';
  $('choices').querySelectorAll('[data-exchange-filter]').forEach(button=>button.onclick=()=>showExchange(button.dataset.exchangeFilter));
  $('choices').querySelectorAll('[data-exchange-buy]').forEach(button=>button.onclick=()=>{
   const scroll=$('choices').scrollTop;
   if(purchaseDungeonExchangeItem(button.dataset.exchangeBuy)){showExchange(activeType);$('choices').scrollTop=scroll}
+ });
+ $('choices').querySelectorAll('[data-exchange-training-buy]').forEach(button=>button.onclick=()=>{
+  const scroll=$('choices').scrollTop;
+  if(purchaseCombatTrainingFurniture()){showExchange(activeType);$('choices').scrollTop=scroll}
  });
  $('drawer').classList.add('open');
 }
@@ -2893,7 +2939,13 @@ function initArday3D(){
     const radius=variant==='龟背竹'?.43:.37,points=Array.from({length:16},(_,i)=>[Math.cos(i*Math.PI/8)*radius,Math.sin(i*Math.PI/8)*radius]);
     item.collisionParts=[points];
    }
-   item.kind=record?.kind||(name.startsWith('成品食物·')?'food':'furniture');item.owned=item.kind!=='scene';item.expiresAt=Number(record?.expiresAt)||null;item.preparedBy=record?.preparedBy||null;if(group.userData.lampLight){item.lightOn=record?.lightOn!==false;const light=practicalLights.find(x=>x.light===group.userData.lampLight);if(light){light.enabled=item.lightOn;if(light.glow)light.glow.visible=item.lightOn}}item.wallAxis=wallAxis;item.wallSide=wallSide;item.wallRange=4.5;item.surfaceType=surfaceType;item.surfaceY=surfaceY;item.supportId=supportId;
+   item.kind=record?.kind||(name.startsWith('成品食物·')?'food':'furniture');item.owned=item.kind!=='scene';item.expiresAt=Number(record?.expiresAt)||null;item.preparedBy=record?.preparedBy||null;
+   if(modelName==='木鱼'){
+    item.button.classList.add('furniture-hotspot-wooden-fish');
+    item.button.textContent='敲';item.button.setAttribute('aria-label','敲击木鱼，获得随机人民币');
+    Object.assign(item.button.style,{width:'64px',height:'64px',minWidth:'64px',minHeight:'64px',borderRadius:'50%',background:'rgba(244,232,211,.96)',border:'1px solid rgba(112,75,45,.68)',color:'#65452f',fontSize:'21px',fontWeight:'700',touchAction:'manipulation'});
+    item.action=()=>tapWoodenFish(item);
+   }if(group.userData.lampLight){item.lightOn=record?.lightOn!==false;const light=practicalLights.find(x=>x.light===group.userData.lampLight);if(light){light.enabled=item.lightOn;if(light.glow)light.glow.visible=item.lightOn}}item.wallAxis=wallAxis;item.wallSide=wallSide;item.wallRange=4.5;item.surfaceType=surfaceType;item.surfaceY=surfaceY;item.supportId=supportId;
    item.dyeMaterials=[];group.traverse(object=>{if(object.isMesh&&!object.userData.inkOutline&&object.material){const materials=Array.isArray(object.material)?object.material:[object.material];materials.forEach(material=>{if(material?.userData?.dyeable&&!item.dyeMaterials.includes(material))item.dyeMaterials.push(material)})}});
    if(record?.dyeColor)item.dyeMaterials.forEach(material=>material.color.setHex(record.dyeColor));item.dyeColor=record?.dyeColor||null;
    if(restoring){
