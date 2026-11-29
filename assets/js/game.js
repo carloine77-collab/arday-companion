@@ -100,7 +100,7 @@ function refreshDungeonUnlocks(){
  DUNGEON_TIERS.forEach((tier,index)=>{if(index===0)return;const previous=DUNGEON_TIERS[index-1],needed=DUNGEON_CLEAR_REQUIREMENTS[tier]||0;if((Number(s.dungeonProgress[previous])||0)>=needed&&!s.dungeonUnlocks.includes(tier))s.dungeonUnlocks.push(tier)});
 }
 refreshDungeonUnlocks();
-s.mealPrepMisses=Math.max(0,Number(s.mealPrepMisses)||0);s.mealMissedKeys=Array.isArray(s.mealMissedKeys)?s.mealMissedKeys:[];s.statusBuffs=s.statusBuffs&&typeof s.statusBuffs==='object'?s.statusBuffs:{};s.gameStartedAt=Number(s.gameStartedAt)||Date.now();if(s.introNarrationCompleted&&!Number(s.lastPlayerInteractionAt))s.lastPlayerInteractionAt=Date.now();if(isFreshInstall){s.energy=18;s.hunger=18;s.clean=18;s.fun=18;s.statusBuffs.fatal={active:true,since:Date.now(),nextEffectAt:Date.now()+12*3600000};s.introStage='awaiting-first-aid';}delete s.attach;delete s.roomCondition;s.events=(s.events||[]).filter(event=>event&&(['arday-letter','shared-goal-proposal','life-memory','life-evening','relationship-conflict','daily','autonomous','long','system-action'].includes(event.type)||event.category==='letter'||event.category==='system')).map(event=>({...event,category:['arday-letter','shared-goal-proposal','life-memory','life-evening'].includes(event.type)||event.category==='letter'?'letter':'system'})).filter(event=>event.title!=='新的一天');
+s.mealPrepMisses=Math.max(0,Number(s.mealPrepMisses)||0);s.mealMissedKeys=Array.isArray(s.mealMissedKeys)?s.mealMissedKeys:[];s.statusBuffs=s.statusBuffs&&typeof s.statusBuffs==='object'?s.statusBuffs:{};if(s.statusBuffs.depressed?.active&&s.statusBuffs.joyful?.active){const joyful=s.statusBuffs.joyful;s.statusBuffs.joyful={...joyful,active:false,since:0,nextEffectAt:0}}s.gameStartedAt=Number(s.gameStartedAt)||Date.now();if(s.introNarrationCompleted&&!Number(s.lastPlayerInteractionAt))s.lastPlayerInteractionAt=Date.now();if(isFreshInstall){s.energy=18;s.hunger=18;s.clean=18;s.fun=18;s.statusBuffs.fatal={active:true,since:Date.now(),nextEffectAt:Date.now()+12*3600000};s.introStage='awaiting-first-aid';}delete s.attach;delete s.roomCondition;s.events=(s.events||[]).filter(event=>event&&(['arday-letter','shared-goal-proposal','life-memory','life-evening','relationship-conflict','daily','autonomous','long','system-action'].includes(event.type)||event.category==='letter'||event.category==='system')).map(event=>({...event,category:['arday-letter','shared-goal-proposal','life-memory','life-evening'].includes(event.type)||event.category==='letter'?'letter':'system'})).filter(event=>event.title!=='新的一天');
 s.events=s.events.filter(event=>!(event.type==='shared-goal-proposal'&&event.goalId==='outing'));
 if(!s.windowOnlyOutingMigrationV1){
  Object.values(s.calendar?.days||{}).forEach(day=>(Array.isArray(day)?day:[]).forEach(event=>{
@@ -1349,7 +1349,7 @@ function updateStatusBuffs(at=Date.now()){
   {id:'fatigued',active:Number(s.energy)<25,apply:n=>{s.fun=clamp(s.fun-n);s.bored=Math.min(100,(Number(s.bored)||0)+n)}},
   {id:'insomnia',active:(()=>{const hour=new Date(at).getHours(),since=at-24*hourMs,started=Number(s.gameStartedAt)||at,slept=(s.activityLog||[]).filter(entry=>entry&&entry.activity==='sleep'&&Number(entry.at)>=since&&Number(entry.at)<=at).length;return at-started>=24*hourMs&&hour>=8&&slept<5})(),apply:()=>{}},
   {id:'lonely',active:(()=>{const since=at-48*hourMs,lastInteraction=Number(s.lastPlayerInteractionAt)||Number(s.gameStartedAt)||at,shared=(s.activityLog||[]).some(entry=>entry&&entry.withPlayer&&Number(entry.at)>=since&&Number(entry.at)<=at);return !!s.introNarrationCompleted&&Number(s.friend)<25&&at-lastInteraction>=48*hourMs&&!shared})(),apply:()=>{}},
-  {id:'joyful',active:Number(s.fun)>=80,apply:()=>{}}
+  {id:'joyful',active:Number(s.fun)>=80&&Number(s.hunger)>=40,apply:()=>{}}
  ];
  for(const rule of rules){let state=s.statusBuffs[rule.id]||(s.statusBuffs[rule.id]={active:false,since:0,nextEffectAt:0});
   if(rule.active&&!state.active){state.active=true;state.since=at;state.nextEffectAt=at+period}
@@ -1394,6 +1394,10 @@ function processActivityAt(value){
    if(!s.mealMissedKeys.includes(missedKey)){
     s.mealMissedKeys.push(missedKey);s.mealMissedKeys=s.mealMissedKeys.slice(-60);
     s.mealPrepMisses=Math.max(0,Number(s.mealPrepMisses)||0)+1;
+   }
+   if(s.lastMealLetterDay!==key){
+    const missedLetter=writeArdayLetter(d.getTime(),'meal-missed',{misses:Math.max(0,Number(s.mealPrepMisses)||0)});
+    if(missedLetter)s.lastMealLetterDay=key;
    }
    if(s.lastMealPromptDay!==key){
     const misses=Math.max(0,Number(s.mealPrepMisses)||0);
