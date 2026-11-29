@@ -3887,9 +3887,10 @@ if(moving)phase+=dt*9;
    const desiredSeatHeight=seatedAndArrived?seatedHeight:0;
    rig.position.y+=(desiredSeatHeight-rig.position.y)*(1-Math.exp(-dt*10));
    if(pose!=='wake')body.position.y+=((seatedAndArrived?-.48:0)-body.position.y)*.08;
-   if(t>lastBlink&&activeActivity!=='sleep'){eyeGroups.forEach(g=>{g.scale.y=.12});setTimeout(()=>{if(activeActivity!=='sleep')eyeGroups.forEach(g=>{g.scale.y=1})},90);lastBlink=t+2400+Math.random()*2600;}
+   
    
     }
+    if(t>lastBlink&&activeActivity!=='sleep'){eyeGroups.forEach(g=>{g.scale.y=.12});setTimeout(()=>{if(activeActivity!=='sleep')eyeGroups.forEach(g=>{g.scale.y=1})},90);lastBlink=t+2400+Math.random()*2600;}
     updateFurnitureHotspots();
    renderer.render(scene,camera);lastDraw=t
    arday3D.raf=requestAnimationFrame(frame)}
