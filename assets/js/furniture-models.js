@@ -1160,6 +1160,52 @@ window.ArdayFurnitureModels = (() => {
     for(const x of [-.72,.72]){
      const pillow=sphere(x,.52,-.62,.34,.13,.24,m.cream);pillow.rotation.x=-.16;
     }
+   }else if(modelName==='力量敏捷训练架'){
+    action=()=>openFurnitureActions('dumbbellRack',id);
+    width=1.58;depth=1.34;height=2.08;
+    const frame=mat(0x343b40,.42,.72),steel=mat(0xaeb8bb,.28,.78),rubber=mat(0x252a2d,.92),bench=mat(0x79604c,.94),stitch=mat(0xb59a79,.88);
+    // Compact strength-and-agility station: squat frame, pull-up bar, bench and step platform.
+    box(0,.12,.02,1.5,.2,1.2,rubber);
+    for(const x of [-.67,.67]){
+     box(x,1.02,-.34,.085,1.92,.085,frame);
+     box(x,1.95,-.34,.13,.1,.13,steel);
+     for(const y of [.55,1.25]){box(x,y,-.34,.17,.065,.17,steel);cyl(x,y,-.22,.045,.045,.09,frame,12)}
+     box(x,.13,.42,.1,.22,.1,frame);
+    }
+    box(0,1.98,-.34,1.42,.09,.09,steel);
+    box(0,1.68,-.34,1.25,.06,.06,frame);
+    for(const x of [-.56,.56]){
+     cyl(x,1.42,-.34,.18,.18,.11,rubber,20);
+     cyl(x,1.42,-.34,.12,.12,.12,steel,20);
+    }
+    // Low padded bench and two dumbbells are accessible from the room-facing side.
+    box(0,.52,.36,.58,.16,.88,bench);
+    box(0,.61,.36,.54,.035,.82,stitch);
+    for(const x of [-.24,.24]){box(x,.27,.36,.055,.48,.055,frame);box(x,.08,.36,.2,.08,.22,rubber)}
+    for(const x of [-.47,.47]){
+     const bar=cyl(x,.22,.88,.035,.035,.36,steel,14);bar.rotation.x=Math.PI/2;
+     for(const side of [-1,1]){const plate=cyl(x,.22,.88+side*.12,.12,.12,.065,rubber,18);plate.rotation.x=Math.PI/2}
+    }
+    box(0,.12,.96,.9,.18,.32,frame);box(0,.225,.96,.82,.045,.25,rubber);
+   }else if(modelName==='木鱼'){
+    width=.96;depth=.72;height=.58;
+    const timber=mat(0x95643e,.68),edge=mat(0x68432d,.76),dark=mat(0x34251c,.94),lacquer=mat(0xb37a49,.46,.12);
+    // A carved wooden fish rests on a low hardwood cradle; the striker is kept beside it.
+    box(0,.12,0,.78,.16,.54,edge);
+    box(0,.205,0,.72,.045,.48,lacquer);
+    for(const x of [-.25,.25])box(x,.3,0,.09,.18,.12,timber);
+    const body=sphere(0,.48,0,.34,.205,.235,timber);body.rotation.z=-.06;
+    sphere(.24,.49,.015,.145,.145,.17,timber);
+    sphere(-.285,.46,0,.13,.12,.17,timber);
+    for(const x of [-.09,.14])sphere(x,.57,.19,.028,.028,.018,dark);
+    const mouthCurve=new T.CatmullRomCurve3([new T.Vector3(.12,.43,.205),new T.Vector3(.2,.39,.205),new T.Vector3(.29,.4,.17)]);
+    group.add(new T.Mesh(new T.TubeGeometry(mouthCurve,18,.012,7,false),dark));
+    const fin=new T.Shape();fin.moveTo(-.22,0);fin.quadraticCurveTo(-.4,.12,-.39,.27);fin.quadraticCurveTo(-.18,.22,-.1,.06);fin.closePath();
+    const tail=new T.Mesh(new T.ShapeGeometry(fin),edge);tail.position.set(-.34,.42,-.02);group.add(tail);
+    for(const z of [-.13,.13]){const gill=box(.03,.47,z,.025,.13,.012,lacquer);gill.rotation.z=.35}
+    const mallet=box(.48,.62,-.12,.045,.34,.045,edge);mallet.rotation.z=-.68;
+    const malletHead=sphere(.59,.77,-.12,.105,.075,.075,timber);malletHead.rotation.z=-.2;
+    cyl(.48,.47,-.12,.035,.035,.035,lacquer,12);
    }else if(modelName==='哑铃架'){
     action=()=>openFurnitureActions('dumbbellRack',id);
     width=1.35;depth=.68;height=1.02;
