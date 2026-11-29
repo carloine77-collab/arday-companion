@@ -14,11 +14,16 @@ window.ArdayCommissionData = {
     agility:'敏捷', strength:'力量', intelligence:'智力', perception:'感知', willpower:'意志'
   },
   specialTasks: [
-    {id:'field-report',title:'街区资料核对',detail:'有人委托整理一份街区资料。阅读资料并通过网络补齐信息。',activities:['read','browseWeb'],target:2,distinctActivities:true,rewardPoints:20},
-    {id:'neighborhood-supply',title:'邻里物资协助',detail:'附近有人需要帮忙整理生活物资。完成一次烹饪和一次洗衣安排。',activities:['cook','laundry'],target:2,distinctActivities:true,rewardPoints:20},
-    {id:'signal-analysis',title:'异常信号分析',detail:'一段异常信号需要进一步整理。完成编程与资料写作。',activities:['program','write'],target:2,distinctActivities:true,rewardPoints:20},
-    {id:'local-contact',title:'街区联络记录',detail:'协助记录街区联络情况。与人交谈，并完成一次外出活动。',activities:['chat','walk'],target:2,distinctActivities:true,rewardPoints:20},
-    {id:'equipment-check',title:'设备状态检查',detail:'检查训练设备与个人终端，完成一次锻炼和一次电脑活动。',activities:['exercise','computerPlay'],target:2,distinctActivities:true,rewardPoints:20}
+    {id:'field-report',title:'街区核对',detail:'有人托你核对一份街区资料，读完纸质记录并补齐线上信息。',activities:['read','browseWeb'],target:2,distinctActivities:true,rewardPoints:20},
+    {id:'neighborhood-supply',title:'邻里帮手',detail:'邻居临时腾不出手，帮忙备好一顿饭并洗净换下的衣物。',activities:['cook','laundry'],target:2,distinctActivities:true,rewardPoints:20},
+    {id:'signal-analysis',title:'信号整理',detail:'一段异常信号需要归档，先整理代码，再写下分析记录。',activities:['program','write'],target:2,distinctActivities:true,rewardPoints:20},
+    {id:'local-contact',title:'街坊联络',detail:'替附近住户递个消息，和人聊几句后再去街区走一趟。',activities:['chat','walk'],target:2,distinctActivities:true,rewardPoints:20},
+    {id:'equipment-check',title:'器材检查',detail:'训练器材需要登记状态，完成一次锻炼并检查电脑资料。',activities:['exercise','computerPlay'],target:2,distinctActivities:true,rewardPoints:20},
+    {id:'laundry-care',title:'衣物整理',detail:'有人临时出门，把洗衣机里的衣物取出并整理好洗漱用品。',activities:['laundry','wash'],target:2,distinctActivities:true,rewardPoints:20},
+    {id:'desk-proof',title:'书稿校对',detail:'一份短稿需要核对，读完原稿后补写遗漏的段落。',activities:['read','write'],target:2,distinctActivities:true,rewardPoints:20},
+    {id:'training-review',title:'训练复盘',detail:'训练记录缺少实测数据，完成一次锻炼并整理电脑档案。',activities:['exercise','computerPlay'],target:2,distinctActivities:true,rewardPoints:20},
+    {id:'neighbor-visit',title:'邻里问候',detail:'替住户确认一件小事，先当面问清楚，再去附近看看。',activities:['chat','walk'],target:2,distinctActivities:true,rewardPoints:20},
+    {id:'kitchen-close',title:'厨房收尾',detail:'厨房临时需要搭把手，准备一份食物并把台面清理干净。',activities:['cook','wash'],target:2,distinctActivities:true,rewardPoints:20}
   ],
   modules: [
     {id:'survival',label:'生存',mark:'◌',icon:'⌂',tasks:[
