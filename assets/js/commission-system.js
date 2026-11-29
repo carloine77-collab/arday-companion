@@ -88,7 +88,7 @@
     const active=state.specialCommissions.filter(task=>task.status==='active');if(active.length>=3)return null;
     const used=new Set(active.map(task=>task.id.split('@')[0]));const candidates=(data.specialTasks||[]).filter(task=>!used.has(task.id));
     const definition=pick(candidates);if(!definition)return null;
-    const task={...definition,id:definition.id+'@'+at,foundAt:at,foundDay:day,status:'active',claimedAt:0};
+    const task={...definition,id:definition.id+'@'+at,foundAt:at,foundDay:keyAt(at),status:'active',claimedAt:0};
     state.specialCommissions.unshift(task);state.specialCommissions=state.specialCommissions.slice(0,12);state.specialCommissionFoundSession=sessionKey;
     if(typeof save==='function')save();return task;
    }
