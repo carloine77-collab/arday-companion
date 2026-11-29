@@ -7,11 +7,19 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
   "background_color": "#efe5d4",
   "theme_color": "#f2e7d4",
   "icons": [
-    {"src":"./assets/icons/arday-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}
+    {
+      "src": "./assets/icons/arday-icon.svg?v=20261129-icon-refresh1",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }
