@@ -13,7 +13,7 @@ const APP_SHELL = [
 
   "./assets/css/dungeon-board.css?v=20261123-board-css-dedupe1",
   "./assets/css/ui-foundation.css?v=20261123-tokens-only1",
-  "./assets/js/game-config.js?v=20261129-training-rig-shop1",
+  "./assets/js/game-config.js?v=20261129-flower-category-merge1",
   "./assets/js/furniture-catalog.js?v=20261129-functional-furniture1",
   "./assets/js/game-data/dungeon-data.js?v=20261121-long-progression1",
   "./assets/js/commission-data.js?v=20261129-special-task-expansion1",
