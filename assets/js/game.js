@@ -1029,7 +1029,6 @@ function ensureScheduleAt(value){
  }
  if((s.calendar.version||0)<25){
   Object.keys(s.calendar.days||{}).forEach(key=>{
-   Object.keys(s.calendar.days).length;
    writeBlockForKey(key,8,9,{title:'早餐',kind:'routine',activity:'eat'});
    writeBlockForKey(key,12,13,{title:'午餐',kind:'routine',activity:'eat'});
    writeBlockForKey(key,18,19,{title:'晚餐',kind:'routine',activity:'eat'});
@@ -1928,7 +1927,8 @@ function beginGuildDailyTraining(at=Date.now()){
  const finish=new Date(at);finish.setHours(8,0,0,0);
  writeBlockForKey(day,7,8,{title:'每日训练',kind:'guild-training',activity:'guildTraining',guildTraining:true,source:'player',plannedAt:at});
  s.guildTrainingPending={day,startedAt:at,completesAt:finish.getTime()};
- save();presentActivity('guildTraining','desk','living',null);
+ s.currentActivity='guildTraining';s.currentActivityAnchor='desk';s.currentActivityRoom='living';s.currentActivityFurnitureId=null;
+ save();render();presentActivity('guildTraining','desk','living',null);
  if($('stage')?.classList.contains('calendar-mode'))renderCalendar();
  toast('每日训练已开始，08:00 结算属性');
  return true;
