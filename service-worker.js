@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v373";
+const CACHE_NAME = "arday-shell-v374";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -13,7 +13,7 @@ const APP_SHELL = [
 
   "./assets/css/dungeon-board.css?v=20261123-board-css-dedupe1",
   "./assets/css/ui-foundation.css?v=20261123-tokens-only1",
-  "./assets/js/game-config.js?v=20261129-combat-furniture2",
+  "./assets/js/game-config.js?v=20261129-combat-furniture3",
   "./assets/js/furniture-catalog.js?v=20261129-functional-furniture1",
   "./assets/js/game-data/dungeon-data.js?v=20261121-long-progression1",
   "./assets/js/commission-data.js?v=20261122-special1",
