@@ -164,6 +164,11 @@
   {id:'meal-player-26',topic:'daily',title:'厨房的小小回声',body:'我吃完了{item}，把盘子放进水槽。水声响了一会儿，厨房又安静下来。\n\n谢谢你。今天的胃和心情都被照顾好了。'}
  );
 
+ ACTION_LETTERS['meal-missed']=[
+  {id:'meal-missed-01',topic:'daily',title:'今天的饭还没着落',body:'到了吃饭的时间，餐桌上还是空的。我先喝了点水，暂时没有找到可以吃的东西。\n\n你今天是不是还没来得及准备？有空的话，给我留点吃的。'},
+  {id:'meal-missed-02',topic:'daily',title:'空着的餐桌',body:'我刚才看了一眼餐桌，没有看到你准备的饭菜。肚子确实有点饿了，不过我会等一等。\n\n如果今天太忙，记得告诉我一声。'},
+  {id:'meal-missed-03',topic:'relationship',title:'晚饭时间',body:'已经到晚饭时间了，厨房里却没有熟悉的香味。今天是不是事情太多，把吃饭也忘了？\n\n有空时给我准备一点吧，我会好好吃完。'}
+ ];
  function generate({state={},random=Math.random,trigger='daily',context={}}={}){
   if(ACTION_LETTERS[trigger]?.length){
    const candidates=ACTION_LETTERS[trigger].filter(item=>!(Array.isArray(state.ardayLetterHistory)&&state.ardayLetterHistory.includes(item.id)));
