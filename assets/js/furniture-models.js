@@ -1188,24 +1188,24 @@ window.ArdayFurnitureModels = (() => {
     }
     box(0,.12,.96,.9,.18,.32,frame);box(0,.225,.96,.82,.045,.25,rubber);
    }else if(modelName==='木鱼'){
-    width=.96;depth=.72;height=.58;
-    const timber=mat(0x95643e,.68),edge=mat(0x68432d,.76),dark=mat(0x34251c,.94),lacquer=mat(0xb37a49,.46,.12);
-    // A carved wooden fish rests on a low hardwood cradle; the striker is kept beside it.
-    box(0,.12,0,.78,.16,.54,edge);
-    box(0,.205,0,.72,.045,.48,lacquer);
-    for(const x of [-.25,.25])box(x,.3,0,.09,.18,.12,timber);
-    const body=sphere(0,.48,0,.34,.205,.235,timber);body.rotation.z=-.06;
-    sphere(.24,.49,.015,.145,.145,.17,timber);
-    sphere(-.285,.46,0,.13,.12,.17,timber);
-    for(const x of [-.09,.14])sphere(x,.57,.19,.028,.028,.018,dark);
-    const mouthCurve=new T.CatmullRomCurve3([new T.Vector3(.12,.43,.205),new T.Vector3(.2,.39,.205),new T.Vector3(.29,.4,.17)]);
-    group.add(new T.Mesh(new T.TubeGeometry(mouthCurve,18,.012,7,false),dark));
-    const fin=new T.Shape();fin.moveTo(-.22,0);fin.quadraticCurveTo(-.4,.12,-.39,.27);fin.quadraticCurveTo(-.18,.22,-.1,.06);fin.closePath();
-    const tail=new T.Mesh(new T.ShapeGeometry(fin),edge);tail.position.set(-.34,.42,-.02);group.add(tail);
-    for(const z of [-.13,.13]){const gill=box(.03,.47,z,.025,.13,.012,lacquer);gill.rotation.z=.35}
-    const mallet=box(.48,.62,-.12,.045,.34,.045,edge);mallet.rotation.z=-.68;
-    const malletHead=sphere(.59,.77,-.12,.105,.075,.075,timber);malletHead.rotation.z=-.2;
-    cyl(.48,.47,-.12,.035,.035,.035,lacquer,12);
+    width=1.02;depth=.76;height=.68;
+    const timber=mat(0x986640,.54,.22),edge=mat(0x68452f,.62,.28),dark=mat(0x30251e,.92),lacquer=mat(0xb17a49,.42,.22),grain=mat(0xc49a68,.58);
+    box(0,.12,0,.84,.16,.58,edge);box(0,.205,0,.78,.045,.52,lacquer);
+    for(const x of [-.28,.28]){const support=new T.Mesh(new T.CylinderGeometry(.045,.065,.19,16),edge);support.position.set(x,.30,0);group.add(support);const saddle=new T.Mesh(new T.TorusGeometry(.065,.012,8,24),lacquer);saddle.position.set(x,.395,0);group.add(saddle)}
+    const silhouette=new T.Shape();silhouette.moveTo(-.43,0);silhouette.quadraticCurveTo(-.37,.19,-.16,.22);silhouette.quadraticCurveTo(.08,.27,.25,.13);silhouette.quadraticCurveTo(.39,.16,.48,.055);silhouette.quadraticCurveTo(.52,0,.48,-.055);silhouette.quadraticCurveTo(.39,-.16,.25,-.13);silhouette.quadraticCurveTo(.08,-.27,-.16,-.22);silhouette.quadraticCurveTo(-.37,-.19,-.43,0);
+    const fishGeo=new T.ExtrudeGeometry(silhouette,{depth:.3,steps:1,bevelEnabled:true,bevelSegments:4,bevelThickness:.045,bevelSize:.035,curveSegments:18});fishGeo.computeVertexNormals();
+    const fish=new T.Mesh(fishGeo,timber);fish.position.set(0,.49,-.15);fish.rotation.z=-.025;group.add(fish);fish.castShadow=true;fish.receiveShadow=true;
+    const tailShape=new T.Shape();tailShape.moveTo(-.39,0);tailShape.quadraticCurveTo(-.58,.15,-.55,.27);tailShape.quadraticCurveTo(-.35,.22,-.29,.06);tailShape.quadraticCurveTo(-.34,-.12,-.55,-.25);tailShape.quadraticCurveTo(-.57,-.1,-.39,0);
+    const tail=new T.Mesh(new T.ExtrudeGeometry(tailShape,{depth:.22,bevelEnabled:true,bevelSegments:2,bevelThickness:.018,bevelSize:.014,curveSegments:12}),edge);tail.position.set(0,.49,-.11);group.add(tail);tail.castShadow=true;
+    const eye=new T.Mesh(new T.SphereGeometry(.035,18,12),dark);eye.position.set(.32,.57,.18);group.add(eye);
+    const eyeRim=new T.Mesh(new T.TorusGeometry(.048,.009,8,24),grain);eyeRim.position.set(.32,.57,.185);group.add(eyeRim);
+    const mouth=new T.CatmullRomCurve3([new T.Vector3(.43,.52,.17),new T.Vector3(.49,.49,.17),new T.Vector3(.43,.46,.17)]);group.add(new T.Mesh(new T.TubeGeometry(mouth,16,.012,8,false),dark));
+    const gill=new T.CatmullRomCurve3([new T.Vector3(.13,.68,.17),new T.Vector3(.20,.61,.19),new T.Vector3(.19,.53,.19),new T.Vector3(.12,.48,.17)]);group.add(new T.Mesh(new T.TubeGeometry(gill,20,.009,7,false),edge));
+    for(let i=0;i<4;i++){const x=-.18+i*.085,curve=new T.CatmullRomCurve3([new T.Vector3(x,.57,.157),new T.Vector3(x+.025,.62,.16),new T.Vector3(x+.055,.64,.15)]);group.add(new T.Mesh(new T.TubeGeometry(curve,12,.004,5,false),grain))}
+    const malletHandle=new T.CatmullRomCurve3([new T.Vector3(.48,.30,-.22),new T.Vector3(.56,.49,-.22),new T.Vector3(.65,.68,-.22)]);group.add(new T.Mesh(new T.TubeGeometry(malletHandle,20,.018,8,false),edge));
+    const malletHead=new T.Mesh(new T.SphereGeometry(.095,20,14),timber);malletHead.scale.set(1,.72,.72);malletHead.position.set(.66,.70,-.22);group.add(malletHead);
+    const malletCap=new T.Mesh(new T.TorusGeometry(.062,.012,8,20),lacquer);malletCap.position.set(.66,.70,-.22);group.add(malletCap);
+    const malletRest=new T.Mesh(new T.CylinderGeometry(.035,.035,.04,12),lacquer);malletRest.position.set(.48,.31,-.22);group.add(malletRest);
    }else if(modelName==='哑铃架'){
     action=()=>openFurnitureActions('dumbbellRack',id);
     width=1.35;depth=.68;height=1.02;
@@ -1405,10 +1405,15 @@ window.ArdayFurnitureModels = (() => {
     const head=new T.Mesh(new T.CylinderGeometry(.16,.2,.055,24),m.metal);head.rotation.x=Math.PI/2;head.position.set(-.5,2.17,-.18);group.add(head);
     cyl(-.48,1.08,-.42,.055,.055,.09,m.gold,12);box(-.48,1.2,-.42,.24,.035,.035,m.metal);
    }else if(modelName==='浴缸'){
-    action=()=>openFurnitureActions('sink',id);width=2.25;depth=1.12;height=.72;const enamel=mat(0xe8e4dc,.26),outer=mat(0xd2c7b7,.72),metal=mat(0xaeb5b4,.28,.58);
-    box(0,.34,0,2.16,.56,1.02,outer);box(0,.57,0,2.22,.16,1.1,enamel);box(0,.62,0,1.82,.035,.74,mat(0xb9c7c5,.3));
-    for(const x of [-.9,.9])for(const z of [-.39,.39])sphere(x,.38,z,.12,.2,.12,enamel);
-    cyl(.82,.78,-.37,.035,.035,.16,metal,12);cyl(.82,.87,-.37,.055,.055,.045,m.gold,12);
+    action=()=>openFurnitureActions('bathtub',id);width=2.25;depth=1.12;height=.78;surfaceType='floor';surfaceY=.04;
+    const enamel=mat(0xeeeae1,.22,.16),inner=mat(0xd9e2df,.28,.12),water=mat(0x9db9b7,.18,.08),brass=mat(0xb18a55,.28,.68);
+    const profile=[new T.Vector2(0,.08),new T.Vector2(.42,.08),new T.Vector2(.55,.12),new T.Vector2(.66,.23),new T.Vector2(.73,.46),new T.Vector2(.75,.59),new T.Vector2(.73,.66),new T.Vector2(.685,.67),new T.Vector2(.65,.59),new T.Vector2(.61,.37),new T.Vector2(.5,.25),new T.Vector2(0,.25)];
+    const shell=new T.Mesh(new T.LatheGeometry(profile,72),enamel);shell.scale.set(1.42,1,.72);shell.position.y=.035;shell.material.side=T.DoubleSide;group.add(shell);
+    const rim=new T.Mesh(new T.TorusGeometry(.70,.042,14,80),enamel);rim.scale.set(1.42,.72,1);rim.rotation.x=Math.PI/2;rim.position.y=.70;group.add(rim);
+    const bathWater=new T.Mesh(new T.CircleGeometry(.52,64),water);bathWater.rotation.x=-Math.PI/2;bathWater.scale.set(1.36,.70,1);bathWater.position.set(0,.425,0);group.add(bathWater);
+    for(const x of [-.76,.76])for(const z of [-.31,.31]){const foot=new T.Mesh(new T.CylinderGeometry(.045,.075,.17,16),brass);foot.position.set(x,.085,z);group.add(foot)}
+    const faucetPath=new T.CatmullRomCurve3([new T.Vector3(.86,.12,-.3),new T.Vector3(.86,.55,-.3),new T.Vector3(.84,.79,-.18),new T.Vector3(.68,.82,-.06),new T.Vector3(.52,.76,-.02)]);
+    group.add(new T.Mesh(new T.TubeGeometry(faucetPath,32,.026,12,false),brass));
    }else if(modelName==='酒柜'){
 
     width=1.52;depth=.7;height=1.92;surfaceType='table';surfaceY=1.96;
