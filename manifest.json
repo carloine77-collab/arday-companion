@@ -16,7 +16,7 @@
   "theme_color": "#f2e7d4",
   "icons": [
     {
-      "src": "https://carloine77-collab.github.io/arday-companion/apple-touch-icon.png?v=20261130-original-restored",
+      "src": "./arday-touch-icon-20261130.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
