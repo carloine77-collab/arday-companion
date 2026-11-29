@@ -636,6 +636,9 @@ window.ArdayGameConfig = {
         ["任务板","▧","buy-furniture-catalog-071","50",""],
         ["跑步机","▧","buy-furniture-catalog-077","2140",""],
         ["哑铃架","▧","buy-furniture-catalog-034","250",""]
+      ],
+      "休闲互动": [
+        ["木鱼","▧","buy-furniture-wooden-fish","68",""]
       ]
     },
     "建筑类": {
@@ -743,7 +746,7 @@ window.ArdayGameConfig = {
    },
    needs: { hungerHourlyDecay:2.25, cleanHourlyDecay:0.9, funHourlyDecay:1.25 }
   },
-  activityDailyLimits: {wash:1,rest:2,laundry:1,exercise:1,guildTraining:1},
+  activityDailyLimits: {wash:1,rest:2,laundry:1,exercise:1,guildTraining:1,combatTraining:3},
   activityMeta: {
  rest:{title:'休息',duration:'long',autonomous:true,autonomy:{need:'energy',threshold:72,weight:2.2,base:1.5},requires:'seat',menuLabel:'休息',location:'sofa',pose:'sit',anchor:'sofa',effect:{fun:1}},
  sleep:{title:'睡觉',duration:'long',autonomous:false,menuLabel:'睡觉',location:'bed',pose:'sleep',anchor:'bed',effect:{}},
@@ -758,6 +761,7 @@ window.ArdayGameConfig = {
  playPiano:{title:'弹奏',duration:'long',autonomous:true,autonomy:{need:'fun',threshold:56,weight:.8,base:1.8},requires:'piano',menuLabel:'弹奏',location:'center',pose:'sit',anchor:'piano',effect:{fun:9}},
  laundry:{title:'洗衣服',duration:'long',autonomous:true,autonomy:{need:'clean',threshold:55,weight:.65,base:.6},requires:'washingMachine',menuLabel:'洗衣服',location:'center',pose:'stand',anchor:'washingMachine',effect:{clean:12,energy:-2}},
  exercise:{title:'锻炼',duration:'long',autonomous:true,autonomy:{need:'fun',threshold:62,weight:.85,base:2},requires:'treadmill',menuLabel:'锻炼',location:'center',pose:'walk',anchor:'treadmill',effect:{fun:7,energy:-4}},
+ combatTraining:{title:'力量敏捷训练',duration:'long',autonomous:false,requires:'combatTraining',menuLabel:'力量敏捷训练',location:'center',pose:'stand',anchor:'dumbbellRack',effect:{fun:2,energy:-4}},
  browseWeb:{title:'浏览网站',duration:'long',autonomous:true,autonomy:{need:'fun',threshold:62,weight:.55},requires:'computer',menuLabel:'浏览网站',location:'desk',pose:'sit',anchor:'desk',effect:{fun:4}},
  program:{title:'编程',duration:'long',autonomous:true,autonomy:{need:'fun',threshold:58,weight:.42},requires:'computer',menuLabel:'编程',location:'desk',pose:'sit',anchor:'desk',effect:{fun:3}},
  read:{title:'阅读',duration:'long',autonomous:true,autonomy:{need:'fun',threshold:58,weight:.62},menuLabel:'阅读',location:'desk',pose:'sit',anchor:'shelf',effect:{fun:8}},
@@ -797,7 +801,7 @@ window.ArdayGameConfig = {
  piano:{title:'钢琴',activities:{playPiano:{anchor:'piano'}}},
  washingMachine:{title:'洗衣机',activities:{laundry:{anchor:'washingMachine'}}},
  treadmill:{title:'跑步机',activities:{exercise:{anchor:'treadmill'}}},
- dumbbellRack:{title:'哑铃架',activities:{exercise:{anchor:'dumbbellRack'}}},
+ dumbbellRack:{title:'哑铃架',activities:{exercise:{anchor:'dumbbellRack'},combatTraining:{anchor:'dumbbellRack'}}},
  wallArt:{title:'装饰画',activities:{admireDecor:{anchor:'wallArt'}}},
  window:{title:'窗户',activities:{admireView:{anchor:'window'},walk:{anchor:'window'}}},
 
