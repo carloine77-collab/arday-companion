@@ -334,15 +334,34 @@ Object.assign(window.ArdayFurnitureModelCategories, {
   let {width,depth,height,surfaceType,surfaceY,supportId,wallAxis,wallSide,anchor,action}=ctx;
 
 
-    action=()=>openFurnitureActions('recordPlayer',id);width=.92;depth=.78;height=.92;surfaceType='floor';surfaceY=.04;
-    box(0,.48,0,.88,.2,.72,m.wood);box(0,.59,-.01,.9,.055,.74,m.oak);
-    for(const x of [-.34,.34])for(const z of [-.25,.25])box(x,.13,z,.065,.24,.065,m.dark);
-    cyl(0,.64,-.035,.27,.27,.045,m.metal,32);cyl(0,.672,-.035,.235,.235,.018,m.dark,40);
-    for(let r=.07;r<.22;r+=.035){const groove=new T.Mesh(new T.TorusGeometry(r,.003,4,48),m.metal);groove.rotation.x=Math.PI/2;groove.position.set(0,.684,-.035);group.add(groove)}
-    cyl(0,.686,-.035,.035,.035,.012,m.gold,20);
-    const arm=box(.22,.71,-.02,.025,.025,.34,m.metal);arm.rotation.x=-.08;arm.rotation.y=-.24;
-    sphere(.22,.72,-.19,.035,.025,.035,m.gold);
-    box(0,.79,.27,.72,.025,.08,m.cream);
+    action=()=>openFurnitureActions('recordPlayer',id);
+    width=1.02;depth=.86;height=1.02;surfaceType='floor';surfaceY=.04;
+    const walnut=mat(0x674832,.56,.28),veneer=mat(0x9b704b,.48,.22),black=mat(0x202326,.28,.24),rubber=mat(0x292a29,.88),steel=mat(0xb5b9b7,.26,.72),label=mat(0xd2b77f,.62),glass=mat(0xb9cdd0,.12,.08);
+    glass.transparent=true;glass.opacity=.22;glass.depthWrite=false;
+    box(0,.43,0,.98,.48,.82,walnut);box(0,.68,0,1.02,.065,.86,veneer);
+    box(0,.47,.414,.82,.27,.018,walnut);box(0,.49,.428,.72,.19,.012,mat(0x49372b,.72));
+    for(const x of [-.36,.36]){const knob=new T.Mesh(new T.CylinderGeometry(.035,.045,.035,20),steel);knob.rotation.x=Math.PI/2;knob.position.set(x,.5,.445);group.add(knob);sphere(x,.5,.47,.018,.018,.012,m.gold)}
+    box(-.05,.52,.445,.22,.045,.012,mat(0x352a22,.84));
+    for(const x of [-.39,.39])for(const z of [-.31,.31]){const foot=new T.Mesh(new T.CylinderGeometry(.045,.065,.16,16),rubber);foot.position.set(x,.12,z);group.add(foot);const collar=new T.Mesh(new T.TorusGeometry(.05,.009,6,20),steel);collar.position.set(x,.18,z);group.add(collar)}
+    const platter=new T.Mesh(new T.CylinderGeometry(.275,.275,.045,48),steel);platter.position.set(-.08,.72,-.075);group.add(platter);
+    const matLayer=new T.Mesh(new T.CylinderGeometry(.25,.25,.012,48),rubber);matLayer.position.set(-.08,.749,-.075);group.add(matLayer);
+    const lp=new T.Mesh(new T.CircleGeometry(.232,64),black);lp.rotation.x=-Math.PI/2;lp.position.set(-.08,.758,-.075);group.add(lp);
+    for(let r=.075;r<.225;r+=.018){const groove=new T.Mesh(new T.TorusGeometry(r,.0018,4,64),steel);groove.rotation.x=Math.PI/2;groove.position.set(-.08,.761,-.075);group.add(groove)}
+    const centre=new T.Mesh(new T.CircleGeometry(.066,40),label);centre.rotation.x=-Math.PI/2;centre.position.set(-.08,.763,-.075);group.add(centre);
+    const spindle=new T.Mesh(new T.CylinderGeometry(.012,.012,.035,16),steel);spindle.position.set(-.08,.78,-.075);group.add(spindle);
+    sphere(-.08,.766,-.075,.014,.008,.014,mat(0x8f4d3e,.5));
+    const armPath=new T.CatmullRomCurve3([new T.Vector3(.31,.77,-.34),new T.Vector3(.37,.79,-.25),new T.Vector3(.34,.79,-.02),new T.Vector3(.25,.785,.10),new T.Vector3(.16,.77,.12)]);
+    group.add(new T.Mesh(new T.TubeGeometry(armPath,32,.012,10,false),steel));
+    const pivot=new T.Mesh(new T.CylinderGeometry(.045,.05,.045,24),steel);pivot.position.set(.31,.76,-.34);group.add(pivot);
+    const counterweight=new T.Mesh(new T.CylinderGeometry(.027,.027,.085,16),black);counterweight.rotation.z=Math.PI/2;counterweight.position.set(.38,.79,-.24);group.add(counterweight);
+    const cartridge=box(.16,.755,.12,.055,.025,.035,black);cartridge.rotation.y=-.18;
+    const stylus=new T.Mesh(new T.CylinderGeometry(.003,.003,.055,8),steel);stylus.position.set(.14,.735,.135);stylus.rotation.z=.24;group.add(stylus);
+    const lid=new T.Mesh(new T.BoxGeometry(.86,.018,.66),glass);lid.position.set(0,.98,-.055);lid.rotation.x=-.12;group.add(lid);
+    for(const x of [-.39,.39]){
+      const hinge=new T.Mesh(new T.CylinderGeometry(.018,.018,.09,12),steel);hinge.rotation.z=Math.PI/2;hinge.position.set(x,.82,-.36);group.add(hinge);
+      const stayPath=new T.CatmullRomCurve3([new T.Vector3(x,.72,-.36),new T.Vector3(x,.86,-.34),new T.Vector3(x,.97,-.32)]);
+      group.add(new T.Mesh(new T.TubeGeometry(stayPath,16,.009,6,false),steel));
+    }
    
  
   Object.assign(ctx,{width,depth,height,surfaceType,surfaceY,supportId,wallAxis,wallSide,anchor,action});
