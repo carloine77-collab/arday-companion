@@ -1510,6 +1510,7 @@ function openFurnitureActions(kind,furnitureId=null){
  closeFurnitureActions();
  drawer.classList.remove('open','furniture-drawer','shop-drawer','profile-expanded');
  const targetItem=window.ArdayGetFurnitureHotspot?.(furnitureId)?.__furnitureItem||null;
+ const interactionTitle=targetItem?.name==='力量敏捷训练架'?'训练架':set.title;
  const room=targetItem?.room||(s.placed||[]).find(item=>String(item.id)===String(furnitureId))?.room||(stage.classList.contains('bathroom-mode')?'bathroom':stage.classList.contains('bedroom-mode')?'bedroom':stage.classList.contains('kitchen-mode')?'kitchen':'living');
  const actions=Object.entries(set.activities||{}).filter(([activity,meta])=>activityMeta[activity]&&furnitureRequirementAvailable(activityMeta[activity].requires,room)&&(activity!=='guildTraining'||(isGuildMember()&&s.guildTrainingDate!==keyAt(Date.now())))&&(activity!=='combatTraining'||combatTrainingDailyCount()<3));
  const blockedReason=furnitureInteractionBlockReason();
@@ -1523,11 +1524,11 @@ function openFurnitureActions(kind,furnitureId=null){
  const cy=Number.isFinite(hotY)?hotY:targetRect?targetRect.top+targetRect.height/2-stageRect.top:stageRect.height/2;
  const edgeSpace=Math.min(cx,stageRect.width-cx,cy,stageRect.height-cy);
  const radius=Math.max(46,Math.min(88,edgeSpace-30,Math.min(stageRect.width,stageRect.height)*.22));
- const wheel=document.createElement('div');wheel.className='furniture-wheel';wheel.setAttribute('role','group');wheel.setAttribute('aria-label',set.title+'互动');
+ const wheel=document.createElement('div');wheel.className='furniture-wheel';wheel.setAttribute('role','group');wheel.setAttribute('aria-label',interactionTitle+'互动');
  wheel.style.left=cx+'px';wheel.style.top=cy+'px';wheel.style.width=(radius*2)+'px';wheel.style.height=(radius*2)+'px';wheel.style.setProperty('--wheel-radius',radius+'px');
  wheel.style.setProperty('--wheel-count',Math.max(actions.length,1));
  const center=document.createElement('div');center.className='furniture-wheel-center';center.style.left=radius+'px';center.style.top=radius+'px';
- const title=document.createElement('span');title.className='furniture-wheel-title';title.textContent=set.title;
+ const title=document.createElement('span');title.className='furniture-wheel-title';title.textContent=interactionTitle;
  const subtitle=document.createElement('span');subtitle.className='furniture-wheel-subtitle';subtitle.textContent='选择互动';
  center.setAttribute('role','button');center.setAttribute('tabindex','0');center.setAttribute('aria-label','关闭'+set.title+'互动菜单');center.title='点击关闭';
  center.onclick=closeFurnitureActions;center.onkeydown=(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();closeFurnitureActions()}};
@@ -2367,7 +2368,7 @@ function showExchange(activeType='all'){
  const trainingPrice=180,trainingOwned=s.inventory.filter(entry=>entry?.kind==='furniture'&&entry.name==='力量敏捷训练架').length;
  const trainingBlocked=!!s.activeDungeon,trainingPoor=(Number(s.points)||0)<trainingPrice;
  const trainingCard='<article class="exchange-product"><div class="exchange-product-art"><span>✣</span><small>TR-01</small></div><div class="exchange-product-main"><div class="exchange-product-kind">训练器材</div><h3>力量敏捷训练架</h3><p>摆放后可进行力量与敏捷训练；每次完成随机提升其中一项 1 点，每日合计最多提升 3 点。</p><div class="exchange-product-stock">'+(trainingOwned?'持有 '+trainingOwned+' 件':'尚未持有')+'</div></div><div class="exchange-product-action"><strong>'+trainingPrice+' <small>PT</small></strong><button type="button" data-exchange-training-buy '+(trainingBlocked||trainingPoor?'disabled':'')+'>'+(trainingBlocked?'副本中':trainingPoor?'积分不足':'兑换')+'</button></div></article>';
- const cards=isTraining?trainingCard:items.map(([id,item],index)=>{
+ const equipmentCards=items.map(([id,item],index)=>{
   const price=Number(DUNGEON_EXCHANGE_PRICES[id])||0;
   const owned=s.inventory.filter(entry=>entry?.kind==='dungeon-item'&&entry.itemId===id).length;
   const blocked=!!s.activeDungeon,poor=(Number(s.points)||0)<price;
@@ -2375,7 +2376,8 @@ function showExchange(activeType='all'){
   const code='EX-'+String(Object.keys(DUNGEON_ITEM_CATALOG).indexOf(id)+1).padStart(2,'0');
   return '<article class="exchange-product"><div class="exchange-product-art"><span>'+item.icon+'</span><small>'+code+'</small></div><div class="exchange-product-main"><div class="exchange-product-kind">'+DUNGEON_ITEM_TYPE_LABELS[item.type]+'</div><h3>'+item.name+'</h3><p>'+detail+'</p><div class="exchange-product-stock">'+(owned?'持有 '+owned+' 件':'尚未持有')+'</div></div><div class="exchange-product-action"><strong>'+price+' <small>PT</small></strong><button type="button" data-exchange-buy="'+id+'" '+(blocked||poor?'disabled':'')+'>'+(blocked?'副本中':poor?'积分不足':'兑换')+'</button></div></article>';
  }).join('');
- const resultCount=isTraining?1:items.length,totalCount=Object.keys(DUNGEON_ITEM_CATALOG).length+1;
+ const cards=isTraining?trainingCard:equipmentCards+(activeType==='all'?trainingCard:'');
+ const resultCount=isTraining?1:items.length+(activeType==='all'?1:0),totalCount=Object.keys(DUNGEON_ITEM_CATALOG).length+1;
  $('choices').innerHTML=
   '<section class="exchange-masthead"><div class="exchange-orbit"><i></i><b>✦</b></div><div class="exchange-heading"><small>ARDAY / MATERIAL EXCHANGE</small><h2>物资兑换</h2><span>FIELD EQUIPMENT DIVISION</span></div><div class="exchange-balance"><small>AVAILABLE POINTS</small><strong>'+Number(s.points||0).toLocaleString('zh-CN')+'</strong><em>PT</em></div><span class="exchange-index">EXCHANGE<br>DEPOT / 04</span></section>'+
   '<nav class="exchange-filters">'+filters.map(([id,label])=>'<button type="button" data-exchange-filter="'+id+'" class="'+(activeType===id?'active':'')+'">'+label+'</button>').join('')+'</nav>'+
