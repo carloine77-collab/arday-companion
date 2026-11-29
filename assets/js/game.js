@@ -3476,7 +3476,16 @@ function persistFurniture(item){
    if(act==='wake'){person.position.set(...p);target.set(...p);wakeStartedAt=performance.now();wakeLookAt=wakeStartedAt+1550} else target.set(...p);pose=act==='wake'?'wake':(poseOverride||meta.pose||'wave');activityFacing=faceAngle;if(['sofa','desk','shelf','table','chair','cushion','bouquet','bed','loftDesk','sink','piano','washingMachine','treadmill','dumbbellRack','combatTrainingRig','gameConsole','wallArt','window'].includes(anchor))person.rotation.y=faceAngle;
    basePose=pose;seatedHeight=pose==='sit'?Math.max(.12,Math.min(1.05,resolveSeatSurfaceY(seatFurniture))):0;walkRoute=[];walkIndex=0;walkPauseUntil=0;
    if(act==='walk'){walkRoute=['outside','window','rug','sofa','center'].map(k=>positions[k]);walkIndex=0;target.set(...walkRoute[0]);pose='walk'}
-   if(act==='idle'){pose='idle';idleNextMove=Infinity;idleNextGesture=Infinity;idleGestureUntil=0;target.copy(person.position)}
+   if(act==='idle'){
+    // Enter a canonical rest pose once; idle frames do not animate the rig.
+    rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1,1);
+    body.position.set(0,0,0);body.rotation.set(0,0,0);
+    pelvis.rotation.set(0,0,0);spine.rotation.set(0,0,0);spineUpper.rotation.set(0,0,0);head.rotation.set(0,0,0);
+    legs.forEach(l=>{l.hip.position.y=.13;l.hip.rotation.set(0,0,0);l.knee.rotation.set(0,0,0);l.ankle.rotation.set(0,0,0);l.foot.rotation.set(0,0,0);l.toe.rotation.set(0,0,0)});
+    arms.forEach(a=>{a.shoulder.rotation.set(0,0,0);a.elbow.rotation.set(0,0,0);a.wrist.rotation.set(0,0,0);a.palm.rotation.set(0,0,0);a.fingers.forEach(f=>{f.base.rotation.set(0,0,0);f.tip.rotation.set(0,0,0)})});
+    eyeGroups.forEach(g=>{g.scale.y=1});
+    idleNextMove=Infinity;idleNextGesture=Infinity;idleGestureUntil=0;target.copy(person.position);
+}
    rig.rotation.set(act==='wake'?-Math.PI/2:0,0,0);rig.position.set(0,rig.position.y,0);rig.scale.set(1,sleepingOnLoftBed?.76:1,1);eyeGroups.forEach(g=>{g.scale.y=act==='sleep'?.055:1});if(act==='sleep'||act==='wake'||(anchor==='bed'&&['read','rest'].includes(act)))rig.rotation.set(-Math.PI/2,0,0);
    body.position.y=pose==='sit'?-.48:0;legs.forEach(l=>{l.hip.position.y=pose==='sit'?-.17:.13;l.hip.rotation.x=pose==='sit'?-.84:0;l.knee.rotation.x=pose==='sit'?1.02:0});
    arms.forEach((arm,i)=>{arm.shoulder.rotation.z=(pose==='wave'&&i===1)?-.85:(pose==='sit'?.15:0);arm.elbow.rotation.x=pose==='sit'?-.84:pose==='sleep'?-.98:0});
@@ -3773,7 +3782,9 @@ function persistFurniture(item){
     target.set(...pick);pose='idleWalk';idleWalkStartedAt=t;
    }
    if(pose==='idleWalk'&&!moving&&distance<.075&&t>idleWalkStartedAt+350){pose=basePose;idleNextMove=t+1800+Math.random()*2600;}
-   if(moving)phase+=dt*9;
+   // The entire character transform graph is immutable during true idle.
+    if(activeActivity!=='idle'||moving||pose!=='idle'){
+if(moving)phase+=dt*9;
    if(moving){
     // A readable chibi walk cycle: alternating high knee lift, heel recovery,
     // counter-swinging arms and a small vertical body bounce.
@@ -3877,7 +3888,9 @@ function persistFurniture(item){
    rig.position.y+=(desiredSeatHeight-rig.position.y)*(1-Math.exp(-dt*10));
    if(pose!=='wake')body.position.y+=((seatedAndArrived?-.48:0)-body.position.y)*.08;
    if(t>lastBlink&&activeActivity!=='sleep'){eyeGroups.forEach(g=>{g.scale.y=.12});setTimeout(()=>{if(activeActivity!=='sleep')eyeGroups.forEach(g=>{g.scale.y=1})},90);lastBlink=t+2400+Math.random()*2600;}
-   updateFurnitureHotspots();
+   
+    }
+    updateFurnitureHotspots();
    renderer.render(scene,camera);lastDraw=t
    arday3D.raf=requestAnimationFrame(frame)}
   scene.traverse(o=>{if(o.isMesh&&!o.userData.hallIllustration){const mats=Array.isArray(o.material)?o.material:[o.material],opaque=mats.every(m=>m&&!m.transparent&&(m.opacity??1)>=.98);o.castShadow=opaque&&!o.userData.furnitureContactShadow;o.receiveShadow=opaque&&!o.userData.furnitureContactShadow&&!o.userData.characterSurface}});
