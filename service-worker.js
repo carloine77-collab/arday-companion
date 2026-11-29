@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v375";
+const CACHE_NAME = "arday-shell-v376";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -16,7 +16,7 @@ const APP_SHELL = [
   "./assets/js/game-config.js?v=20261129-combat-furniture3",
   "./assets/js/furniture-catalog.js?v=20261129-functional-furniture1",
   "./assets/js/game-data/dungeon-data.js?v=20261121-long-progression1",
-  "./assets/js/commission-data.js?v=20261122-special1",
+  "./assets/js/commission-data.js?v=20261129-special-task-expansion1",
   "./assets/js/commission-system.js?v=20261129-special-discovery-day-fix1",
   "./assets/js/game-data/career-data.js?v=20261123-infinite-org-team1",
   "./assets/js/schedule-engine.js?v=20261129-combat-training2",
@@ -35,11 +35,11 @@ const APP_SHELL = [
   "./assets/js/chat-system.js?v=20261119a",
   "./assets/js/letter-copy.js?v=20261129-meal-missed-letters2",
   "./assets/js/character-tap-lines.js?v=20261119a",
-  "./assets/js/character-model.js?v=20261128-hairline-rebuild2",
+  "./assets/js/character-model.js?v=20261129-occipital-hair-shoe-unity1",
   "./assets/js/hall/hall-scene.js?v=20261122-exchange-label2",
   "./assets/js/dungeon-board.js?v=20261121-global-balance4",
   "./assets/js/game-data/exchange-data.js?v=20261122-exchange-terminal1",
-  "./assets/js/game.js?v=20261129-functional-furniture-meals4",
+  "./assets/js/game.js?v=20261129-woodfish-ledger-exclusion1",
   "./assets/icons/arday-icon.svg"
 ];
 self.addEventListener("install", event => {
