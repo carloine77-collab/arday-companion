@@ -88,7 +88,12 @@
       const field=(x,y,z)=>{
         let d=torsoSdf(x,y,z);
         for(const limb of limbs)d=smoothMin(d,taperedLimbSdf(x,y,z,limb.a,limb.b,limb.rA,limb.rB),limb.blend);
-        for(const side of [-1,1])d=smoothMin(d,ellipsoidSdf(x,y,z,side*.13,.535,.012,.104,.112,.098),.045);
+        for(const side of [-1,1]){
+          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.13,.535,.012,.104,.112,.098),.045);
+          // Footwear is part of the same skinned SDF surface as the lower leg.
+          // This removes the detached shoe objects and lets ankle/foot/toe bones deform one continuous mesh.
+          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.13,.115,.075,.106,.105,.205),.105);
+        }
         for(const hand of hands)d=smoothMin(d,ellipsoidSdf(x,y,z,...hand,.046,.052,.043),.045);
         return d;
       };
@@ -132,7 +137,7 @@
         });
         const normal=new T.Vector3().crossVectors(new T.Vector3(polygon[1][0]-polygon[0][0],polygon[1][1]-polygon[0][1],polygon[1][2]-polygon[0][2]),new T.Vector3(polygon[2][0]-polygon[0][0],polygon[2][1]-polygon[0][1],polygon[2][2]-polygon[0][2]));
         if(normal.dot(grad)<0)polygon.reverse();
-        const ax=Math.abs(center[0]);const group=ax>.29&&center[1]<.79?0:center[1]<.70?2:center[1]<1.24?1:0,root=polygon[0];
+        const ax=Math.abs(center[0]);const group=center[1]<.225?3:ax>.29&&center[1]<.79?0:center[1]<.70?2:center[1]<1.24?1:0,root=polygon[0];
         for(let i=1;i<polygon.length-1;i++)triangles[group].push(vertexId(root),vertexId(polygon[i]),vertexId(polygon[i+1]));
       };
       for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)for(let k=0;k<nz;k++){
@@ -151,7 +156,7 @@
       geo.setAttribute("skinWeight",new T.Float32BufferAttribute(skinWeights,4));
       let offset=0;for(let m=0;m<3;m++){geo.addGroup(offset,triangles[m].length,m);offset+=triangles[m].length}
       geo.setIndex(triangles.flat());geo.computeVertexNormals();geo.computeBoundingSphere();
-      const bodyMaterials=[skin,shirt,pants];bodyMaterials.forEach(material=>{material.transparent=false;material.opacity=1;material.depthWrite=true;material.wireframe=false;material.side=T.FrontSide;material.flatShading=false;material.needsUpdate=true});
+      const bodyMaterials=[skin,shirt,pants,shoe];bodyMaterials.forEach(material=>{material.transparent=false;material.opacity=1;material.depthWrite=true;material.wireframe=false;material.side=T.FrontSide;material.flatShading=false;material.needsUpdate=true});
       const bodyMesh=new T.SkinnedMesh(geo,bodyMaterials);bodyMesh.name="unified-skinned-body";bodyMesh.userData.characterSurface=true;bodyMesh.castShadow=true;bodyMesh.receiveShadow=false;body.add(bodyMesh);
       body.updateMatrixWorld(true);const skeleton=new T.Skeleton(bones);bodyMesh.bind(skeleton,bodyMesh.matrixWorld);bodyMesh.normalizeSkinWeights();
       const mesh=(parent,g,m,name)=>{madeGeometries.add(g);const o=new T.Mesh(g,m);o.name=name||"";o.castShadow=true;o.receiveShadow=false;parent.add(o);return o};
@@ -259,13 +264,7 @@
         ellipsoid(finger.base,0,-.012,.002,.009,.021,.009,skin,"finger-proximal");
         ellipsoid(finger.tip,0,-.010,.002,.008,.017,.008,skin,"finger-distal");
       }
-      for(const l of legs){
-        const shoeMount=new T.Group();shoeMount.position.set(0,.15,.02);l.foot.add(shoeMount);
-        // One continuous upper overlaps the trouser cuff and heel; the toe is no longer a detached bone-mounted piece.
-        const upper=ellipsoid(shoeMount,0,-.115,.035,.105,.14,.19,shoe,"shoe-continuous-upper");upper.userData.characterOutline=true;
-        const toeCap=ellipsoid(shoeMount,0,-.145,.145,.101,.095,.09,shoe,"shoe-rounded-toe-cap");toeCap.userData.characterOutline=true;
-        const base=ellipsoid(shoeMount,0,-.265,.055,.103,.018,.17,sole,"shoe-continuous-sole");base.userData.characterOutline=true;
-      }
+      // Shoes are generated inside the unified skinned body mesh above; no separately-parented shoe meshes remain.
       const shadow=new T.Mesh(new T.CircleGeometry(.48,32),new T.MeshBasicMaterial({color:0x40362d,transparent:true,opacity:.18,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.018;person.add(shadow);
       bodyMesh.updateMatrixWorld(true);skeleton.update();
       const weightArray=geo.attributes.skinWeight.array;let invalidWeights=0;for(let i=0;i<weightArray.length;i+=4){const total=weightArray[i]+weightArray[i+1]+weightArray[i+2]+weightArray[i+3];if(!Number.isFinite(total)||Math.abs(total-1)>.001)invalidWeights++}if(invalidWeights)throw new Error("Invalid skin weights: "+invalidWeights);
