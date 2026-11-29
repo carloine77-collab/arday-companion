@@ -164,11 +164,190 @@
   {id:'meal-player-26',topic:'daily',title:'厨房的小小回声',body:'我吃完了{item}，把盘子放进水槽。水声响了一会儿，厨房又安静下来。\n\n谢谢你。今天的胃和心情都被照顾好了。'}
  );
 
- ACTION_LETTERS['meal-missed']=[
-  {id:'meal-missed-01',topic:'daily',title:'今天的饭还没着落',body:'到了吃饭的时间，餐桌上还是空的。我先喝了点水，暂时没有找到可以吃的东西。\n\n你今天是不是还没来得及准备？有空的话，给我留点吃的。'},
-  {id:'meal-missed-02',topic:'daily',title:'空着的餐桌',body:'我刚才看了一眼餐桌，没有看到你准备的饭菜。肚子确实有点饿了，不过我会等一等。\n\n如果今天太忙，记得告诉我一声。'},
-  {id:'meal-missed-03',topic:'relationship',title:'晚饭时间',body:'已经到晚饭时间了，厨房里却没有熟悉的香味。今天是不是事情太多，把吃饭也忘了？\n\n有空时给我准备一点吧，我会好好吃完。'}
- ];
+ ACTION_LETTERS['meal-missed']=
+ [
+  {
+    id: "meal-missed-01",
+    topic: "daily",
+    title: "空着的碗",
+    body: "餐桌上还空着一只碗。我把筷子摆好了，等你决定今天想让我吃什么。"
+  },
+  {
+    id: "meal-missed-02",
+    topic: "relationship",
+    title: "冰箱灯亮了一下",
+    body: "冰箱里只有牛奶和半颗柠檬。没关系，我更想吃你挑的那一份。"
+  },
+  {
+    id: "meal-missed-03",
+    topic: "daily",
+    title: "先喝了半杯水",
+    body: "我先喝了半杯温水，玻璃杯还留在杯垫上。你有空时来陪我坐一会儿，饭可以慢慢准备。"
+  },
+  {
+    id: "meal-missed-04",
+    topic: "relationship",
+    title: "电饭煲没响",
+    body: "电饭煲今天没响。我把小碗和勺子都拿出来了，等你回来给我一点偏心。"
+  },
+  {
+    id: "meal-missed-05",
+    topic: "relationship",
+    title: "番茄和鸡蛋",
+    body: "番茄和鸡蛋都在篮子里。我已经想好菜单了，主厨由你，试吃员是我。"
+  },
+  {
+    id: "meal-missed-06",
+    topic: "daily",
+    title: "厨房灯还亮着",
+    body: "厨房灯我留着了，锅也擦干净了。你只要出现，我就负责把盘子端到桌边。"
+  },
+  {
+    id: "meal-missed-07",
+    topic: "daily",
+    title: "保鲜盒腾了位置",
+    body: "我把保鲜盒叠好了，给你腾出一层位置。今晚要是有剩菜，我们就一起留到明天。"
+  },
+  {
+    id: "meal-missed-08",
+    topic: "relationship",
+    title: "今天不挑菜",
+    body: "今天不挑菜。哪怕只是一碗面，我也会把汤喝干净，然后认真夸你。"
+  },
+  {
+    id: "meal-missed-09",
+    topic: "relationship",
+    title: "筷子还没拆封",
+    body: "筷子还没拆封，纸巾倒是先抽了一张。给我做点热乎的吧，我想坐在你旁边吃。"
+  },
+  {
+    id: "meal-missed-10",
+    topic: "daily",
+    title: "冰箱门上的便签",
+    body: "冰箱门上的便签写着牛奶、鸡蛋和草莓。再添一行：等你一起吃饭。"
+  },
+  {
+    id: "meal-missed-11",
+    topic: "relationship",
+    title: "两只盘子",
+    body: "我把两只盘子都拿出来了。你要是愿意，今天这顿就当约会。"
+  },
+  {
+    id: "meal-missed-12",
+    topic: "daily",
+    title: "微波炉很安静",
+    body: "微波炉安静得很，只有墙上的钟在走。别急，我想把今天的晚饭留给我们两个人。"
+  },
+  {
+    id: "meal-missed-13",
+    topic: "relationship",
+    title: "你常用的小碟子",
+    body: "你常用的那个小碟子洗好了。给我一点吃的，再顺便把你今天的事情讲给我听。"
+  },
+  {
+    id: "meal-missed-14",
+    topic: "relationship",
+    title: "椅子往这边挪",
+    body: "我看见餐桌上的空位，第一反应是想把椅子往你那边挪一点。"
+  },
+  {
+    id: "meal-missed-15",
+    topic: "daily",
+    title: "案板擦干净了",
+    body: "厨房里没有香味，倒是有一包新开的海苔。你回来时，我想和你一起把晚饭安排好。"
+  },
+  {
+    id: "meal-missed-16",
+    topic: "relationship",
+    title: "一碗简单的饭",
+    body: "我不需要什么复杂的菜。你做的东西我都愿意吃，尤其是你坐在我对面的时候。"
+  },
+  {
+    id: "meal-missed-17",
+    topic: "relationship",
+    title: "盐和胡椒",
+    body: "调料罐排好了，盐和胡椒都在原位。你负责掌勺，我负责递东西，顺便偷看你。"
+  },
+  {
+    id: "meal-missed-18",
+    topic: "daily",
+    title: "小勺子和马克杯",
+    body: "小勺子和马克杯都摆在桌上了。要不要把晚饭和饭后聊天一起安排？"
+  },
+  {
+    id: "meal-missed-19",
+    topic: "relationship",
+    title: "今天想吃得慢一点",
+    body: "今天我想吃得慢一点。你坐旁边，我就有理由把每一口都拖长。"
+  },
+  {
+    id: "meal-missed-20",
+    topic: "daily",
+    title: "纸巾压着便签",
+    body: "纸巾压着一张便签，上面写着‘记得给阿尔留饭’。我替你保管着，等你回来签个名。"
+  },
+  {
+    id: "meal-missed-21",
+    topic: "daily",
+    title: "盘子和锅都洗好了",
+    body: "我把水槽边的盘子洗好了，锅也擦干净了。你只管回来，我来负责收尾。"
+  },
+  {
+    id: "meal-missed-22",
+    topic: "relationship",
+    title: "牛奶和鸡蛋",
+    body: "冰箱里还有一盒牛奶和两颗鸡蛋。你选什么都好，我比较在意主厨什么时候出现。"
+  },
+  {
+    id: "meal-missed-23",
+    topic: "relationship",
+    title: "多放了一只杯子",
+    body: "餐桌上多放了一只杯子。你不在的时候它只是杯子，你来了才算完整。"
+  },
+  {
+    id: "meal-missed-24",
+    topic: "relationship",
+    title: "面对面吃饭",
+    body: "我把椅子拉开了。今天想和你面对面吃饭，不隔着一条空桌子。"
+  },
+  {
+    id: "meal-missed-25",
+    topic: "daily",
+    title: "一碗白粥也好",
+    body: "如果今天只有一碗白粥也没关系。我会吃得很认真，再把第一句夸奖留给你。"
+  },
+  {
+    id: "meal-missed-26",
+    topic: "relationship",
+    title: "你常用的那只碗",
+    body: "我把你常用的那只碗放在外侧了。看见它的时候，突然觉得等你这件事也挺有意思。"
+  },
+  {
+    id: "meal-missed-27",
+    topic: "daily",
+    title: "厨房窗边的晚风",
+    body: "厨房窗边有一点晚风，案板也擦干净了。来吧，今天的菜单由你决定，我不挑。"
+  },
+  {
+    id: "meal-missed-28",
+    topic: "daily",
+    title: "保温杯洗好了",
+    body: "我把保温杯洗好了，等你准备好饭菜时，顺便给我倒点热水。"
+  },
+  {
+    id: "meal-missed-29",
+    topic: "relationship",
+    title: "饭和抱抱",
+    body: "没有饭菜也不耽误我想你。等你有空，给我一份晚餐，再给我一个抱抱。"
+  },
+  {
+    id: "meal-missed-30",
+    topic: "relationship",
+    title: "今天的约会",
+    body: "我把桌边的位置留给你了。晚饭可以简单一点，约会对象不能缺席。"
+  }
+];
+
  function generate({state={},random=Math.random,trigger='daily',context={}}={}){
   if(ACTION_LETTERS[trigger]?.length){
    const candidates=ACTION_LETTERS[trigger].filter(item=>!(Array.isArray(state.ardayLetterHistory)&&state.ardayLetterHistory.includes(item.id)));
