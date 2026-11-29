@@ -16,7 +16,7 @@
   "theme_color": "#f2e7d4",
   "icons": [
     {
-      "src": "./assets/icons/arday-icon-180.png?v=20261129-icon-png1",
+      "src": "./apple-touch-icon.png?v=20261129-icon-fallback2",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
