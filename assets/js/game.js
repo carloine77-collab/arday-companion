@@ -3773,7 +3773,7 @@ function persistFurniture(item){
     target.set(...pick);pose='idleWalk';idleWalkStartedAt=t;
    }
    if(pose==='idleWalk'&&!moving&&distance<.075&&t>idleWalkStartedAt+350){pose=basePose;idleNextMove=t+1800+Math.random()*2600;}
-   phase+=dt*(moving?9:2);
+   if(moving)phase+=dt*9;
    if(moving){
     // A readable chibi walk cycle: alternating high knee lift, heel recovery,
     // counter-swinging arms and a small vertical body bounce.
@@ -3815,9 +3815,9 @@ function persistFurniture(item){
     const reading=activeActivity==='read',writing=activeActivity==='write',eating=activeActivity==='eat'||activeActivity==='food',cooking=activeActivity==='cook',weightTraining=activeActivity==='exercise'&&pose!=='walk',typing=['work','computerWork','program'].includes(activeActivity),gaming=['computerPlay','game'].includes(activeActivity),browsing=activeActivity==='browseWeb',pianoPlaying=activeActivity==='playPiano',hugging=activeActivity==='hug',watching=activeActivity==='watchTV',listening=activeActivity==='listenRecords'||activeActivity==='music',conversing=activeActivity==='chat',drinkingTea=false,inspecting=activeActivity==='bouquet'||activeActivity==='admireFlowers'||activeActivity==='admireDecor'||activeActivity==='admireView',smelling=activeActivity==='smellFlowers',washing=activeActivity==='wash'||activeActivity==='laundry',resting=activeActivity==='rest'||activeActivity==='sitChair';
     arms.forEach((a,i)=>{
      const wakeProgress=pose==='wake'?Math.max(0,Math.min(1,(t-wakeStartedAt)/5200)):1,wakeBrace=pose==='wake'?(1-wakeProgress):0;
-     let shoulderX=pose==='wake'?.58*wakeBrace:pose==='sit'?.04:Math.sin(phase*.75+i*1.7)*.075;
-     let elbowX=pose==='wake'?-.92*wakeBrace:pose==='sit'?-.18:Math.sin(phase*.65+i)*.065;
-     let wristX=Math.sin(t*.0022+i*1.9)*.035;
+     let shoulderX=pose==='wake'?.58*wakeBrace:pose==='sit'?.04:0;
+     let elbowX=pose==='wake'?-.92*wakeBrace:pose==='sit'?-.18:0;
+     let wristX=0;
      let shoulderZ=pose==='wake'?(i===0?.42:-.42)*wakeBrace:pose==='sit'?.15:0;
      if(pose==='sleep'){shoulderX=.015;elbowX=-.32;wristX=0;shoulderZ=i===0?.055:-.055}
      if(reading){shoulderX=.12+Math.sin(t*.003+i*2.2)*.075;elbowX=-.58+Math.sin(t*.004+i*2.8)*.12;shoulderZ=(i===0?.23:-.18)+Math.sin(t*.002+i)*.025}
@@ -3842,10 +3842,10 @@ function persistFurniture(item){
      a.shoulder.rotation.z+=(shoulderZ-a.shoulder.rotation.z)*.08;
      a.elbow.rotation.x+=(elbowX-a.elbow.rotation.x)*.09;a.wrist.rotation.x+=(wristX-a.wrist.rotation.x)*.12;
      const fingerCurl=pianoPlaying?.18:(eating||cooking||washing)?.34:typing?.10:writing?.16:hugging?.22:.07;
-     a.fingers.forEach((finger,j)=>{const flex=fingerCurl+(j===4?.08:0)+Math.sin(t*.004+i+j*.8)*.025;finger.base.rotation.x+=(flex-finger.base.rotation.x)*.14;finger.tip.rotation.x+=(flex*.72-finger.tip.rotation.x)*.14});
+     a.fingers.forEach((finger,j)=>{const flex=fingerCurl+(j===4?.08:0);finger.base.rotation.x+=(flex-finger.base.rotation.x)*.14;finger.tip.rotation.x+=(flex*.72-finger.tip.rotation.x)*.14});
     });
     const torsoLean=pose==='sit'?-.10:writing?-.09:reading?-.07:cooking?-.055:weightTraining?.045:0;
-    pelvis.rotation.x+=(torsoLean*.42-pelvis.rotation.x)*.055;spine.rotation.x+=(torsoLean*.34-spine.rotation.x)*.055;spineUpper.rotation.x+=(torsoLean*.24-spineUpper.rotation.x)*.055;spineUpper.rotation.z+=(Math.sin(phase*.55)*.018-spineUpper.rotation.z)*.045;
+    pelvis.rotation.x+=(torsoLean*.42-pelvis.rotation.x)*.055;spine.rotation.x+=(torsoLean*.34-spine.rotation.x)*.055;spineUpper.rotation.x+=(torsoLean*.24-spineUpper.rotation.x)*.055;spineUpper.rotation.z+=(0-spineUpper.rotation.z)*.08;
     if(pose==='wake'){const progress=Math.max(0,Math.min(1,(t-wakeStartedAt)/5200)),turnSpeed=progress<.28?.85:progress<.72?1.35:2.1;rig.rotation.x+=(0-rig.rotation.x)*(1-Math.exp(-dt*turnSpeed));body.position.y+=(-.16*(1-progress)-body.position.y)*.075;body.rotation.x+=(-.18*(1-progress)-body.rotation.x)*.055;head.rotation.x+=((t>=wakeLookAt?-.08:-.22)-head.rotation.x)*.035;head.rotation.y+=((t>=wakeLookAt?.12:0)-head.rotation.y)*.025;if(progress>=1){pose='idle';basePose='idle';activeActivity='idle';rig.rotation.x=0;body.position.y=0;body.rotation.x=0;idleNextMove=t+6500;idleNextGesture=t+8500;}}
 
     if(writing){head.rotation.x+=(-.13+Math.sin(t*.0018)*.025-head.rotation.x)*.035}
@@ -3864,18 +3864,18 @@ function persistFurniture(item){
    }
    if(pose==='wave'){arms[1].shoulder.rotation.x=Math.sin(t*.004)*.22;arms[1].shoulder.rotation.z=-.72+Math.sin(t*.002)*.035;arms[1].elbow.rotation.x=-.85+Math.sin(t*.006)*.22;arms[1].wrist.rotation.z=.12+Math.sin(t*.008)*.16}
    body.rotation.x+=((pose==='bedRead'?-.34:pose==='bedRest'?-.58:0)-body.rotation.x)*.055;
-   body.rotation.z+=(Math.sin(phase*.38)*.018-body.rotation.z)*.05;
-   body.rotation.y+=(Math.sin(phase*.24)*.018-body.rotation.y)*.04;
+   body.rotation.z+=(0-body.rotation.z)*.08;
+   body.rotation.y+=(0-body.rotation.y)*.08;
    if(pose!=='sleep'){
-    head.rotation.y+=(Math.sin(phase*.31)*.085-head.rotation.y)*.045;
-    head.rotation.x+=(Math.sin(phase*.22)*.025-head.rotation.x)*.04;
+    head.rotation.y+=(0-head.rotation.y)*.08;
+    head.rotation.x+=(0-head.rotation.x)*.08;
    }else{
     head.rotation.x*=.94;head.rotation.y*=.94;head.rotation.z*=.94;
    }
    const seatedAndArrived=pose==='sit'&&!moving&&distance<.075;
    const desiredSeatHeight=seatedAndArrived?seatedHeight:0;
    rig.position.y+=(desiredSeatHeight-rig.position.y)*(1-Math.exp(-dt*10));
-   if(pose!=='wake')body.position.y+=((seatedAndArrived?-.48:0)+Math.sin(t*.0015)*.026-body.position.y)*.08;
+   if(pose!=='wake')body.position.y+=((seatedAndArrived?-.48:0)-body.position.y)*.08;
    if(t>lastBlink&&activeActivity!=='sleep'){eyeGroups.forEach(g=>{g.scale.y=.12});setTimeout(()=>{if(activeActivity!=='sleep')eyeGroups.forEach(g=>{g.scale.y=1})},90);lastBlink=t+2400+Math.random()*2600;}
    updateFurnitureHotspots();
    renderer.render(scene,camera);lastDraw=t
