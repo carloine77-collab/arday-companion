@@ -27,7 +27,7 @@ function activityPreferenceScore(activity){
 function furnitureSatisfiesRequirement(item,requirement){
  if(!requirement)return true;
  const kind=furnitureKindForPlaced(item);
- const allowed={computer:['computer'],television:['television'],recordPlayer:['recordPlayer'],gameConsole:['gameConsole'],bouquet:['bouquet'],bookshelf:['bookshelf'],readingSpot:['bookshelf','desk','bed'],sink:['sink'],seat:['sofa','chair','cushion','bed','loftBed'],desk:['desk','loftBed'],stove:['stove'],piano:['piano'],washingMachine:['washingMachine'],treadmill:['treadmill','dumbbellRack']};
+ const allowed={computer:['computer'],television:['television'],recordPlayer:['recordPlayer'],gameConsole:['gameConsole'],bouquet:['bouquet'],bookshelf:['bookshelf'],readingSpot:['bookshelf','desk','bed'],sink:['sink'],seat:['sofa','chair','cushion','bed','loftBed'],desk:['desk','loftBed'],stove:['stove'],piano:['piano'],washingMachine:['washingMachine'],treadmill:['treadmill','dumbbellRack'],combatTraining:['dumbbellRack']};
  return !allowed[requirement]||allowed[requirement].includes(kind);
 }
 function hasAutonomyFurniture(requirement,room=null){
