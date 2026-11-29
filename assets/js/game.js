@@ -1905,7 +1905,7 @@ function grantCombatTrainingAttribute(at=Date.now()){
  const label=key==='strength'?'力量':'敏捷';
  remember('combat-training','完成力量敏捷训练：'+label+' +1',1);
  say('今天的训练有了结果。'+label+'提高了 1 点。还剩 '+(2-count)+' 次训练额度。');
- save();render();return {ok:true,key,count:count+1};
+ return {ok:true,key,count:count+1};
 }
 function tapWoodenFish(item){
  const reward=Math.round((.5+Math.random())*10)/10;
