@@ -87,10 +87,28 @@ Object.assign(window.ArdayFurnitureModelCategories, {
   let {width,depth,height,surfaceType,surfaceY,supportId,wallAxis,wallSide,anchor,action}=ctx;
 
 
-    action=()=>openFurnitureActions('bathtub',id);width=2.25;depth=1.12;height=.72;const enamel=mat(0xe8e4dc,.26),outer=mat(0xd2c7b7,.72),metal=mat(0xaeb5b4,.28,.58);
-    box(0,.34,0,2.16,.56,1.02,outer);box(0,.57,0,2.22,.16,1.1,enamel);box(0,.62,0,1.82,.035,.74,mat(0xb9c7c5,.3));
-    for(const x of [-.9,.9])for(const z of [-.39,.39])sphere(x,.38,z,.12,.2,.12,enamel);
-    cyl(.82,.78,-.37,.035,.035,.16,metal,12);cyl(.82,.87,-.37,.055,.055,.045,m.gold,12);
+    action=()=>openFurnitureActions('bathtub',id);
+    width=2.25;depth=1.12;height=.78;surfaceType='floor';surfaceY=.04;
+    const enamel=mat(0xeeeae1,.22,.16),inner=mat(0xd9e2df,.28,.12),water=mat(0x9db9b7,.18,.08),brass=mat(0xb18a55,.28,.68),shadow=mat(0x8f8b82,.72);
+    const profile=[new T.Vector2(0,.08),new T.Vector2(.42,.08),new T.Vector2(.55,.12),new T.Vector2(.66,.23),new T.Vector2(.73,.46),new T.Vector2(.75,.59),new T.Vector2(.73,.66),new T.Vector2(.685,.67),new T.Vector2(.65,.59),new T.Vector2(.61,.37),new T.Vector2(.5,.25),new T.Vector2(0,.25)];
+    const shell=new T.Mesh(new T.LatheGeometry(profile,72),enamel);shell.scale.set(1.42,1,.72);shell.position.y=.035;shell.material.side=T.DoubleSide;group.add(shell);
+    const rim=new T.Mesh(new T.TorusGeometry(.70,.042,14,80),enamel);rim.scale.set(1.42,.72,1);rim.rotation.x=Math.PI/2;rim.position.y=.70;group.add(rim);
+    const innerLip=new T.Mesh(new T.TorusGeometry(.645,.012,8,72),inner);innerLip.scale.set(1.42,.72,1);innerLip.rotation.x=Math.PI/2;innerLip.position.y=.655;group.add(innerLip);
+    const bathWater=new T.Mesh(new T.CircleGeometry(.52,64),water);bathWater.rotation.x=-Math.PI/2;bathWater.scale.set(1.36,.70,1);bathWater.position.set(0,.425,0);group.add(bathWater);
+    const waterRim=new T.Mesh(new T.TorusGeometry(.515,.008,6,64),inner);waterRim.rotation.x=Math.PI/2;waterRim.scale.set(1.36,.70,1);waterRim.position.y=.428;group.add(waterRim);
+    const drain=new T.Mesh(new T.CylinderGeometry(.075,.075,.012,32),brass);drain.position.set(-.47,.265,.02);group.add(drain);
+    const drainInset=new T.Mesh(new T.CircleGeometry(.052,24),shadow);drainInset.rotation.x=-Math.PI/2;drainInset.position.set(-.47,.273,.02);group.add(drainInset);
+    const overflow=new T.Mesh(new T.TorusGeometry(.055,.009,8,28),brass);overflow.position.set(.77,.49,.02);overflow.rotation.y=Math.PI/2;group.add(overflow);
+    const feetMat=mat(0x8b6b43,.34,.62);
+    for(const x of [-.76,.76])for(const z of [-.31,.31]){
+      const stem=new T.Mesh(new T.CylinderGeometry(.045,.075,.17,16),feetMat);stem.position.set(x,.085,z);stem.rotation.z=x*.08;group.add(stem);
+      const claw=new T.Mesh(new T.SphereGeometry(.09,18,12),brass);claw.scale.set(.78,.48,.72);claw.position.set(x,.035,z);group.add(claw);
+    }
+    const faucetPath=new T.CatmullRomCurve3([new T.Vector3(.86,.12,-.3),new T.Vector3(.86,.55,-.3),new T.Vector3(.84,.79,-.18),new T.Vector3(.68,.82,-.06),new T.Vector3(.52,.76,-.02)]);
+    group.add(new T.Mesh(new T.TubeGeometry(faucetPath,32,.026,12,false),brass));
+    const spout=new T.Mesh(new T.CylinderGeometry(.032,.032,.075,16),brass);spout.rotation.z=Math.PI/2;spout.position.set(.51,.755,-.02);group.add(spout);
+    const hot=new T.Mesh(new T.SphereGeometry(.045,16,12),mat(0x9b4c42,.3));hot.position.set(.86,.57,-.46);group.add(hot);
+    const cold=new T.Mesh(new T.SphereGeometry(.045,16,12),mat(0x718a91,.3));cold.position.set(.86,.57,-.14);group.add(cold);
    
  
   Object.assign(ctx,{width,depth,height,surfaceType,surfaceY,supportId,wallAxis,wallSide,anchor,action});
