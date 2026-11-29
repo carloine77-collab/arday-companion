@@ -456,3 +456,21 @@
  .career-job-poster,.career-job-poster .career-poster{min-height:130px}
  .drawer .choices.career-view>.guild-career-section>summary{min-height:54px!important}
 }
+
+/* Daily guild training: compact schedule card with a persistent streak flame. */
+.drawer .choices.career-view .guild-section-art.art-training{background:linear-gradient(145deg,#9b6848,#674638)}
+.guild-section-art.art-training i:before{content:"✦";font:24px Georgia,serif;color:#f4dfad}
+.guild-section-art.art-training b:before{content:"";position:absolute;width:16px;height:23px;left:18px;top:12px;border:1px solid #f2d8a5;border-radius:55% 45% 55% 45%;transform:rotate(35deg)}
+.guild-training-streak{display:flex;align-items:center;gap:7px;min-height:35px;color:#6c5540}
+.guild-training-flame{font-size:20px;line-height:1;filter:saturate(.85)}
+.guild-training-streak>b{font:italic 23px Georgia,serif;color:#a85e37}
+.guild-training-streak>small{font:10px "Noto Serif SC",serif;color:#8b7964}
+.guild-training-flames{display:flex;gap:2px;margin-left:auto}
+.guild-training-flames i{font-style:normal;font-size:12px;opacity:.22;filter:grayscale(1)}
+.guild-training-flames i.is-lit{opacity:1;filter:none}
+.guild-training-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;color:#786b58;font:10px "Noto Serif SC",serif}
+.guild-training-meta strong{color:#9a6240;font:italic 13px Georgia,serif;letter-spacing:.04em}
+.guild-training-reward{display:block;margin-top:7px;color:#8c806d;font:9px "Noto Serif SC",serif;text-align:center}
+.guild-career-section[data-guild-panel="training"] .guild-section-body{padding-top:10px!important}
+.guild-career-section[data-guild-panel="training"] #guildDailyTraining{width:100%;min-height:34px}
+.guild-career-section[data-guild-panel="training"] #guildDailyTraining:disabled{opacity:.55}

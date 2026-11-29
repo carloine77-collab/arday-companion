@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v389";
+const CACHE_NAME = "arday-shell-v390";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -7,7 +7,7 @@ const APP_SHELL = [
   "./assets/css/game-panels.css?v=20261122-recycle-blue-center1",
   "./assets/css/game-interactions.css?v=20261123-balloon-poster1",
   "./assets/css/game-world.css?v=20261123-recruit-reply2",
-  "./assets/css/game-career.css?v=20261128-guild-referral-quota1",
+  "./assets/css/game-career.css?v=20261130-guild-training1",
   "./assets/css/exchange.css?v=20261123-exchange-owned1",
   "./assets/css/commission.css?v=20261129-special-empty-warm1",
 
@@ -19,7 +19,7 @@ const APP_SHELL = [
   "./assets/js/commission-data.js?v=20261129-special-task-expansion1",
   "./assets/js/commission-system.js?v=20261129-special-discovery-day-fix1",
   "./assets/js/game-data/career-data.js?v=20261123-infinite-org-team1",
-  "./assets/js/schedule-engine.js?v=20261129-combat-training2",
+  "./assets/js/schedule-engine.js?v=20261130-guild-training1",
   "./assets/js/food-models.js?v=20261122-food-models2",
   "./assets/js/furniture-models-bathroom.js?v=20261129-bath-fixture-detail1",
   "./assets/js/furniture-models-bedroom.js?v=20261123-seat-cushion1",
@@ -39,7 +39,7 @@ const APP_SHELL = [
   "./assets/js/hall/hall-scene.js?v=20261122-exchange-label2",
   "./assets/js/dungeon-board.js?v=20261121-global-balance4",
   "./assets/js/game-data/exchange-data.js?v=20261122-exchange-terminal1",
-  "./assets/js/game.js?v=20261129-walk-gait-rebuild1",
+  "./assets/js/game.js?v=20261130-guild-training1",
   "./apple-touch-icon.png?v=20261129-blond-icon1"
 ];
 self.addEventListener("install", event => {

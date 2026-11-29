@@ -42,7 +42,7 @@ function autonomousFurnitureOptions(){
   if(!set?.activities)continue;
   for(const [activity,context] of Object.entries(set.activities)){
    const meta=activityMeta[activity];
-   if(activity==='walk')continue;
+   if(activity==='walk'||activity==='guildTraining')continue;
    if(meta?.duration!=='long'||!meta.autonomous||!meta.autonomy||['eat','cook'].includes(activity))continue;
    if(activity==='guildTraining'&&!['iron-gate','night-heron','cinder-forge','blue-transit'].includes(s.factionMembership))continue;
    if(!furnitureRequirementAvailable(meta.requires,item.room))continue;
@@ -96,7 +96,7 @@ function scheduledFurnitureIsValid(ev){
  if(!item)return false;
  const kind=furnitureKindForPlaced(item),set=kind&&furnitureActivities[kind],activity=normalizeActivity(ev.activity),meta=activityMeta[activity];
  const linkedComputer=!['computerPlay','guildTraining'].includes(activity)||(kind==='desk'&&(s.placed||[]).some(entry=>entry.name==='电脑'&&String(entry.supportId)===String(item.id)))||(kind==='computer'&&(s.placed||[]).some(entry=>String(entry.id)===String(item.supportId)&&furnitureKindForPlaced(entry)==='desk'));
- const guildEligible=activity!=='guildTraining'||['iron-gate','night-heron','cinder-forge','blue-transit'].includes(s.factionMembership);
+ const guildEligible=activity!=='guildTraining';
  const ingredientsAvailable=activity!=='cook'||hasCookableRecipe();
  const valid=!!set?.activities?.[activity]&&meta?.duration==='long'&&!!meta?.autonomous&&furnitureRequirementAvailable(meta.requires,item.room)&&linkedComputer&&ingredientsAvailable&&guildEligible;
  if(valid&&ev.room!==item.room)ev.room=item.room;

@@ -718,7 +718,7 @@ function buildDay(key){
  const add=(start,end,title,kind='routine',activity='idle')=>{if(end>start)d.push({start,end,title,kind,activity})};
  const previousSleepHours=Math.max(0,Number(previous.duration||0)-(24-Number(previous.bedtime??22)));
  if(previousSleepHours>0)add(0,previousSleepHours,'睡眠 · '+previous.duration+'小时','routine','sleep');
- add(7,8,'早餐','routine','eat');
+ add(8,9,'早餐','routine','eat');
  add(12,13,'午餐','routine','eat');
  add(18,19,'晚餐','routine','eat');
  const tonightSleepEnd=Math.min(24,Number(p.bedtime)+Number(p.duration));
@@ -1027,6 +1027,15 @@ function ensureScheduleAt(value){
   if(['eat','cook'].includes(normalizeActivity(s.activeInteraction?.activity)))s.activeInteraction=null;
   s.calendar.version=24;
  }
+ if((s.calendar.version||0)<25){
+  Object.keys(s.calendar.days||{}).forEach(key=>{
+   Object.keys(s.calendar.days).length;
+   writeBlockForKey(key,8,9,{title:'早餐',kind:'routine',activity:'eat'});
+   writeBlockForKey(key,12,13,{title:'午餐',kind:'routine',activity:'eat'});
+   writeBlockForKey(key,18,19,{title:'晚餐',kind:'routine',activity:'eat'});
+  });
+  s.calendar.version=25;
+ }
  if(s.calendar.anchor!==currentKey&&requestedKey>=currentKey){
   s.calendar.anchor=currentKey;
   Object.keys(s.calendar.days).forEach(k=>{if(k<currentKey)delete s.calendar.days[k]});
@@ -1224,7 +1233,6 @@ function finishImmediateInteraction(at=Date.now()){
  if(s.lastUnifiedHourKey!==currentKey+'-'+currentHour)processActivityAt(at);
  s.activeInteraction=null;
  const activity=normalizeActivity(interaction.activity),meta=activityMeta[activity];
- if(activity==='guildTraining')grantGuildTrainingAttribute(at);
  if(activity==='combatTraining')grantCombatTrainingAttribute(at);
  if(activity==='walk')discoverSpecialCommission(at);
  if(meta){
@@ -1263,7 +1271,7 @@ function beginImmediateInteraction(action,options={}){
  if(activity==='combatTraining'&&combatTrainingDailyCount()>=3){saySystem('今天的力量与敏捷训练额度已经用完。');return false;}
  if(meta.duration==='short'&&!['furniture','window'].includes(options.source))return false;
  const now=Date.now(),hourKey=keyAt(now)+'-'+new Date(now).getHours();
- if(activity==='guildTraining'&&(!isGuildMember()||s.guildTrainingDate===keyAt(now))){saySystem(!isGuildMember()?'只有公会成员才能参加公会训练。':'今天已经完成过公会训练了。');return false}
+ if(activity==='guildTraining'){saySystem('请在组织身份中的每日训练板块参加训练。');return false}
  if(s.lastUnifiedHourKey!==hourKey)processActivityAt(now);
  const availability=resolveCharacterAvailability(new Date(now));
  if(availability.status!=='available'){
@@ -1373,6 +1381,10 @@ function processActivityAt(value){
  if(s.lastUnifiedHourKey===hourKey)return false;
  // An immediate interaction may never leak into the next scheduled hour.
  if(s.activeInteraction)s.activeInteraction=null;
+ const pendingGuildTraining=s.guildTrainingPending;
+ if(pendingGuildTraining&&Number(pendingGuildTraining.completesAt)<=Number(value)){
+  grantGuildTrainingAttribute(Number(pendingGuildTraining.completesAt));
+ }
  // Preserve fractional hourly decay; integer clamping would round small losses to zero.
  const hourlyLoss={energy:Number(energyConfig.hourlyDecay)||0,hunger:Number(needDecay.hungerHourlyDecay)||0,clean:Number(needDecay.cleanHourlyDecay)||0,fun:Number(needDecay.funHourlyDecay)||0};
  for(const [k,loss] of Object.entries(hourlyLoss))s[k]=Math.max(0,Math.min(100,(Number(s[k])||0)-loss));
@@ -1382,7 +1394,7 @@ function processActivityAt(value){
  const resolved=resolveScheduledActivity(key,hour);
  let ev=resolved.event,activity=resolved.activity;
  let placedMealEaten=false;
- if([7,12,18].includes(hour)){
+ if([8,12,18].includes(hour)){
   const meal=(s.placed||[]).find(item=>typeof item.name==='string'&&item.name.startsWith('成品食物·')&&item.preparedBy==='player'&&['living','bedroom','kitchen','bathroom'].includes(item.room));
   if(meal){
    const dishName=meal.name.split('·').slice(1).join('·'),recipe=Object.values(recipes).find(r=>r.name===dishName);
@@ -1417,7 +1429,6 @@ function processActivityAt(value){
   // Scene presentation is applied once after the authoritative state is committed.
  }
  if(sessionStart&&!s.activeInteraction){
-  if(activity==='guildTraining')grantGuildTrainingAttribute(d.getTime());
   if(activity==='combatTraining')grantCombatTrainingAttribute(d.getTime());
   if(activity==='walk')discoverSpecialCommission(d.getTime());
   if(ev?.kind==='autonomous'){
@@ -1879,16 +1890,48 @@ function showCareer(tab='real'){
  $('drawer').classList.add('open');
 }
 const {ARDAY_SOCIAL_JOBS,ARDAY_FACTIONS,ARDAY_CANDIDATE_POOL,ARDAY_ELITE_RANKERS}=window.ArdayCareerData;
-function isGuildMember(){return ARDAY_FACTIONS.some(f=>f.id===s.factionMembership&&f.type==='工会')}
+function isGuildMember(){return ARDAY_FACTIONS.some(f=>f.id===s.factionMembership)}
 function grantGuildTrainingAttribute(at=Date.now()){
- if(!isGuildMember())return {ok:false,reason:'只有公会成员才能训练'};
- const day=keyAt(at);if(s.guildTrainingDate===day)return {ok:false,reason:'今天已经完成过公会训练'};
- const keys=['agility','strength','intelligence','perception','willpower'],eligible=keys.filter(key=>clamp(s.attributes[key])<100);
- s.guildTrainingDate=day;
- if(!eligible.length){save();return {ok:false,reason:'战斗属性已达到上限'};}
- const key=eligible[Math.floor(Math.random()*eligible.length)];s.attributes[key]=clamp(s.attributes[key])+1;s.combat=Math.round(keys.reduce((sum,name)=>sum+(Number(s.attributes[name])||0),0)/keys.length);
- remember('guild-training','完成公会训练：'+({agility:'敏捷',strength:'力量',intelligence:'智力',perception:'感知',willpower:'意志'}[key])+' +1',1);
- say('训练结束了。今天的状态还不错，'+({agility:'敏捷',strength:'力量',intelligence:'智力',perception:'感知',willpower:'意志'}[key])+'有了些进步。');save();return {ok:true,key};
+ if(!isGuildMember())return {ok:false,reason:'只有组织成员才能训练'};
+ const day=keyAt(at);if(s.guildTrainingDate===day)return {ok:false,reason:'今天已经完成每日训练'};
+ const keys=['agility','strength','intelligence','perception','willpower'],labels={agility:'敏捷',strength:'力量',intelligence:'智力',perception:'感知',willpower:'意志'};
+ const eligible=keys.filter(key=>Number(s.attributes[key])<100);
+ if(!eligible.length){s.guildTrainingPending=null;save();return {ok:false,reason:'战斗属性已达到上限'};}
+ const key=eligible[Math.floor(Math.random()*eligible.length)];
+ let remaining=5,primaryGain=Math.min(remaining,100-Number(s.attributes[key]));
+ s.attributes[key]=clamp(Number(s.attributes[key])+primaryGain);remaining-=primaryGain;
+ const gains={[key]:primaryGain};
+ while(remaining>0){
+  const others=keys.filter(name=>Number(s.attributes[name])<100);
+  if(!others.length)break;
+  const next=others[Math.floor(Math.random()*others.length)];
+  s.attributes[next]=clamp(Number(s.attributes[next])+1);gains[next]=(gains[next]||0)+1;remaining--;
+ }
+ s.guildTrainingDate=day;s.guildTrainingPending=null;
+ const last=String(s.guildTrainingLastDate||''),yesterday=new Date(day+'T00:00:00');yesterday.setDate(yesterday.getDate()-1);
+ const yesterdayKey=dayKey(yesterday);
+ s.guildTrainingStreak=last===yesterdayKey?Math.max(0,Number(s.guildTrainingStreak)||0)+1:1;
+ s.guildTrainingLastDate=day;
+ s.combat=Math.round(keys.reduce((sum,name)=>sum+(Number(s.attributes[name])||0),0)/keys.length);
+ const summary=keys.filter(name=>gains[name]).map(name=>labels[name]+' +'+gains[name]).join('、');
+ remember('guild-training','完成每日训练：'+summary,1);
+ say('训练结束了。今天的训练成果：'+summary+'。连续打卡 '+s.guildTrainingStreak+' 天。');
+ save();return {ok:true,key,gains,streak:s.guildTrainingStreak};
+}
+function beginGuildDailyTraining(at=Date.now()){
+ if(!isGuildMember()){toast('只有组织成员才能参加每日训练');return false}
+ const now=new Date(at),day=keyAt(at);
+ if(now.getHours()!==7){toast('每日训练仅在 07:00–08:00 开放');return false}
+ if(s.guildTrainingDate===day||s.guildTrainingPending?.day===day){toast('今天已经参加过每日训练');return false}
+ if(s.activeDungeon){toast('副本进行中，暂时无法训练');return false}
+ ensureScheduleAt(at);
+ const finish=new Date(at);finish.setHours(8,0,0,0);
+ writeBlockForKey(day,7,8,{title:'每日训练',kind:'guild-training',activity:'guildTraining',guildTraining:true,source:'player',plannedAt:at});
+ s.guildTrainingPending={day,startedAt:at,completesAt:finish.getTime()};
+ save();presentActivity('guildTraining','desk','living',null);
+ if($('stage')?.classList.contains('calendar-mode'))renderCalendar();
+ toast('每日训练已开始，08:00 结算属性');
+ return true;
 }
 function combatTrainingDailyCount(at=Date.now()){
  const progress=s.combatTrainingProgress;
@@ -1956,13 +1999,16 @@ function renderOrganizationCareer(){
     (isBureau?panel('contribution','art-contribution','01 / DAILY ALLOCATION','每日拨款',`<strong class="guild-due">+${bureauGrant} <small>积分 · 每日发放</small></strong><div class="guild-bureau-grant-note">依据上一次副本结算积分的 40% 计算</div><div class="guild-contribution-total"><i>✦</i><b>${s.bureauGrantDate===today?'已发放':s.lastDungeonResult?'待发放':'等待首次副本结算'}</b><small>今日拨款状态</small></div>`):panel('contribution','art-contribution','01 / DAILY DUES','组织贡献',`<strong class="guild-due">${due} <small>积分 · 今日应缴</small></strong><button id="guildContribute" class="recruit-action" ${s.guildContributionDay===today||!last||s.points<due?'disabled':''}>${s.guildContributionDay===today?'今日已贡献':!last?'完成副本后开放':s.points<due?'积分不足':'提交贡献'}</button><div class="guild-contribution-total"><i>✦</i><b>${s.guildContributionTotal||0}</b><small>累计贡献</small></div>`)) +
     panel('applicants','art-applicants','02 / PERSONNEL','成员引荐',`<div class="guild-referral-count">今日引荐 ${dailyGuildReferralCount()}/2</div><div class="guild-applicant-list">${people.map(m=>{const available=canMakeDailyGuildReferral()&&s.teamRoster.length<8;return `<article class="guild-applicant"><div class="guild-applicant-mark">${m.portrait}</div><div><b>${m.name}</b><small>战力 ${m.combat} · 最高副本 ${m.maxTier}</small></div><button data-guild-invite="${m.id}" ${available?'':'disabled'}>${s.teamRoster.length>=8?'队伍已满':available?'邀请':'今日次数已用完'}</button></article>`}).join('')}</div>`) +
     panel('materials','art-materials','03 / QUARTERMASTER','物资配给',`<div class="guild-material-count">本周免费配给 ${s.organizationMaterials.free}/1</div><div class="guild-material-grid">${s.organizationMaterials.stock.map((item,i)=>`<button data-guild-material="${i}" ${s.organizationMaterials.free>=1?'disabled':''}><span class="guild-material-icon">${item.icon}</span>${item.name}<small>${s.organizationMaterials.free<1?'免费领取':'本周已领取'}</small></button>`).join('')}</div>`) +
-    panel('commission','art-commission','04 / FIELD OPERATION','特别行动',`<h3>${c.title}</h3><div class="guild-contract-meta"><b>${c.minTier}</b><span>等级</span><strong>${c.reward}</strong><span>积分</span></div><button id="guildCommission" class="recruit-action" ${c.status!=='available'?'disabled':''}>${c.status==='active'?'委托进行中':c.status==='completed'?'已完成':'接受委托'}</button>`);
+    panel('commission','art-commission','04 / FIELD OPERATION','特别行动',`<h3>${c.title}</h3><div class="guild-contract-meta"><b>${c.minTier}</b><span>等级</span><strong>${c.reward}</strong><span>积分</span></div><button id="guildCommission" class="recruit-action" ${c.status!=='available'?'disabled':''}>${c.status==='active'?'委托进行中':c.status==='completed'?'已完成':'接受委托'}</button>`) +
+    panel('training','art-training','05 / DAILY PRACTICE','每日训练',`<div class="guild-training-streak"><span class="guild-training-flame">🔥</span><b>${Math.max(0,Number(s.guildTrainingStreak)||0)}</b><small>连续打卡</small><div class="guild-training-flames" aria-hidden="true">${Array.from({length:7},(_,i)=>'<i class="'+(i<Math.min(7,Number(s.guildTrainingStreak)||0)?'is-lit':'')+'">🔥</i>').join('')}</div></div><div class="guild-training-meta"><strong>07:00–08:00</strong><span>${s.guildTrainingDate===today?'今日训练已完成':s.guildTrainingPending?.day===today?'训练进行中':'每日开放一小时'}</span></div><button id="guildDailyTraining" class="recruit-action" ${s.guildTrainingDate===today||s.guildTrainingPending?.day===today?'disabled':''}>${s.guildTrainingDate===today?'今日已完成':s.guildTrainingPending?.day===today?'训练进行中':'开始训练'}</button><small class="guild-training-reward">完成后随机一项战斗属性 +5</small>`);
  $('choices').querySelectorAll('[data-guild-panel]').forEach(el=>el.addEventListener('toggle',()=>{s.guildPanelOpen[el.dataset.guildPanel]=el.open;save()}));
  $('choices').querySelectorAll('[data-career-tab]').forEach(b=>b.onclick=()=>showCareer(b.dataset.careerTab));
  if(!isBureau){const contributeButton=$('choices').querySelector('#guildContribute');if(contributeButton)contributeButton.onclick=()=>{if(s.guildContributionDay===today||!last||s.points<due)return;s.points-=due;s.guildContributionDay=today;s.guildContributionTotal=(s.guildContributionTotal||0)+due;const week=organizationWeekKey(new Date());if(s.guildContributionComplianceWeek!==week){s.guildContributionComplianceWeek=week;s.guildContributionMisses=0}s.guildContributionComplianceDay=s.guildContributionComplianceDay||today;save();render();renderOrganizationCareer();toast('今日组织贡献已提交')}}
  $('choices').querySelectorAll('[data-guild-invite]').forEach(b=>b.onclick=()=>{if(s.teamRoster.length>=8){toast('队友名单已满');return}const m=people.find(x=>x.id===b.dataset.guildInvite);if(!m)return;const inviteChance=Math.max(.35,Math.min(.62,.48+Math.max(0,s.combat-m.combat)*.004));if(!consumeDailyGuildReferral('组织成员邀请'))return;if(Math.random()<inviteChance){s.teamRoster.push({...m,combat:Math.min(Number(m.combat)||0,s.combat+15),selected:false,recruited:true});save();toast(m.name+'已加入队友名单')}else toast(m.name+'暂时无法离开当前任务');renderOrganizationCareer()});
  $('choices').querySelectorAll('[data-guild-material]').forEach(b=>b.onclick=()=>{const item=s.organizationMaterials.stock[Number(b.dataset.guildMaterial)];if(!item)return;if(s.organizationMaterials.free>=1){toast('本周免费配给已领取');return}if(!grantOrganizationMaterial(item)){toast('该商品暂时无法配给');return}s.organizationMaterials.free=1;addEvent('领取组织物资','从'+g.name+'领取了'+item.name+'。','daily');save();render();renderOrganizationCareer();toast('已领取：'+item.name)});
  $('choices').querySelector('#guildCommission').onclick=()=>{if(c.status!=='available')return;s.organizationCommission={...c,status:'active'};save();renderOrganizationCareer();toast('已接受特殊委托')};
+ const dailyTrainingButton=$('choices').querySelector('#guildDailyTraining');
+ if(dailyTrainingButton)dailyTrainingButton.onclick=()=>{if(beginGuildDailyTraining())renderOrganizationCareer()};
  $('drawer').classList.add('open');
 }
 
