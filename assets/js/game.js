@@ -3774,7 +3774,39 @@ function persistFurniture(item){
    }
    if(pose==='idleWalk'&&!moving&&distance<.075&&t>idleWalkStartedAt+350){pose=basePose;idleNextMove=t+1800+Math.random()*2600;}
    phase+=dt*(moving?9:2);
-   if(moving){legs.forEach((l,i)=>{const gait=phase+i*Math.PI,stride=Math.sin(gait),swing=Math.max(0,Math.cos(gait)),heelStrike=Math.max(0,-Math.cos(gait));l.hip.position.y+=(.13-l.hip.position.y)*.18;l.hip.rotation.x=stride*.42;l.knee.rotation.x=Math.max(0,stride)*.48;l.ankle.rotation.x=-(l.hip.rotation.x+l.knee.rotation.x)*.48;l.foot.rotation.x+=(heelStrike*.18-swing*.28-stride*.035-l.foot.rotation.x)*.34;l.toe.rotation.x+=(swing*.32-l.toe.rotation.x)*.32});arms.forEach((a,i)=>{a.shoulder.rotation.x=Math.sin(phase+i*Math.PI)*.34;a.shoulder.rotation.z=a.side*(.06+Math.sin(phase+i*Math.PI)*.04);a.elbow.rotation.x=-.12+Math.max(0,Math.sin(phase+i*Math.PI))*.08;a.wrist.rotation.x=Math.sin(phase+i*Math.PI)*.08;a.fingers.forEach((finger,j)=>{finger.base.rotation.x+=(.08+Math.max(0,Math.sin(phase+i*Math.PI+j*.22))*.08-finger.base.rotation.x)*.22;finger.tip.rotation.x+=(.12-finger.tip.rotation.x)*.22})});pelvis.rotation.x+=(Math.sin(phase)*.035-pelvis.rotation.x)*.12;spineUpper.rotation.x+=(-Math.sin(phase)*.018-spineUpper.rotation.x)*.12;body.rotation.y=Math.sin(phase)*.035;person.rotation.y+=(Math.atan2(delta.x,delta.z)-person.rotation.y)*(1-Math.exp(-dt*8));}
+   if(moving){
+    // A readable chibi walk cycle: alternating high knee lift, heel recovery,
+    // counter-swinging arms and a small vertical body bounce.
+    const gaitSpeed=roomMode==='hall'?10.5:9.5;
+    phase+=dt*(gaitSpeed-9);
+    legs.forEach((l,i)=>{
+     const gait=phase+i*Math.PI,stride=Math.sin(gait),swing=Math.max(0,Math.cos(gait)),heelStrike=Math.max(0,-Math.cos(gait));
+     l.hip.position.y+=(.13-l.hip.position.y)*.22;
+     l.hip.rotation.x=stride*.68;
+     l.knee.rotation.x=swing*.82;
+     l.ankle.rotation.x+=(-(l.hip.rotation.x+l.knee.rotation.x)*.52-l.ankle.rotation.x)*.28;
+     l.foot.rotation.x+=(heelStrike*.30-swing*.34-stride*.045-l.foot.rotation.x)*.38;
+     l.toe.rotation.x+=(swing*.38-l.toe.rotation.x)*.34;
+    });
+    arms.forEach((a,i)=>{
+     const armSwing=Math.sin(phase+i*Math.PI);
+     a.shoulder.rotation.x=armSwing*.52;
+     a.shoulder.rotation.z=a.side*(.075+Math.sin(phase+i*Math.PI)*.055);
+     a.elbow.rotation.x=-.16+Math.max(0,-armSwing)*.14;
+     a.wrist.rotation.x=armSwing*.11;
+     a.fingers.forEach((finger,j)=>{
+      finger.base.rotation.x+=(.10+Math.max(0,armSwing+j*.08)*.10-finger.base.rotation.x)*.24;
+      finger.tip.rotation.x+=(.14-finger.tip.rotation.x)*.24;
+     });
+    });
+    const bounce=Math.abs(Math.sin(phase*2))*.035;
+    rig.position.y+=(bounce-rig.position.y)*.32;
+    pelvis.rotation.x+=(Math.sin(phase)*.055-pelvis.rotation.x)*.18;
+    pelvis.rotation.z+=(Math.sin(phase)*.035-pelvis.rotation.z)*.18;
+    spineUpper.rotation.x+=(-Math.sin(phase)*.035-spineUpper.rotation.x)*.16;
+    body.rotation.y=Math.sin(phase)*.045;
+    person.rotation.y+=(Math.atan2(delta.x,delta.z)-person.rotation.y)*(1-Math.exp(-dt*8));
+   }
    else{
     if(activeActivity!=='idle'){const turn=Math.atan2(Math.sin(activityFacing-person.rotation.y),Math.cos(activityFacing-person.rotation.y));person.rotation.y+=turn*(1-Math.exp(-dt*7));}
     legs.forEach(l=>{const wakeProgress=pose==='wake'?Math.max(0,Math.min(1,(t-wakeStartedAt)/5200)):1,wakeEase=wakeProgress*wakeProgress*(3-2*wakeProgress),hipTarget=pose==='wake'?-.78*(1-wakeEase):pose==='sit'?-.84:pose==='bedRead'?- .16:pose==='bedRest'?- .08:0,kneeTarget=pose==='wake'?1.02*(1-wakeEase):pose==='sit'?1.02:pose==='bedRead'?.28:pose==='bedRest'?.16:0,hipY=pose==='wake'?.13-.18*(1-wakeEase):pose==='sit'?-.17:.13,ankleTarget=-(hipTarget+kneeTarget)*.58,footTarget=pose==='sit'?.10:pose==='bedRead'?.06:0,toeTarget=pose==='sit'?-.04:0;l.hip.position.y+=(hipY-l.hip.position.y)*.1;l.hip.rotation.x+=(hipTarget-l.hip.rotation.x)*.1;l.knee.rotation.x+=(kneeTarget-l.knee.rotation.x)*.1;l.ankle.rotation.x+=(ankleTarget-l.ankle.rotation.x)*.12;l.foot.rotation.x+=(footTarget-l.foot.rotation.x)*.12;l.toe.rotation.x+=(toeTarget-l.toe.rotation.x)*.12});
