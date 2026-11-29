@@ -1911,7 +1911,6 @@ function grantCombatTrainingAttribute(at=Date.now()){
 function tapWoodenFish(item){
  const reward=Math.round((.5+Math.random())*10)/10;
  s.money=Number(((Number(s.money)||0)+reward).toFixed(1));
- moneyRecord('shared','income',reward,'敲击木鱼：'+(item?.name||'木鱼'));
  save();render();toast('木鱼响了一声，获得 ¥'+reward.toFixed(1));
  return reward;
 }
