@@ -3439,7 +3439,7 @@ function persistFurniture(item){
    return group.position.y+fallback;
   }
   function updateActivity(a,anchorOverride,roomOverride,furnitureIdOverride){
-   const act=normalizeActivity(a),meta=activityMeta[act]||{location:'center',pose:'wave',anchor:'default'};
+   const act=normalizeActivity(a),meta=activityMeta[act]||{location:'center',pose:act==='idle'?'idle':'wave',anchor:'default'};
    activeActivity=act;
    if(roomMode==='hall'){person.visible=true;pose='idle';basePose='idle';walkRoute=[];walkIndex=0;walkPauseUntil=0;rig.rotation.set(0,0,0);rig.position.set(0,0,0);eyeGroups.forEach(g=>g.scale.y=1);return;}
    const requestedCharacterRoom=privateRoomKeys.includes(roomOverride)?roomOverride:null;const characterRoom=requestedCharacterRoom&&s.roomUnlocks?.[requestedCharacterRoom]?requestedCharacterRoom:(act==='sleep'&&s.roomUnlocks?.bedroom?'bedroom':'living');person.visible=characterRoom===roomMode;
@@ -3524,10 +3524,13 @@ function persistFurniture(item){
     const item=furnitureIdOverride?furniture(it=>it.id===furnitureIdOverride&&furnitureKindForPlaced({name:it.name})==='window')[0]:nearest(furniture(it=>furnitureKindForPlaced({name:it.name})==='window',characterRoom),person.position);
     if(item)standInFront(item,.72);else{p=[...positions.window];faceAngle=Math.PI}
    }
-   if(act==='wake'){person.position.set(...p);target.set(...p);wakeStartedAt=performance.now();wakeLookAt=wakeStartedAt+1550} else target.set(...p);pose=act==='wake'?'wake':(poseOverride||meta.pose||'wave');activityFacing=faceAngle;if(['sofa','desk','shelf','table','chair','cushion','bouquet','bed','loftDesk','sink','piano','washingMachine','treadmill','dumbbellRack','combatTrainingRig','gameConsole','wallArt','window'].includes(anchor))person.rotation.y=faceAngle;
+   if(act==='wake'){person.position.set(...p);target.set(...p);wakeStartedAt=performance.now();wakeLookAt=wakeStartedAt+1550} else target.set(...p);pose=act==='idle'?'idle':(act==='wake'?'wake':(poseOverride||meta.pose||'wave'));activityFacing=faceAngle;if(['sofa','desk','shelf','table','chair','cushion','bouquet','bed','loftDesk','sink','piano','washingMachine','treadmill','dumbbellRack','combatTrainingRig','gameConsole','wallArt','window'].includes(anchor))person.rotation.y=faceAngle;
    basePose=pose;seatedHeight=pose==='sit'?Math.max(.12,Math.min(1.05,resolveSeatSurfaceY(seatFurniture))):0;walkRoute=[];walkIndex=0;walkPauseUntil=0;
    if(act==='walk'){walkRoute=['outside','window','rug','sofa','center'].map(k=>positions[k]);walkIndex=0;target.set(...walkRoute[0]);pose='walk'}
    if(act==='idle'){
+    // Idle is a true neutral state: keep the outer root on the floor and do not
+    // inherit the generic wave pose used by unspecified non-idle activities.
+    person.position.y=0;target.y=0;
     // Enter a canonical rest pose once; idle frames do not animate the rig.
     rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1,1);
     body.position.set(0,0,0);body.rotation.set(0,0,0);
