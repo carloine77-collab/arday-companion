@@ -157,7 +157,7 @@
       let offset=0;for(let m=0;m<4;m++){geo.addGroup(offset,triangles[m].length,m);offset+=triangles[m].length}
       geo.setIndex(triangles.flat());geo.computeVertexNormals();geo.computeBoundingSphere();
       const bodyMaterials=[skin,shirt,pants,shoe];bodyMaterials.forEach(material=>{material.transparent=false;material.opacity=1;material.depthWrite=true;material.wireframe=false;material.side=T.FrontSide;material.flatShading=false;material.needsUpdate=true});
-      const bodyMesh=new T.SkinnedMesh(geo,bodyMaterials);bodyMesh.name="unified-skinned-body";bodyMesh.userData.characterSurface=true;bodyMesh.castShadow=true;bodyMesh.receiveShadow=false;body.add(bodyMesh);
+      const bodyMesh=new T.SkinnedMesh(geo,bodyMaterials);bodyMesh.name="unified-skinned-body";bodyMesh.userData.characterSurface=true;bodyMesh.castShadow=false;bodyMesh.receiveShadow=false;body.add(bodyMesh);
       body.updateMatrixWorld(true);const skeleton=new T.Skeleton(bones);bodyMesh.bind(skeleton,bodyMesh.matrixWorld);bodyMesh.normalizeSkinWeights();
       const mesh=(parent,g,m,name)=>{madeGeometries.add(g);const o=new T.Mesh(g,m);o.name=name||"";o.castShadow=true;o.receiveShadow=false;parent.add(o);return o};
       const ellipsoid=(parent,x,y,z,sx,sy,sz,material,name)=>{
@@ -270,7 +270,7 @@
       const weightArray=geo.attributes.skinWeight.array;let invalidWeights=0;for(let i=0;i<weightArray.length;i+=4){const total=weightArray[i]+weightArray[i+1]+weightArray[i+2]+weightArray[i+3];if(!Number.isFinite(total)||Math.abs(total-1)>.001)invalidWeights++}if(invalidWeights)throw new Error("Invalid skin weights: "+invalidWeights);
       const report={vertices:geo.attributes.position.count,triangles:geo.index.count/3,bones:bones.length,skinned:bodyMesh.isSkinnedMesh,materials:geo.groups.length};
       if(!report.skinned||report.vertices<1000||report.bones<12||report.triangles<1000)throw new Error("Unified skinned character validation failed: "+JSON.stringify(report));
-      return {person,rig,body,pelvis,spine,spineUpper,head,eyeGroups,arms,legs,shadow,skeleton,bodyMesh,report};
+      return {person,rig,body,pelvis,spine,spineUpper,head,eyeGroups,arms,legs,bones,shadow,skeleton,bodyMesh,report};
     }catch(error){
       if(person){person.parent?.remove(person);person.traverse(o=>{if(o.geometry&&!madeGeometries.has(o.geometry))o.geometry.dispose?.()})}
       madeGeometries.forEach(g=>g.dispose?.());madeMaterials.forEach(m=>m.dispose?.());

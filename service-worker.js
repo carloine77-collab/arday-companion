@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v394";
+const CACHE_NAME = "arday-shell-v395";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -35,11 +35,11 @@ const APP_SHELL = [
   "./assets/js/chat-system.js?v=20261119a",
   "./assets/js/letter-copy.js?v=20261129-meal-missed-letters2",
   "./assets/js/character-tap-lines.js?v=20261119a",
-  "./assets/js/character-model.js?v=20261129-idle-transform-freeze1",
+  "./assets/js/character-model.js?v=20261130-outline-sibling-stability1",
   "./assets/js/hall/hall-scene.js?v=20261122-exchange-label2",
   "./assets/js/dungeon-board.js?v=20261121-global-balance4",
   "./assets/js/game-data/exchange-data.js?v=20261122-exchange-terminal1",
-  "./assets/js/game.js?v=20261130-idle-freeze1",
+  "./assets/js/game.js?v=20261130-outline-sibling-stability1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
 ];

@@ -2671,7 +2671,12 @@ function initArday3D(){
     const shell=new T.Mesh(object.geometry,object.userData.hallIllustration?hallInkOutlineMaterial:inkOutlineMaterial);
     shell.name='hand-drawn-ink-outline';shell.userData.inkOutline=true;shell.frustumCulled=false;
     shell.castShadow=false;shell.receiveShadow=false;shell.renderOrder=1;
-    object.userData.hasInkOutline=true;object.add(shell);
+    // Outline geometry must be a sibling, not a child of the source mesh.
+    // Parenting it to the mesh applies the source transform twice (position,
+    // rotation and scale), causing detached outlines to drift during animation.
+    shell.position.copy(object.position);shell.quaternion.copy(object.quaternion);shell.scale.copy(object.scale);
+    shell.matrixAutoUpdate=object.matrixAutoUpdate;if(!shell.matrixAutoUpdate)shell.matrix.copy(object.matrix);
+    object.userData.hasInkOutline=true;object.parent?.add(shell);
     // Fine pen strokes on hard-surface seams; rounded forms keep their clean silhouette.
     if(object.geometry.type==='BoxGeometry'&&!object.userData.inkDetail){const detail=new T.LineSegments(new T.EdgesGeometry(object.geometry,28),inkDetailMaterial);detail.name='hand-drawn-edge-detail';detail.userData.inkDetail=true;detail.renderOrder=2;detail.frustumCulled=false;object.add(detail);object.userData.inkDetail=true;}
    });
@@ -2836,7 +2841,7 @@ function initArday3D(){
   // Chibi life-sim character: sculpted organic surfaces with the existing animation pivots.
   const characterModel=window.ArdayCharacterModel?.create(T,scene,stylizeMaterial);
   if(!characterModel)throw new Error('Arday character model failed to initialize');
-  const {person,rig,body,pelvis,spine,spineUpper,head,eyeGroups,arms,legs,shadow}=characterModel;
+  const {person,rig,body,pelvis,spine,spineUpper,head,eyeGroups,arms,legs,bones,shadow}=characterModel;
   const positions={sofa:[-2.55,0,.32],table:[2.4,0,1],window:[-2.3,0,-1.5],outside:[3.8,0,2],rug:[0,0,1.5],shelf:[3.8,0,-2.3],desk:[3.1,0,-1.3],center:[0,0,1.7],kitchen:[.65,0,-.05],bed:[-.55,.86,-1.07]};
   let target=new T.Vector3(0,0,1.7),pose='idle',phase=0,last=performance.now(),lastDraw=0,lastHotspotUpdate=0;
   let activeActivity='idle',activityFacing=person.rotation.y,idleNextMove=performance.now()+900,idleWalkStartedAt=0,idleNextGesture=performance.now()+4200,idleGestureUntil=0,basePose='idle',walkRoute=[],walkIndex=0,walkPauseUntil=0,lastBlink=performance.now()+2600,wakeStartedAt=0,wakeLookAt=0,seatedHeight=0;
@@ -3941,7 +3946,9 @@ if(moving)phase+=dt*9;
      if(activeActivity==='idle'&&!moving){
       rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1,1);
       body.position.set(0,0,0);body.rotation.set(0,0,0);
-      pelvis.rotation.set(0,0,0);spine.rotation.set(0,0,0);spineUpper.rotation.set(0,0,0);head.rotation.set(0,0,0);
+      // Reset every bone, including neck, palms and finger joints omitted by
+      // the earlier hand-maintained list. This prevents residual pose writes.
+      bones.forEach(bone=>bone.rotation.set(0,0,0));
       legs.forEach(l=>{l.hip.position.y=.13;l.hip.rotation.set(0,0,0);l.knee.rotation.set(0,0,0);l.ankle.rotation.set(0,0,0);l.foot.rotation.set(0,0,0);l.toe.rotation.set(0,0,0)});
       arms.forEach(a=>{a.shoulder.rotation.set(0,0,0);a.elbow.rotation.set(0,0,0);a.wrist.rotation.set(0,0,0);a.palm.rotation.set(0,0,0);a.fingers.forEach(f=>{f.base.rotation.set(0,0,0);f.tip.rotation.set(0,0,0)})});
      }
