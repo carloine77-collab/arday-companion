@@ -3936,7 +3936,16 @@ if(moving)phase+=dt*9;
    
    
     }
-    if(t>lastBlink&&activeActivity!=='sleep'){eyeGroups.forEach(g=>{g.scale.y=.12});setTimeout(()=>{if(activeActivity!=='sleep')eyeGroups.forEach(g=>{g.scale.y=1})},90);lastBlink=t+2400+Math.random()*2600;}
+    // Hard-freeze every character pivot during stationary idle.
+     // Also neutralizes stale activity poses that bypassed the prior idle guard.
+     if(activeActivity==='idle'&&!moving){
+      rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1,1);
+      body.position.set(0,0,0);body.rotation.set(0,0,0);
+      pelvis.rotation.set(0,0,0);spine.rotation.set(0,0,0);spineUpper.rotation.set(0,0,0);head.rotation.set(0,0,0);
+      legs.forEach(l=>{l.hip.position.y=.13;l.hip.rotation.set(0,0,0);l.knee.rotation.set(0,0,0);l.ankle.rotation.set(0,0,0);l.foot.rotation.set(0,0,0);l.toe.rotation.set(0,0,0)});
+      arms.forEach(a=>{a.shoulder.rotation.set(0,0,0);a.elbow.rotation.set(0,0,0);a.wrist.rotation.set(0,0,0);a.palm.rotation.set(0,0,0);a.fingers.forEach(f=>{f.base.rotation.set(0,0,0);f.tip.rotation.set(0,0,0)})});
+     }
+     if(t>lastBlink&&activeActivity!=='sleep'){eyeGroups.forEach(g=>{g.scale.y=.12});setTimeout(()=>{if(activeActivity!=='sleep')eyeGroups.forEach(g=>{g.scale.y=1})},90);lastBlink=t+2400+Math.random()*2600;}
     updateFurnitureHotspots();
    renderer.render(scene,camera);lastDraw=t
    arday3D.raf=requestAnimationFrame(frame)}
