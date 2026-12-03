@@ -97,7 +97,8 @@
           // Footwear is part of the same skinned SDF surface as the lower leg.
           // This removes the detached shoe objects and lets ankle/foot/toe bones deform one continuous mesh.
           // Keep the left and right shoes distinct while blending each shoe into its own leg.
-          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.15,.115,.075,.106,.105,.205),.025);\n          
+          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.15,.115,.075,.106,.105,.205),.025);
+          
         }
         for(const hand of hands)d=smoothMin(d,ellipsoidSdf(x,y,z,...hand,.046,.052,.043),.045);
         return d;
@@ -254,7 +255,8 @@
         yoke:mat(0x40574a,.94),pocket:mat(0x607568,.9),pocketFlap:mat(0x40574a,.9),
         cuff:mat(0x40574a,.94),waist:mat(0x796650,.92),belt:mat(0x51483d,.82),
         beltBuckle:mat(0xc1a477,.72),chinoPocket:mat(0x776451,.92),
-        knee:mat(0x9b866e,.95),hem:mat(0x6e5d4c,.94),inner:mat(0xcbbd9f,.96),\n        shoeVamp:shoeDetail,shoeToe:shoeDark,shoeLace:mat(0xd1b894,.78),
+        knee:mat(0x9b866e,.95),hem:mat(0x6e5d4c,.94),inner:mat(0xcbbd9f,.96),
+        shoeVamp:shoeDetail,shoeToe:shoeDark,shoeLace:mat(0xd1b894,.78),
         button:mat(0xd0b98e,.65),stitch:mat(0xb7a17d,.88)
       };
       const makeGarmentPatch=(name,sourceTriangles,predicate,material,offset=.010)=>{
@@ -349,7 +351,12 @@
       makeGarmentPatch("chino-turned-hem",trouserSurface,(x,y,z)=>{
         return y>.225&&y<.265&&Math.abs(x)<.245;
       },garmentPatchMaterials.hem,.012);
-      for(const side of [-1,1]){\n         makeGarmentPatch("shoe-vamp-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.075&&y>.105&&y<.175&&z>.12&&z<.245,garmentPatchMaterials.shoeVamp,.014);\n         makeGarmentPatch("shoe-toe-cap-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.082&&y>.065&&y<.125&&z>.205,garmentPatchMaterials.shoeToe,.016);\n         for(const laceY of [.145,.162,.179])makeGarmentPatch("shoe-lace-"+side+"-"+laceY,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.032&&Math.abs(y-laceY)<.004&&z>.17&&z<.225,garmentPatchMaterials.shoeLace,.021);\n       }\n       const mesh=(parent,g,m,name)=>{madeGeometries.add(g);const o=new T.Mesh(g,m);o.name=name||"";o.castShadow=false;o.receiveShadow=false;parent.add(o);return o};
+      for(const side of [-1,1]){
+         makeGarmentPatch("shoe-vamp-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.075&&y>.105&&y<.175&&z>.12&&z<.245,garmentPatchMaterials.shoeVamp,.014);
+         makeGarmentPatch("shoe-toe-cap-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.082&&y>.065&&y<.125&&z>.205,garmentPatchMaterials.shoeToe,.016);
+         for(const laceY of [.145,.162,.179])makeGarmentPatch("shoe-lace-"+side+"-"+laceY,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.032&&Math.abs(y-laceY)<.004&&z>.17&&z<.225,garmentPatchMaterials.shoeLace,.021);
+       }
+       const mesh=(parent,g,m,name)=>{madeGeometries.add(g);const o=new T.Mesh(g,m);o.name=name||"";o.castShadow=false;o.receiveShadow=false;parent.add(o);return o};
       const ellipsoid=(parent,x,y,z,sx,sy,sz,material,name)=>{
         const g=new T.SphereGeometry(1,24,16);const o=mesh(parent,g,material,name);o.position.set(x,y,z);o.scale.set(sx,sy,sz);return o;
       };
