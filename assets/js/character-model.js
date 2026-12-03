@@ -102,7 +102,7 @@
         for(const hand of hands)d=smoothMin(d,ellipsoidSdf(x,y,z,...hand,.046,.052,.043),.045);
         return d;
       };
-      const dx=.018,dy=dx,dz=dx,nx=Math.ceil(1.16/dx),ny=Math.ceil(1.43/dy),nz=Math.ceil(.72/dz),x0=-nx*dx/2,y0=.015,z0=-nz*dz/2;
+      const dx=.015,dy=dx,dz=dx,nx=Math.ceil(1.16/dx),ny=Math.ceil(1.43/dy),nz=Math.ceil(.72/dz),x0=-nx*dx/2,y0=.015,z0=-nz*dz/2;
       const values=new Float32Array((nx+1)*(ny+1)*(nz+1));
       const index=(i,j,k)=>(i*(ny+1)+j)*(nz+1)+k;
       for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)for(let k=0;k<=nz;k++)values[index(i,j,k)]=field(x0+i*dx,y0+j*dy,z0+k*dz);
@@ -142,7 +142,7 @@
         });
         const normal=new T.Vector3().crossVectors(new T.Vector3(polygon[1][0]-polygon[0][0],polygon[1][1]-polygon[0][1],polygon[1][2]-polygon[0][2]),new T.Vector3(polygon[2][0]-polygon[0][0],polygon[2][1]-polygon[0][1],polygon[2][2]-polygon[0][2]));
         if(normal.dot(grad)<0)polygon.reverse();
-        const ax=Math.abs(center[0]);const group=center[1]<.225?3:ax>.29&&center[1]<.79?0:center[1]<.70?2:center[1]<1.24?1:0,root=polygon[0];
+        const ax=Math.abs(center[0]);const group=center[1]<.225?3:ax>.29&&center[1]>.60?1:center[1]<.70?2:center[1]<1.24?1:0,root=polygon[0];
         for(let i=1;i<polygon.length-1;i++)triangles[group].push(vertexId(root),vertexId(polygon[i]),vertexId(polygon[i+1]));
       };
       for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)for(let k=0;k<nz;k++){
@@ -164,6 +164,30 @@
       const bodyMaterials=[skin,shirt,pants,shoe];bodyMaterials.forEach(material=>{material.transparent=false;material.opacity=1;material.depthWrite=true;material.wireframe=false;material.side=T.FrontSide;material.flatShading=false;material.needsUpdate=true});
       const bodyMesh=new T.SkinnedMesh(geo,bodyMaterials);bodyMesh.name="unified-skinned-body";bodyMesh.userData.characterSurface=true;bodyMesh.castShadow=true;bodyMesh.receiveShadow=false;body.add(bodyMesh);
       body.updateMatrixWorld(true);const skeleton=new T.Skeleton(bones);bodyMesh.bind(skeleton,bodyMesh.matrixWorld);bodyMesh.normalizeSkinWeights();
+      // Build a thin garment shell from the exact body-surface triangles.
+      // It copies the same skin indices/weights, so sleeves, torso and trousers
+      // deform identically to the body instead of intersecting it as rigid props.
+      const garmentPositions=geo.attributes.position.array,garmentNormals=geo.attributes.normal.array;
+      const garmentSkinIndices=geo.attributes.skinIndex.array,garmentSkinWeights=geo.attributes.skinWeight.array;
+      const shellPositions=new Float32Array(garmentPositions.length);
+      for(let i=0;i<garmentPositions.length;i+=3){
+        shellPositions[i]=garmentPositions[i]+garmentNormals[i]*.0045;
+        shellPositions[i+1]=garmentPositions[i+1]+garmentNormals[i+1]*.0045;
+        shellPositions[i+2]=garmentPositions[i+2]+garmentNormals[i+2]*.0045;
+      }
+      const garmentIndices=[...triangles[1],...triangles[2]];
+      const garmentGeometry=new T.BufferGeometry();madeGeometries.add(garmentGeometry);
+      garmentGeometry.setAttribute("position",new T.BufferAttribute(shellPositions,3));
+      garmentGeometry.setAttribute("skinIndex",new T.BufferAttribute(new Uint16Array(garmentSkinIndices),4));
+      garmentGeometry.setAttribute("skinWeight",new T.BufferAttribute(new Float32Array(garmentSkinWeights),4));
+      garmentGeometry.setIndex(garmentIndices);
+      garmentGeometry.addGroup(0,triangles[1].length,0);
+      garmentGeometry.addGroup(triangles[1].length,triangles[2].length,1);
+      garmentGeometry.computeVertexNormals();garmentGeometry.computeBoundingSphere();
+      const garmentShell=new T.SkinnedMesh(garmentGeometry,[shirt,pants]);
+      garmentShell.name="unified-skinned-garment-shell";garmentShell.userData.characterGarment=true;
+      garmentShell.castShadow=false;garmentShell.receiveShadow=false;body.add(garmentShell);
+      garmentShell.bind(skeleton,bodyMesh.bindMatrix);garmentShell.normalizeSkinWeights();
       const mesh=(parent,g,m,name)=>{madeGeometries.add(g);const o=new T.Mesh(g,m);o.name=name||"";o.castShadow=false;o.receiveShadow=false;parent.add(o);return o};
       const ellipsoid=(parent,x,y,z,sx,sy,sz,material,name)=>{
         const g=new T.SphereGeometry(1,24,16);const o=mesh(parent,g,material,name);o.position.set(x,y,z);o.scale.set(sx,sy,sz);return o;
