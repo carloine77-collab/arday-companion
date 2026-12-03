@@ -29,7 +29,7 @@
     }
     function recyclePantryIngredient(key){
       const before=feedback?.capture?.();
-      const name=ingredientNames[key],original=ingredientUnitPrices[key];if(!name||!original||pantryCount(key)<=0)return;state.pantry[key]=pantryCount(key)-1;const refund=Math.round(original*.3);state.money=(Number(state.money)||0)+refund;moneyRecord('shared','income',refund,'食材回收：'+name);const persisted=save();render();openTab('物品',true);if(feedback&&before)feedback.success('回收',before,persisted,name);else toast('已回收：'+name);
+      const name=ingredientNames[key],original=ingredientUnitPrices[key];if(!name||!original||pantryCount(key)<=0)return;state.pantry[key]=pantryCount(key)-1;const refund=Math.round(original*.3);state.money=(Number(state.money)||0)+refund;moneyRecord('shared','income',refund,'食材回收：'+name);const persisted=save();render();openTab('物品',true);if(feedback&&before)feedback.success('回收',before,persisted);else toast('已回收：'+name);
     }
     function purchase(id,label,cost){
       const feedbackBefore=feedback?.capture?.();
