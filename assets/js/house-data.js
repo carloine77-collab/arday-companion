@@ -77,6 +77,7 @@ function migrate(state){
    if(!room.openingIds.includes(openingId))room.openingIds.push(openingId);
   }
  }
+ floor.openings=floor.openings.filter(item=>item&&item.representation!=='legacy-wall-mounted-entity');
  floor.objects=placed.filter(item=>item&&typeof item.id==='string'&&validRoom(item.room)).map(item=>({id:item.id,roomId:item.room,kind:item.kind||'furniture'}));
  house.schemaVersion=VERSION;
  house.coordinateSystem=house.coordinateSystem||'world-y-up';
@@ -86,5 +87,5 @@ function migrate(state){
  state.house=house;
  return house;
 }
-window.ArdayHouseData={version:VERSION,roomSpecs:ROOM_SPECS.map(item=>({...item})),migrate};
+window.ArdayHouseData={version:VERSION,roomSpecs:ROOM_SPECS.map(item=>({...item})),migrate,sync:migrate};
 })();
