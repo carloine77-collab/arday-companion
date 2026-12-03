@@ -95,8 +95,8 @@ const viewports = [
       if (metrics.stageRect.bottom > metrics.viewportHeight - 1 || metrics.stageRect.bottom > metrics.footerTop + 1) problems.push("3D stage overlaps the bottom navigation");
       if (viewport.name.startsWith("ipad-mini-portrait-")) {
         if (metrics.statsRect.left >= metrics.stageRect.left) problems.push("iPad portrait status rail is not left of the room");
-        if (metrics.stageRect.width <= metrics.statsRect.width * 2) problems.push("iPad portrait room is not substantially wider than the status rail");
-        if (metrics.statsRect.width < 216 || metrics.statsRect.width > 240) problems.push(`iPad portrait status rail width is outside 216–240px: ${metrics.statsRect.width}`);
+        if (metrics.stageRect.width < metrics.statsRect.width * 3) problems.push("iPad portrait room is not at least three times wider than the status rail");
+        if (metrics.statsRect.width < 148 || metrics.statsRect.width > 160) problems.push(`iPad portrait status rail width is outside 148–160px: ${metrics.statsRect.width}`);
         if (metrics.stageRect.height < 500) problems.push(`iPad portrait room is unexpectedly short: ${metrics.stageRect.height}px`);
         if (metrics.sidebarGroups.length !== 4) problems.push(`expected 4 sidebar groups, found ${metrics.sidebarGroups.length}`);
         for (const group of metrics.sidebarGroups) {
