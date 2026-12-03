@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v423-3d-diagnostic2";
+const CACHE_NAME = "arday-shell-v424-character-diagnostic3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -37,7 +37,7 @@ const APP_SHELL = [
   "./assets/js/letter-copy.js?v=20261129-meal-missed-letters2",
   "./assets/js/letter-copy-overrides.js?v=20261204-letter-rewrite1",
   "./assets/js/character-tap-lines.js?v=20261119a",
-  "./assets/js/character-model.js?v=20261204-feet-separate1",
+  "./assets/js/character-model.js?v=20261204-character-diagnostic2",
   "./assets/js/hall/hall-scene.js?v=20261122-exchange-label2",
   "./assets/js/dungeon-board.js?v=20261121-global-balance4",
   "./assets/js/game-data/exchange-data.js?v=20261122-exchange-terminal1",
@@ -49,7 +49,7 @@ const APP_SHELL = [
   "./assets/js/organization-system.js?v=20261204-action-feedback4",
   "./assets/js/goal-view.js?v=20261204-action-feedback4",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261204-3d-diagnostic2",
+  "./assets/js/game.js?v=20261204-character-diagnostic2",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
