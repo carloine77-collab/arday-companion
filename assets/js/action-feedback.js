@@ -1,10 +1,11 @@
 (()=>{
-  function create({state,toast}){
+  function create({state,toast,render,getSaveError}){
     const pantryNames={rice:'大米',egg:'鸡蛋',vegetable:'蔬菜',tomato:'番茄',oil:'食用油',flour:'面粉',potato:'土豆',beef:'牛肉',noodles:'面条',mushroom:'蘑菇',tofu:'豆腐',bread:'面包',milk:'牛奶',cheese:'奶酪',onion:'洋葱',carrot:'胡萝卜',garlic:'大蒜',chicken:'鸡肉',corn:'玉米',strawberry:'草莓',butter:'黄油'};
     const number=value=>Number.isFinite(Number(value))?Number(value):0;
     const copyCounts=items=>(items||[]).reduce((map,item)=>{const name=String(item?.name||'物品');map[name]=(map[name]||0)+1;return map},{});
     function capture(){
       return {
+        snapshot:JSON.parse(JSON.stringify(state)),
         money:number(state.money),personalMoney:number(state.personalMoney),points:number(state.points),
         inventory:copyCounts(state.inventory),pantry:{...(state.pantry||{})},
         attributes:{...(state.attributes||{})},stats:Object.fromEntries(['friend','energy','hunger','clean','fun','love','bored','hate'].map(key=>[key,number(state[key])])),
@@ -12,6 +13,11 @@
       };
     }
     function success(label,before,saved=true,detail=''){
+      if(!saved){
+        if(before?.snapshot){for(const key of Object.keys(state))delete state[key];Object.assign(state,before.snapshot);try{render?.()}catch(error){console.error('Arday feedback rollback render failed:',error)}}
+        const reason=String(getSaveError?.()||'存档写入失败').includes('空间')?'空间不足':'写入失败';
+        toast('✕ 存档'+reason+'  已回滚  可重试','error');return false;
+      }
       const after=capture(),parts=[],delta=key=>number(after[key])-number(before?.[key]);
       const money=delta('money'),personal=delta('personalMoney'),points=delta('points');
       if(money)parts.push('¥'+(money>0?'+':'')+money.toFixed(money%1?1:0));
@@ -32,10 +38,9 @@
       }
       if(after.streak!==number(before?.streak))parts.push('连续'+after.streak+'天');
       if(detail)parts.push(String(detail).replace(/[·•|｜/]+/g,' ').replace(/\s+/g,' ').trim());
-      const status=saved?'存档✓':'存档!';
-      const message=(saved?'✓ ':'! ')+String(label||'完成')+(parts.length?'  '+parts.join('  '):'')+'  '+status;
-      toast(message,saved?'success':'error');
-      return !!saved;
+      const message='✓ '+String(label||'完成')+(parts.length?'  '+parts.join('  '):'')+'  存档✓';
+      toast(message,'success');
+      return true;
     }
     function failure(reason){toast('✕ '+String(reason||'失败').replace(/[。！!]+$/,''),'error');return false}
     return Object.freeze({capture,success,failure});
