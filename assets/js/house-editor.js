@@ -96,7 +96,7 @@ function create(house,placed=[],onCommit=()=>{}){
    if(!Number.isFinite(width)||!Number.isFinite(depth)||width<MIN_SPAN||depth<MIN_SPAN||width>60||depth>60)return '房间尺寸无效';
    const room=createRoomRecord(floor,name,origin,width,depth);
    const b=roomRect(room);
-   const collision=floor.rooms.some(other=>other.id!==room.id){const a=roomRect(other);return b.minX<a.maxX-EPS&&b.maxX>a.minX+EPS&&b.minZ<a.maxZ-EPS&&b.maxZ>a.minZ+EPS});
+   const collision=floor.rooms.some(other=>{if(other.id===room.id)return false;const a=roomRect(other);return b.minX<a.maxX-EPS&&b.maxX>a.minX+EPS&&b.minZ<a.maxZ-EPS&&b.maxZ>a.minZ+EPS});
    if(collision)return '新房间与现有房间重叠';
    return true;
   });
