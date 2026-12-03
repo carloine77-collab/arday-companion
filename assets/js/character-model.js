@@ -190,7 +190,7 @@
       for(let i=0;i<garmentPositions.length;i+=3){
         const x=garmentPositions[i],y=garmentPositions[i+1],z=garmentPositions[i+2],front=smooth(.025,.085,z);
         let color;
-        if(y>=.225&&y<1.24){
+        if((y>=.70&&y<1.24)||(Math.abs(x)>.29&&y>.60&&y<1.24)){
           const placket=(1-smooth(.006,.016,Math.abs(x)))*smooth(.83,.89,y)*(1-smooth(1.13,1.17,y))*front;
           const collarY=Math.abs(y-(1.205-.34*Math.abs(x)));
           const collar=(1-smooth(.008,.019,collarY))*(1-smooth(.17,.23,Math.abs(x)))*front*smooth(.14,.23,y);
