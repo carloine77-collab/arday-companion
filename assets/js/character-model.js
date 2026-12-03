@@ -246,6 +246,84 @@
       garmentShell.name="unified-skinned-garment-shell";garmentShell.userData.characterGarment=true;
       garmentShell.castShadow=false;garmentShell.receiveShadow=false;body.add(garmentShell);
       garmentShell.bind(skeleton,bodyMesh.bindMatrix);garmentShell.normalizeSkinWeights();
+      // Raised tailoring panels are real skinned surface patches, not painted lines
+      // or rigid props. They reuse the source surface's exact skin weights.
+      const garmentPatchMaterials={
+        yoke:mat(0x80634f,.92),pocket:mat(0xd1b99a,.9),pocketFlap:mat(0x98785d,.88),
+        cuff:mat(0x80634f,.92),waist:mat(0xaaa09a,.9),cargo:mat(0x817b78,.94),
+        cargoFlap:mat(0xb19b80,.9),knee:mat(0x706a70,.95),trim:mat(0xa16c50,.82)
+      };
+      const makeGarmentPatch=(name,sourceTriangles,predicate,material,offset=.010)=>{
+        const patchPositions=[],patchIndices=[],patchSkinIndices=[],patchSkinWeights=[];
+        const sourcePosition=geo.attributes.position,sourceNormal=geo.attributes.normal;
+        const sourceSkinIndex=geo.attributes.skinIndex,sourceSkinWeight=geo.attributes.skinWeight;
+        for(let t=0;t<sourceTriangles.length;t+=3){
+          const ia=sourceTriangles[t],ib=sourceTriangles[t+1],ic=sourceTriangles[t+2];
+          const cx=(sourcePosition.getX(ia)+sourcePosition.getX(ib)+sourcePosition.getX(ic))/3;
+          const cy=(sourcePosition.getY(ia)+sourcePosition.getY(ib)+sourcePosition.getY(ic))/3;
+          const cz=(sourcePosition.getZ(ia)+sourcePosition.getZ(ib)+sourcePosition.getZ(ic))/3;
+          if(!predicate(cx,cy,cz))continue;
+          for(const sourceIndex of [ia,ib,ic]){
+            const vertex=patchPositions.length/3;
+            patchPositions.push(
+              sourcePosition.getX(sourceIndex)+sourceNormal.getX(sourceIndex)*offset,
+              sourcePosition.getY(sourceIndex)+sourceNormal.getY(sourceIndex)*offset,
+              sourcePosition.getZ(sourceIndex)+sourceNormal.getZ(sourceIndex)*offset
+            );
+            for(let q=0;q<4;q++){
+              patchSkinIndices.push(sourceSkinIndex.array[sourceIndex*4+q]);
+              patchSkinWeights.push(sourceSkinWeight.array[sourceIndex*4+q]);
+            }
+            patchIndices.push(vertex);
+          }
+        }
+        if(!patchIndices.length)return null;
+        const patchGeometry=new T.BufferGeometry();madeGeometries.add(patchGeometry);
+        patchGeometry.setAttribute("position",new T.Float32BufferAttribute(patchPositions,3));
+        patchGeometry.setAttribute("skinIndex",new T.Uint16BufferAttribute(patchSkinIndices,4));
+        patchGeometry.setAttribute("skinWeight",new T.Float32BufferAttribute(patchSkinWeights,4));
+        patchGeometry.setIndex(patchIndices);patchGeometry.computeVertexNormals();patchGeometry.computeBoundingSphere();
+        const patch=new T.SkinnedMesh(patchGeometry,material);patch.name=name;
+        patch.userData.characterGarment=true;patch.userData.skinnedTailoringPanel=true;
+        patch.castShadow=false;patch.receiveShadow=false;body.add(patch);
+        patch.bind(skeleton,bodyMesh.bindMatrix);patch.normalizeSkinWeights();
+        return patch;
+      };
+      const shirtSurface=triangles[1],trouserSurface=triangles[2];
+      makeGarmentPatch("jacket-shoulder-yoke",shirtSurface,(x,y,z)=>{
+        const ax=Math.abs(x);return ax<.335&&y>1.035-.10*ax&&y<1.115-.08*ax;
+      },garmentPatchMaterials.yoke,.012);
+      for(const side of [-1,1]){
+        makeGarmentPatch("jacket-chest-pocket-"+side,shirtSurface,(x,y,z)=>{
+          return z>.045&&Math.abs(x-side*.135)<.043&&y>.905&&y<.985;
+        },garmentPatchMaterials.pocket,.016);
+        makeGarmentPatch("jacket-pocket-flap-"+side,shirtSurface,(x,y,z)=>{
+          return z>.045&&Math.abs(x-side*.135)<.046&&y>.977&&y<1.012;
+        },garmentPatchMaterials.pocketFlap,.021);
+      }
+      makeGarmentPatch("jacket-double-front-placket",shirtSurface,(x,y,z)=>{
+        return z>.055&&Math.abs(x)<.021&&y>.79&&y<1.16;
+      },garmentPatchMaterials.trim,.014);
+      makeGarmentPatch("jacket-sleeve-cuffs",shirtSurface,(x,y,z)=>{
+        return Math.abs(x)>.285&&y>.685&&y<.735;
+      },garmentPatchMaterials.cuff,.014);
+      makeGarmentPatch("trouser-waistband",trouserSurface,(x,y,z)=>{
+        return y>.642&&y<.686&&Math.abs(x)<.285;
+      },garmentPatchMaterials.waist,.012);
+      for(const side of [-1,1]){
+        makeGarmentPatch("trouser-cargo-pocket-"+side,trouserSurface,(x,y,z)=>{
+          return z>.045&&Math.abs(x-side*.205)<.047&&y>.485&&y<.575;
+        },garmentPatchMaterials.cargo,.015);
+        makeGarmentPatch("trouser-cargo-flap-"+side,trouserSurface,(x,y,z)=>{
+          return z>.045&&Math.abs(x-side*.205)<.05&&y>.565&&y<.598;
+        },garmentPatchMaterials.cargoFlap,.020);
+      }
+      makeGarmentPatch("trouser-knee-reinforcement",trouserSurface,(x,y,z)=>{
+        return Math.abs(x)<.225&&y>.335&&y<.405;
+      },garmentPatchMaterials.knee,.012);
+      makeGarmentPatch("trouser-hem-bands",trouserSurface,(x,y,z)=>{
+        return y>.225&&y<.265&&Math.abs(x)<.245;
+      },garmentPatchMaterials.trim,.012);
       const mesh=(parent,g,m,name)=>{madeGeometries.add(g);const o=new T.Mesh(g,m);o.name=name||"";o.castShadow=false;o.receiveShadow=false;parent.add(o);return o};
       const ellipsoid=(parent,x,y,z,sx,sy,sz,material,name)=>{
         const g=new T.SphereGeometry(1,24,16);const o=mesh(parent,g,material,name);o.position.set(x,y,z);o.scale.set(sx,sy,sz);return o;
