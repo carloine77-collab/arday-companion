@@ -180,11 +180,53 @@
       garmentGeometry.setAttribute("position",new T.BufferAttribute(shellPositions,3));
       garmentGeometry.setAttribute("skinIndex",new T.BufferAttribute(new Uint16Array(garmentSkinIndices),4));
       garmentGeometry.setAttribute("skinWeight",new T.BufferAttribute(new Float32Array(garmentSkinWeights),4));
+      // Tailoring is painted into the garment surface itself: vertex colors keep
+      // every seam and panel on the same skinned topology, with no rigid overlays.
+      const garmentColors=new Float32Array(garmentPositions.length);
+      const shirtBase=new T.Color(0xeee4d6),shirtPanel=new T.Color(0xe4d5c0),shirtSeam=new T.Color(0xb69d7e),shirtShadow=new T.Color(0xd1bea4);
+      const trouserBase=new T.Color(0x55515a),trouserPanel=new T.Color(0x625b60),trouserSeam=new T.Color(0x302f36),trouserHighlight=new T.Color(0x777078);
+      const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+      const paint=(base,target,amount)=>base.clone().lerp(target,Math.max(0,Math.min(1,amount)));
+      for(let i=0;i<garmentPositions.length;i+=3){
+        const x=garmentPositions[i],y=garmentPositions[i+1],z=garmentPositions[i+2],front=smooth(.025,.085,z);
+        let color;
+        if(y>=.225&&y<1.24){
+          const placket=(1-smooth(.006,.016,Math.abs(x)))*smooth(.83,.89,y)*(1-smooth(1.13,1.17,y))*front;
+          const collarY=Math.abs(y-(1.205-.34*Math.abs(x)));
+          const collar=(1-smooth(.008,.019,collarY))*(1-smooth(.17,.23,Math.abs(x)))*front*smooth(.14,.23,y);
+          const pocketEdge=Math.min(Math.abs(Math.abs(x)-.125),Math.abs(y-.985),Math.abs(y-.915),Math.abs(Math.abs(x)-.158));
+          const pocket=(1-smooth(.005,.014,pocketEdge))*smooth(.09,.14,Math.abs(x)-.07)*front*smooth(.88,.92,y)*(1-smooth(1.0,1.035,y));
+          const shoulderSeam=(1-smooth(.006,.014,Math.abs(y-(1.105-.20*Math.abs(x)))))*front*smooth(.30,.38,Math.abs(x));
+          const sidePanel=smooth(.205,.235,Math.abs(x))*(1-smooth(.27,.295,Math.abs(x)));
+          const weave=(Math.sin(x*410+y*270)*Math.sin(z*350-y*190)+1)*.012;
+          color=paint(shirtBase,shirtPanel,sidePanel*.48+weave);
+          color.lerp(shirtShadow,Math.max(placket*.36,pocket*.25));
+          color.lerp(shirtSeam,Math.max(collar*.72,shoulderSeam*.62));
+          if(pocket>.35)color.lerp(shirtPanel,.24);
+        }else{
+          const waistband=(1-smooth(.008,.022,Math.abs(y-.665)))*smooth(.22,.25,y);
+          const fly=(1-smooth(.006,.014,Math.abs(x-.018)))*smooth(.43,.47,y)*(1-smooth(.64,.67,y))*front;
+          const crease=(1-smooth(.006,.016,Math.abs(Math.abs(x)-.075)))*smooth(.29,.34,y)*(1-smooth(.59,.63,y))*front;
+          const pocketLine=(1-smooth(.006,.015,Math.abs(y-(.625-.20*(Math.abs(x)-.09)))))*smooth(.085,.105,Math.abs(x))*(1-smooth(.17,.20,Math.abs(x)))*front;
+          const sideStripe=(1-smooth(.007,.018,Math.abs(Math.abs(x)-.235)))*smooth(.28,.33,y)*(1-smooth(.62,.65,y));
+          const panel=smooth(.12,.19,Math.abs(x))*(1-smooth(.24,.28,Math.abs(x)));
+          const weave=(Math.sin(x*370+y*310)*Math.sin(z*330+y*170)+1)*.009;
+          color=paint(trouserBase,trouserPanel,panel*.35+weave);
+          color.lerp(trouserSeam,Math.max(waistband*.8,fly*.58,pocketLine*.72,sideStripe*.5));
+          color.lerp(trouserHighlight,crease*.28);
+        }
+        garmentColors[i]=color.r;garmentColors[i+1]=color.g;garmentColors[i+2]=color.b;
+      }
+      garmentGeometry.setAttribute("color",new T.BufferAttribute(garmentColors,3));
       garmentGeometry.setIndex(garmentIndices);
       garmentGeometry.addGroup(0,triangles[1].length,0);
       garmentGeometry.addGroup(triangles[1].length,triangles[2].length,1);
       garmentGeometry.computeVertexNormals();garmentGeometry.computeBoundingSphere();
-      const garmentShell=new T.SkinnedMesh(garmentGeometry,[shirt,pants]);
+      const garmentShirt=shirt.clone(),garmentPants=pants.clone();
+      madeMaterials.add(garmentShirt);madeMaterials.add(garmentPants);
+      garmentShirt.vertexColors=true;garmentPants.vertexColors=true;
+      garmentShirt.needsUpdate=true;garmentPants.needsUpdate=true;
+      const garmentShell=new T.SkinnedMesh(garmentGeometry,[garmentShirt,garmentPants]);
       garmentShell.name="unified-skinned-garment-shell";garmentShell.userData.characterGarment=true;
       garmentShell.castShadow=false;garmentShell.receiveShadow=false;body.add(garmentShell);
       garmentShell.bind(skeleton,bodyMesh.bindMatrix);garmentShell.normalizeSkinWeights();
