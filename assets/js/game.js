@@ -3654,7 +3654,7 @@ if(moving)phase+=dt*9;
     person.rotation.y+=(Math.atan2(delta.x,delta.z)-person.rotation.y)*(1-Math.exp(-dt*8));
    }
    else{
-    rig.position.y+=(0-rig.position.y)*.18;
+    if(pose!=='sit')rig.position.y+=(0-rig.position.y)*.18;
     if(activeActivity!=='idle'){const turn=Math.atan2(Math.sin(activityFacing-person.rotation.y),Math.cos(activityFacing-person.rotation.y));person.rotation.y+=turn*(1-Math.exp(-dt*7));}
     legs.forEach(l=>{
      const wakeProgress=pose==='wake'?Math.max(0,Math.min(1,(t-wakeStartedAt)/5200)):1;
@@ -3735,9 +3735,12 @@ if(moving)phase+=dt*9;
    }else{
     head.rotation.x*=.94;head.rotation.y*=.94;head.rotation.z*=.94;
    }
-   const seatedAndArrived=pose==='sit'&&!moving&&distance<.075;
-   const desiredSeatHeight=seatedAndArrived?seatedHeight:0;
-   rig.position.y+=(desiredSeatHeight-rig.position.y)*(1-Math.exp(-dt*10));
+   const seatedAndArrived=pose==='sit'&&!moving&&distance<=.075;
+   // Seated characters use the measured seat height instead of the standing settle target.
+   if(pose==='sit'&&!moving){
+    const desiredSeatHeight=seatedAndArrived?seatedHeight:0;
+    rig.position.y+=(desiredSeatHeight-rig.position.y)*(1-Math.exp(-dt*10));
+   }
    if(pose!=='wake')body.position.y+=((seatedAndArrived?-.48:0)-body.position.y)*.08;
    
    
