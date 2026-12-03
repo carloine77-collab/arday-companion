@@ -2128,12 +2128,21 @@ function showInventoryUseConfirm(entity){
  if(!entity||!['consumable','dungeon-item'].includes(entity.kind))return;
  document.querySelector('.inventory-use-backdrop')?.remove();
  const overlay=document.createElement('div');overlay.className='inventory-use-backdrop';overlay.setAttribute('role','presentation');
- const dialog=document.createElement('section');dialog.className='inventory-use-dialog';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','inventoryUseTitle');
+ const dialog=document.createElement('section');dialog.className='inventory-use-dialog';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','inventoryUseTitle');dialog.tabIndex=-1;
  const heading=document.createElement('h2');heading.id='inventoryUseTitle';heading.className='inventory-use-title';heading.textContent='使用道具';
  const question=document.createElement('p');question.className='inventory-use-question';question.textContent='确认向 Arday 使用「'+entity.name+'」吗？';
  const actions=document.createElement('div');actions.className='inventory-use-actions';
- const close=()=>{overlay.remove();document.removeEventListener('keydown',onKeyDown)};
- const onKeyDown=event=>{if(event.key==='Escape')close()};
+ const returnFocus=document.activeElement;
+ const close=()=>{overlay.remove();document.removeEventListener('keydown',onKeyDown);if(returnFocus?.isConnected)returnFocus.focus()};
+ const onKeyDown=event=>{
+  if(event.key==='Escape'){event.preventDefault();close();return}
+  if(event.key!=='Tab')return;
+  const focusable=[...dialog.querySelectorAll('button:not(:disabled),[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])')].filter(node=>!node.hidden);
+  if(!focusable.length){event.preventDefault();dialog.focus();return}
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+ };
  const confirm=document.createElement('button');confirm.type='button';confirm.className='inventory-use-confirm-button';confirm.textContent='确认';
  const cancel=document.createElement('button');cancel.type='button';cancel.className='inventory-use-cancel-button';cancel.textContent='取消';
  confirm.onclick=()=>{const index=s.inventory.findIndex(item=>item.id===entity.id);if(index<0){close();toast('这件道具已不在背包中');openTab('物品',true);return}close();if(entity.kind==='consumable')useConsumableItem(s.inventory[index],index);else useDungeonItem(s.inventory[index],index)};
@@ -2493,13 +2502,13 @@ function showGoals(tab='personal'){
   }else if(active==='personal'){
    const cards=s.personalGoals.map((g,index)=>{
     const progress=Math.min(g.target,Math.max(0,Number(g.progress)||0)),pct=Math.round(progress/g.target*100);
-    return '<article class="goal-card goal-personal"><div class="goal-card-art"><span>'+(g.icon||'◇')+'</span><i>0'+(index+1)+'</i></div><div class="goal-card-main"><small>PERSONAL / IN PROGRESS</small><h3>'+g.title+'</h3><p class="goal-condition"><b>完成条件</b'+(g.condition||'按照目标进度完成对应活动。')+'</p><div class="goal-progress-track"><i style="width:'+pct+'%"></i></div><div class="goal-progress-label"><strong>'+progress+' / '+g.target+'</strong><span>'+g.unit+'</span></div></div></article>';
+    return '<article class="goal-card goal-personal"><div class="goal-card-art"><span>'+(g.icon||'◇')+'</span><i>0'+(index+1)+'</i></div><div class="goal-card-main"><small>PERSONAL / IN PROGRESS</small><h3>'+g.title+'</h3><p class="goal-condition"><b>完成条件</b>'+(g.condition||'按照目标进度完成对应活动。')+'</p><div class="goal-progress-track"><i style="width:'+pct+'%"></i></div><div class="goal-progress-label"><strong>'+progress+' / '+g.target+'</strong><span>'+g.unit+'</span></div></div></article>';
    }).join('');
    content='<section class="goal-board-head"><span>ARDAY / PERSONAL LOG</span><strong>个人目标</strong><small>'+s.personalGoals.length+' / 2 项进行中</small></section><div class="goal-card-list">'+(cards||'<div class="goal-empty">暂时没有可用目标</div>')+'</div>';
   }else if(active==='shared'){
    const cards=s.sharedGoals.map((g,index)=>{
     const progress=Math.min(g.target,Math.max(0,Number(g.progress)||0)),pct=Math.round(progress/g.target*100);
-    return '<article class="goal-card goal-shared"><div class="goal-card-art"><span>'+(g.icon||'⌁')+'</span><i>0'+(index+1)+'</i></div><div class="goal-card-main"><small>TOGETHER / ACCEPTED</small><h3>'+g.title+'</h3><p class="goal-condition"><b>完成条件</b'+(g.condition||'按照目标进度完成对应活动。')+'</p><div class="goal-progress-track"><i style="width:'+pct+'%"></i></div><div class="goal-progress-label"><strong>'+progress+' / '+g.target+'</strong><span>'+g.unit+'</span></div></div></article>';
+    return '<article class="goal-card goal-shared"><div class="goal-card-art"><span>'+(g.icon||'⌁')+'</span><i>0'+(index+1)+'</i></div><div class="goal-card-main"><small>TOGETHER / ACCEPTED</small><h3>'+g.title+'</h3><p class="goal-condition"><b>完成条件</b>'+(g.condition||'按照目标进度完成对应活动。')+'</p><div class="goal-progress-track"><i style="width:'+pct+'%"></i></div><div class="goal-progress-label"><strong>'+progress+' / '+g.target+'</strong><span>'+g.unit+'</span></div></div></article>';
    }).join('');
    const pending=s.events.filter(e=>e.status==='open'&&e.type==='shared-goal-proposal').length;
    content='<section class="goal-board-head goal-board-shared"><span>ARDAY / TOGETHER</span><strong>共同目标</strong><small>'+s.sharedGoals.length+' / 2 项已同意'+(pending?' · '+pending+' 封待回复邀约':'')+'</small></section><div class="goal-card-list">'+(cards||'<div class="goal-empty">尚无共同目标</div>')+'</div>';
@@ -2545,7 +2554,7 @@ function initArday3D(){
   if(!arday3DLoading){
    arday3DLoading=true;
    const load=(url,onfail)=>{const tag=document.createElement('script');tag.src=url;tag.onload=()=>{arday3DLoading=false;initArday3D();updateArday3D()};tag.onerror=()=>{tag.remove();onfail()};document.head.appendChild(tag)};
-   load('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',()=>{if(arday3DFallbackTried)return;arday3DFallbackTried=true;load('https://unpkg.com/three@0.128.0/build/three.min.js',()=>{arday3DLoading=false;const stage=$('stage');let status=stage.querySelector('.three-status');if(!status){status=document.createElement('div');status.className='three-status';stage.appendChild(status)}status.textContent='无法加载 Three.js：请检查网络/CDN 访问。'})});
+   load('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',()=>{if(arday3DFallbackTried)return;arday3DFallbackTried=true;load('https://unpkg.com/three@0.128.0/build/three.min.js',()=>{arday3DLoading=false;const stage=$('stage');let status=stage.querySelector('.three-status');if(!status){status=document.createElement('div');status.className='three-status';stage.appendChild(status)}status.textContent='3D 暂不可用';window.ArdaySceneFallback?.show(stage)})});
   }return false;
  }
  const stage=$('stage');
@@ -4022,7 +4031,7 @@ if(moving)phase+=dt*9;
   stage.classList.remove('three-ready');
   let status=stage.querySelector('.three-status');
   if(!status){status=document.createElement('div');status.className='three-status';stage.appendChild(status)}
-  status.textContent='3D 场景启动失败：'+(e&&e.message?e.message:String(e))+'。请检查控制台错误；旧版 2D 场景已移除。';
+  status.textContent='3D 暂不可用';window.ArdaySceneFallback?.show(stage);
   return false;
  }
 }
