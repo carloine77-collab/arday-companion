@@ -293,3 +293,7 @@ footer.bottom .bottom-actions .decorate{background:#fff8ec!important}
 .status-tag.fatigued,.status-tag.starving,.status-tag.insomnia{border-color:#d8b58a;background:#f5ead8;color:#8a6038}
 .status-tag.depressed,.status-tag.lonely{border-color:#cbb9aa;background:#eee6df;color:#71594c}
 .status-tag.joyful{border-color:#c9b17d;background:#f5eedb;color:#80672e}
+
+/* Main interface character avatar */
+.identity .mark.has-avatar{overflow:hidden;padding:0;background:#e6d3b5;box-shadow:0 3px 0 #a75e3d;font-size:0}
+.identity .mark.has-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
