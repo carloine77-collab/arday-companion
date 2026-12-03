@@ -4,11 +4,11 @@
     function isGuildMember(){return factions.some(f=>f.id===state.factionMembership)}
     function grantGuildTrainingAttribute(at=Date.now()){
       const feedbackBefore=feedback?.capture?.();
-      if(!isGuildMember())return {ok:false,reason:'只有组织成员才能训练'};
-      const day=keyAt(at);if(state.guildTrainingDate===day)return {ok:false,reason:'今天已经完成每日训练'};
+      if(!isGuildMember())return {ok:false,reason:'非组织成员'};
+      const day=keyAt(at);if(state.guildTrainingDate===day)return {ok:false,reason:'今日已训练'};
       const keys=['agility','strength','intelligence','perception','willpower'],labels={agility:'敏捷',strength:'力量',intelligence:'智力',perception:'感知',willpower:'意志'};
       const eligible=keys.filter(key=>Number(state.attributes[key])<100);
-      if(!eligible.length){state.guildTrainingPending=null;save();return {ok:false,reason:'战斗属性已达到上限'}}
+      if(!eligible.length){state.guildTrainingPending=null;save();return {ok:false,reason:'属性已满'} }
       const key=eligible[Math.floor(Math.random()*eligible.length)];
       let remaining=5,primaryGain=Math.min(remaining,100-Number(state.attributes[key]));
       state.attributes[key]=clamp(Number(state.attributes[key])+primaryGain);remaining-=primaryGain;
@@ -46,9 +46,9 @@
     function grantCombatTrainingAttribute(at=Date.now()){
       const feedbackBefore=feedback?.capture?.();
       const day=keyAt(at),count=combatTrainingDailyCount(at);
-      if(count>=3)return {ok:false,reason:'今天的训练额度已用完'};
+      if(count>=3)return {ok:false,reason:'今日额度已用完'};
       const eligible=['strength','agility'].filter(key=>Number(state.attributes?.[key])<100);
-      if(!eligible.length)return {ok:false,reason:'力量与敏捷均已达到上限'};
+      if(!eligible.length)return {ok:false,reason:'力量与敏捷已满'};
       const key=eligible[Math.floor(Math.random()*eligible.length)];
       state.attributes[key]=Math.min(100,(Number(state.attributes[key])||0)+1);
       state.combat=Math.round(['agility','strength','intelligence','perception','willpower'].reduce((sum,name)=>sum+(Number(state.attributes[name])||0),0)/5);
