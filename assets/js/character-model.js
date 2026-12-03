@@ -97,7 +97,7 @@
           // Footwear is part of the same skinned SDF surface as the lower leg.
           // This removes the detached shoe objects and lets ankle/foot/toe bones deform one continuous mesh.
           // Keep the left and right shoes distinct while blending each shoe into its own leg.
-          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.15,.115,.075,.106,.105,.205),.025);\n          // A separate rounded outsole volume gives each shoe a readable sole and heel edge.\n          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.15,.035,.075,.109,.034,.207),.012);
+          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.15,.115,.075,.106,.105,.205),.025);\n          
         }
         for(const hand of hands)d=smoothMin(d,ellipsoidSdf(x,y,z,...hand,.046,.052,.043),.045);
         return d;
@@ -106,7 +106,7 @@
       const values=new Float32Array((nx+1)*(ny+1)*(nz+1));
       const index=(i,j,k)=>(i*(ny+1)+j)*(nz+1)+k;
       for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)for(let k=0;k<=nz;k++)values[index(i,j,k)]=field(x0+i*dx,y0+j*dy,z0+k*dz);
-      const positions=[],skinIndices=[],skinWeights=[],triangles=[[],[],[],[],[]],vertexMap=new Map();
+      const positions=[],skinIndices=[],skinWeights=[],triangles=[[],[],[],[]],vertexMap=new Map();
       const corner=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
       const tetra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
       const edgePairs=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
@@ -142,7 +142,7 @@
         });
         const normal=new T.Vector3().crossVectors(new T.Vector3(polygon[1][0]-polygon[0][0],polygon[1][1]-polygon[0][1],polygon[1][2]-polygon[0][2]),new T.Vector3(polygon[2][0]-polygon[0][0],polygon[2][1]-polygon[0][1],polygon[2][2]-polygon[0][2]));
         if(normal.dot(grad)<0)polygon.reverse();
-        const ax=Math.abs(center[0]);const group=center[1]<.055?4:center[1]<.225?3:ax>.29&&center[1]>.60?1:center[1]<.70?2:center[1]<1.24?1:0,root=polygon[0];
+        const ax=Math.abs(center[0]);const group=center[1]<.225?3:ax>.29&&center[1]>.60?1:center[1]<.70?2:center[1]<1.24?1:0,root=polygon[0];
         for(let i=1;i<polygon.length-1;i++)triangles[group].push(vertexId(root),vertexId(polygon[i]),vertexId(polygon[i+1]));
       };
       for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)for(let k=0;k<nz;k++){
@@ -159,9 +159,9 @@
       geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));
       geo.setAttribute("skinIndex",new T.Uint16BufferAttribute(skinIndices,4));
       geo.setAttribute("skinWeight",new T.Float32BufferAttribute(skinWeights,4));
-      let offset=0;for(let m=0;m<5;m++){geo.addGroup(offset,triangles[m].length,m);offset+=triangles[m].length}
+      let offset=0;for(let m=0;m<4;m++){geo.addGroup(offset,triangles[m].length,m);offset+=triangles[m].length}
       geo.setIndex(triangles.flat());geo.computeVertexNormals();geo.computeBoundingSphere();
-      const bodyMaterials=[skin,shirt,pants,shoe,sole];bodyMaterials.forEach(material=>{material.transparent=false;material.opacity=1;material.depthWrite=true;material.wireframe=false;material.side=T.FrontSide;material.flatShading=false;material.needsUpdate=true});
+      const bodyMaterials=[skin,shirt,pants,shoe];bodyMaterials.forEach(material=>{material.transparent=false;material.opacity=1;material.depthWrite=true;material.wireframe=false;material.side=T.FrontSide;material.flatShading=false;material.needsUpdate=true});
       const bodyMesh=new T.SkinnedMesh(geo,bodyMaterials);bodyMesh.name="unified-skinned-body";bodyMesh.userData.characterSurface=true;bodyMesh.castShadow=true;bodyMesh.receiveShadow=false;body.add(bodyMesh);
       body.updateMatrixWorld(true);const skeleton=new T.Skeleton(bones);bodyMesh.bind(skeleton,bodyMesh.matrixWorld);bodyMesh.normalizeSkinWeights();
       // Build a thin garment shell from the exact body-surface triangles.
