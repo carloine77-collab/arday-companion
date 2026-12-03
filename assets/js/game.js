@@ -1680,17 +1680,23 @@ s.ardayPendingActivityLetters=Array.isArray(s.ardayPendingActivityLetters)?s.ard
 function scheduleActivityLetter(trigger,sessionKey,at,event,context={}){
  if(!trigger||!sessionKey||s.ardayLetterSessionHistory?.includes(sessionKey))return false;
  s.ardayLetterSessionHistory=Array.isArray(s.ardayLetterSessionHistory)?s.ardayLetterSessionHistory:[];
- // Evaluate each activity session exactly once. A failed roll is a real no-letter outcome.
- const chance=activityLetterChance[trigger]??.20;
- const roll=Math.random();
+ // Each activity session gets one independent Bernoulli trial. A failed roll is final.
+ const configuredChance=activityLetterChance[trigger];
+ if(!Number.isFinite(configuredChance))return false;
+ const chance=Math.max(0,Math.min(1,configuredChance));
  s.ardayLetterSessionHistory.unshift(sessionKey);
  s.ardayLetterSessionHistory=s.ardayLetterSessionHistory.slice(0,120);
- if(roll>=chance||s.ardayPendingActivityLetters.length>=4)return false;
+ if(Math.random()>=chance)return false;
  const startHour=Number(event?.start),endHour=Number(event?.end);
  const duration=Number.isFinite(startHour)&&Number.isFinite(endHour)&&endHour>startHour
   ?Math.max(1,Math.min(8,endHour-startHour)):2;
- const maxDelay=Math.max(5,duration*60-5);
- const delayMinutes=5+Math.random()*(maxDelay-5);
+ const firstPossibleMinute=5;
+ const lastPossibleMinute=Math.max(firstPossibleMinute,duration*60-5);
+ // Draw the delivery time independently after the trigger succeeds.
+ // Averaging two uniform samples creates a triangular distribution: the middle
+ // of the activity is more likely, while early and late delivery remain possible.
+ const timingRoll=(Math.random()+Math.random())/2;
+ const delayMinutes=firstPossibleMinute+timingRoll*(lastPossibleMinute-firstPossibleMinute);
  s.ardayPendingActivityLetters.push({
   trigger,sessionKey,dueAt:Math.round(at+delayMinutes*60000),
   context:context&&typeof context==='object'?context:{}
