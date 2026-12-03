@@ -1306,7 +1306,7 @@ function processActivityAt(value,options={}){
    s.placed=s.placed.filter(item=>item.id!==meal.id);arday3D?.consumePlacedMeal?.(meal.id);
    applyActivityEffectsWithFeedback({hunger:recipe?.hunger||28,fun:2});placedMealEaten=true;s.mealPrepMisses=0;
    say('这道'+dishName+'是你做的？手艺真好。');remember('meal','Arday吃了'+dishName,2);
-   if(offlineReplay)writeArdayLetter(d.getTime(),'meal',{item:dishName});
+   scheduleActivityLetter('meal','meal-'+key+'-'+hour,d.getTime(),{start:hour,end:hour+1},{item:dishName});
   }else{
    // No player-prepared dish means no meal recovery. Arday asks the player instead of self-serving.
    const missedKey=key+'-'+hour;
@@ -1315,7 +1315,7 @@ function processActivityAt(value,options={}){
     s.mealMissedKeys.push(missedKey);s.mealMissedKeys=s.mealMissedKeys.slice(-60);
     s.mealPrepMisses=Math.max(0,Number(s.mealPrepMisses)||0)+1;
    }
-   if(offlineReplay)writeArdayLetter(d.getTime(),'meal-missed',{misses:Math.max(0,Number(s.mealPrepMisses)||0)});
+   scheduleActivityLetter('meal-missed','meal-missed-'+key+'-'+hour,d.getTime(),{start:hour,end:hour+1},{misses:Math.max(0,Number(s.mealPrepMisses)||0)});
    if(s.lastMealPromptDay!==key){
     const misses=Math.max(0,Number(s.mealPrepMisses)||0);
     say('今天没等到饭呢。你是不是忙忘了？我有点饿了，回来给我补一顿，好不好？');
@@ -1677,7 +1677,7 @@ const activityLetterChance={
  write:.30,chat:.32,rest:.16,cook:.30,walk:.22
 };
 s.ardayPendingActivityLetters=Array.isArray(s.ardayPendingActivityLetters)?s.ardayPendingActivityLetters.filter(x=>x&&typeof x.trigger==='string'&&Number.isFinite(Number(x.dueAt))):[];
-function scheduleActivityLetter(trigger,sessionKey,at,event){
+function scheduleActivityLetter(trigger,sessionKey,at,event,context={}){
  if(!trigger||!sessionKey||s.ardayLetterSessionHistory?.includes(sessionKey))return false;
  s.ardayLetterSessionHistory=Array.isArray(s.ardayLetterSessionHistory)?s.ardayLetterSessionHistory:[];
  // Evaluate each activity session exactly once. A failed roll is a real no-letter outcome.
@@ -1693,7 +1693,7 @@ function scheduleActivityLetter(trigger,sessionKey,at,event){
  const delayMinutes=5+Math.random()*(maxDelay-5);
  s.ardayPendingActivityLetters.push({
   trigger,sessionKey,dueAt:Math.round(at+delayMinutes*60000),
-  context:{}
+  context:context&&typeof context==='object'?context:{}
  });
  return true;
 }
