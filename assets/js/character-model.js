@@ -32,15 +32,15 @@
         const thumbTip=addBone(side<0?"thumb.L.2":"thumb.R.2",thumbBase,[side*.012,-.018,.018],[side*.466,.551,.048]);fingers.push({base:thumbBase,tip:thumbTip});
         arms.push({shoulder,elbow,wrist,palm,fingers,side});
         // Rest joints follow the visible leg silhouette: hip .68, knee .405, ankle .27.
-        const hip=addBone(side<0?"hip.L":"hip.R",pelvis,[side*.13,-.02,0],[side*.13,.68,0]);
-        const knee=addBone(side<0?"knee.L":"knee.R",hip,[0,-.275,0],[side*.13,.405,0]);
-        const ankle=addBone(side<0?"ankle.L":"ankle.R",knee,[0,-.135,0],[side*.13,.27,0]);
+        const hip=addBone(side<0?"hip.L":"hip.R",pelvis,[side*.15,-.02,0],[side*.15,.68,0]);
+        const knee=addBone(side<0?"knee.L":"knee.R",hip,[0,-.275,0],[side*.15,.405,0]);
+        const ankle=addBone(side<0?"ankle.L":"ankle.R",knee,[0,-.135,0],[side*.15,.27,0]);
         // Extend the skinning chain through the ankle into the shoe volume.
         // The lower-leg vertices previously had to blend between knee and a
         // terminal ankle joint while the shoe was rigidly parented to ankle.
         // A short foot bone gives those vertices a matching deformation span.
-        const foot=addBone(side<0?"foot.L":"foot.R",ankle,[0,-.12,.04],[side*.13,.15,.04]);
-        const toe=addBone(side<0?"toe.L":"toe.R",foot,[0,0,.085],[side*.13,.15,.125]);
+        const foot=addBone(side<0?"foot.L":"foot.R",ankle,[0,-.12,.04],[side*.15,.15,.04]);
+        const toe=addBone(side<0?"toe.L":"toe.R",foot,[0,0,.085],[side*.15,.15,.125]);
         legs.push({hip,knee,ankle,foot,toe,side});
       }
       const smoothMin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
@@ -84,19 +84,20 @@
       for(const side of [-1,1]){
         limbs.push({a:[side*.245,1.075,0],b:[side*.405,.585,.015],rA:.086,rB:.064,blend:.105});
         // Separate thigh and calf volumes around the knee so skinning has a visible hinge.
-        limbs.push({a:[side*.125,.675,0],b:[side*.13,.405,.015],rA:.105,rB:.085,blend:.055});
-        limbs.push({a:[side*.13,.405,.015],b:[side*.13,.205,.015],rA:.085,rB:.09,blend:.055});
+        limbs.push({a:[side*.145,.675,0],b:[side*.15,.405,.015],rA:.105,rB:.085,blend:.055});
+        limbs.push({a:[side*.15,.405,.015],b:[side*.15,.205,.015],rA:.085,rB:.09,blend:.055});
       }
       const hands=[[-.414,.575,.025],[.414,.575,.025]];
       const field=(x,y,z)=>{
         let d=torsoSdf(x,y,z);
         for(const limb of limbs)d=smoothMin(d,taperedLimbSdf(x,y,z,limb.a,limb.b,limb.rA,limb.rB),limb.blend);
         for(const side of [-1,1]){
-          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.13,.405,.018,.087,.074,.086),.035);
-          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.13,.535,.012,.104,.112,.098),.045);
+          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.15,.405,.018,.087,.074,.086),.035);
+          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.15,.535,.012,.104,.112,.098),.045);
           // Footwear is part of the same skinned SDF surface as the lower leg.
           // This removes the detached shoe objects and lets ankle/foot/toe bones deform one continuous mesh.
-          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.13,.115,.075,.106,.105,.205),.105);
+          // Keep the left and right shoes distinct while blending each shoe into its own leg.
+          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.15,.115,.075,.106,.105,.205),.025);
         }
         for(const hand of hands)d=smoothMin(d,ellipsoidSdf(x,y,z,...hand,.046,.052,.043),.045);
         return d;

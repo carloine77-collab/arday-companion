@@ -3306,7 +3306,7 @@ function persistFurniture(item){
     rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1,1);
     body.position.set(0,0,0);body.rotation.set(0,0,0);
     pelvis.rotation.set(0,0,0);spine.rotation.set(0,0,0);spineUpper.rotation.set(0,0,0);head.rotation.set(0,0,0);
-    legs.forEach(l=>{l.hip.position.y=-.02;l.hip.rotation.set(0,0,0);l.knee.rotation.set(0,0,0);l.ankle.rotation.set(0,0,0);l.foot.rotation.set(0,0,0);l.toe.rotation.set(0,0,0)});
+    legs.forEach(l=>{l.hip.position.x=l.side*.15;l.hip.position.y=-.02;l.hip.rotation.set(0,0,0);l.knee.rotation.set(0,0,0);l.ankle.rotation.set(0,0,0);l.foot.rotation.set(0,0,0);l.toe.rotation.set(0,0,0)});
     arms.forEach(a=>{a.shoulder.rotation.set(0,0,0);a.elbow.rotation.set(0,0,0);a.wrist.rotation.set(0,0,0);a.palm.rotation.set(0,0,0);a.fingers.forEach(f=>{f.base.rotation.set(0,0,0);f.tip.rotation.set(0,0,0)})});
     eyeGroups.forEach(g=>{g.scale.y=1});
     idleNextMove=Infinity;idleNextGesture=Infinity;idleGestureUntil=0;target.copy(person.position);
@@ -3317,7 +3317,7 @@ function persistFurniture(item){
    if(act==='wake')rig.rotation.x=-Math.PI/2;
    rig.scale.set(1,pose==='walk'?1:activityScaleY,1);
    eyeGroups.forEach(g=>{g.scale.y=requestedPose==='sleep'&&pose!=='walk'?.055:1});
-   body.position.y=pose==='sit'?-.48:0;legs.forEach(l=>{l.hip.position.y=pose==='sit'?-.17:pose==='wake'?-.20:-.02;l.hip.rotation.x=pose==='sit'?-1.02:0;l.hip.rotation.z=pose==='sit'?l.side*.035:0;l.knee.rotation.x=pose==='sit'?1.34:0});
+   body.position.y=pose==='sit'?-.48:0;legs.forEach(l=>{l.hip.position.x=l.side*.15;l.hip.position.y=pose==='sit'?-.17:pose==='wake'?-.20:-.02;l.hip.rotation.x=pose==='sit'?-1.02:0;l.hip.rotation.z=pose==='sit'?l.side*.035:0;l.knee.rotation.x=pose==='sit'?1.34:0});
    arms.forEach((arm,i)=>{arm.shoulder.rotation.z=(pose==='wave'&&i===1)?-.85:(pose==='sit'?.15:0);arm.elbow.rotation.x=pose==='sit'?-.84:pose==='sleep'?-.98:0});
   }
   function activateHallZone(id){
@@ -3626,9 +3626,10 @@ if(moving)phase+=dt*9;
     phase+=dt*(gaitSpeed-9);
     legs.forEach((l,i)=>{
      const gait=phase+i*Math.PI,stride=Math.sin(gait),swing=Math.max(0,Math.cos(gait)),heelStrike=Math.max(0,-Math.cos(gait));
+     l.hip.position.x+=(l.side*(.15+swing*.035)-l.hip.position.x)*.24;
      l.hip.position.y+=(-.02+swing*.035-l.hip.position.y)*.22;
      l.hip.rotation.x=stride*.68;
-     l.hip.rotation.z=l.side*stride*.045;
+     l.hip.rotation.z=l.side*(.04+swing*.035);
      l.knee.rotation.x=swing*.88;
      l.ankle.rotation.x+=(-(l.hip.rotation.x+l.knee.rotation.x)*.55-l.ankle.rotation.x)*.32;
      l.foot.rotation.x+=(heelStrike*.32-swing*.30-stride*.045-l.foot.rotation.x)*.42;
@@ -3661,11 +3662,13 @@ if(moving)phase+=dt*9;
      const wakeEase=wakeProgress*wakeProgress*(3-2*wakeProgress);
      const hipTarget=pose==='wake'?-.78*(1-wakeEase):pose==='sit'?-1.02:pose==='bedRead'?-.16:pose==='bedRest'?-.08:0;
      const kneeTarget=pose==='wake'?1.02*(1-wakeEase):pose==='sit'?1.34:pose==='bedRead'?.28:pose==='bedRest'?.16:0;
+     const hipX=l.side*.15;
      const hipY=pose==='wake'?-.02-.18*(1-wakeEase):pose==='sit'?-.17:-.02;
      const hipSpread=pose==='sit'?l.side*.035:0;
      const ankleTarget=-(hipTarget+kneeTarget)*.58;
      const footTarget=pose==='sit'?.10:pose==='bedRead'?.06:0;
      const toeTarget=pose==='sit'?-.04:0;
+     l.hip.position.x+=(hipX-l.hip.position.x)*.12;
      l.hip.position.y+=(hipY-l.hip.position.y)*.1;
      l.hip.rotation.x+=(hipTarget-l.hip.rotation.x)*.1;
      l.hip.rotation.z+=(hipSpread-l.hip.rotation.z)*.12;
@@ -3751,7 +3754,7 @@ if(moving)phase+=dt*9;
       rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1,1);
       body.position.set(0,0,0);body.rotation.set(0,0,0);
       bones.forEach(bone=>bone.rotation.set(0,0,0));
-      legs.forEach(leg=>{leg.hip.position.y=-.02});
+      legs.forEach(leg=>{leg.hip.position.x=leg.side*.15;leg.hip.position.y=-.02});
      }
      if(activeActivity==='sleep'&&pose==='sleep'&&!moving)eyeGroups.forEach(g=>{g.scale.y=.055});
    if(t>lastBlink&&activeActivity!=='sleep'){eyeGroups.forEach(g=>{g.scale.y=.12});setTimeout(()=>{if(activeActivity!=='sleep')eyeGroups.forEach(g=>{g.scale.y=1})},90);lastBlink=t+2400+Math.random()*2600;}
