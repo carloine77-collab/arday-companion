@@ -183,6 +183,23 @@
         const geometry=new T.TorusGeometry(radius,tube,8,32);
         const ring=mesh(parent,geometry,material,name);ring.rotation.x=Math.PI/2;ring.position.y=y;return ring;
       };
+      // Separate fabric volumes give sleeves and trouser legs a real silhouette
+      // instead of relying only on the body mesh's painted material regions.
+      for(const arm of arms){
+        const upperSleeve=mesh(arm.shoulder,new T.CylinderGeometry(.066,.084,.285,24,5,true),shirt,"shirt-upper-sleeve");
+        upperSleeve.position.set(arm.side*.06,-.125,0);
+        upperSleeve.rotation.z=Math.atan2(-arm.side*.12,.25);
+        const lowerSleeve=mesh(arm.elbow,new T.CylinderGeometry(.054,.068,.245,24,5,true),shirt,"shirt-forearm-sleeve");
+        lowerSleeve.position.set(arm.side*.0175,-.11,.008);
+        lowerSleeve.rotation.z=Math.atan2(-arm.side*.035,.22);
+      }
+      for(const leg of legs){
+        const upperTrouser=mesh(leg.hip,new T.CylinderGeometry(.094,.108,.292,28,6,true),pants,"trouser-thigh-panel");
+        upperTrouser.position.set(0,-.1375,.008);
+        const lowerTrouser=mesh(leg.knee,new T.CylinderGeometry(.078,.087,.218,28,6,true),pants,"trouser-calf-panel");
+        lowerTrouser.position.set(0,-.105,.008);
+        ringOn(leg.ankle,.082,.009,garmentShade,"trouser-ankle-hem",-0.018);
+      }
       // Garment details follow the torso and limb pivots during animation.
       ringOn(spineUpper,.112,.014,garmentTrim,"shirt-raised-neckline",.105);
       tubeOn(spineUpper,[[0,.055,.142],[0,-.035,.158],[0,-.13,.154],[0,-.205,.139]],.006,garmentShade,"shirt-front-placket");
