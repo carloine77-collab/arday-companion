@@ -38,6 +38,7 @@ body {
 
 body {
   overflow: hidden;
+  font-family: var(--ui-font-family);
 }
 
 .app {
