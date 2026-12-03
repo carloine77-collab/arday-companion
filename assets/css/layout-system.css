@@ -47,7 +47,7 @@ body {
   height: calc(100dvh - var(--ui-footer-row-height) - var(--ui-safe-bottom));
   min-height: 0;
   max-width: 1100px;
-  padding: calc(8px + var(--ui-safe-top)) var(--ui-gutter-desktop) 8px;
+  padding: calc(8px + var(--ui-safe-top)) max(var(--ui-gutter-desktop), var(--ui-safe-right)) 8px max(var(--ui-gutter-desktop), var(--ui-safe-left));
   gap: var(--ui-layout-gap);
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
@@ -191,8 +191,8 @@ footer.bottom .bottom-actions {
 @media (min-width: 601px) and (max-width: 1023px) {
   .app {
     max-width: none;
-    padding-left: var(--ui-gutter-tablet);
-    padding-right: var(--ui-gutter-tablet);
+    padding-left: max(var(--ui-gutter-tablet), var(--ui-safe-left));
+    padding-right: max(var(--ui-gutter-tablet), var(--ui-safe-right));
     gap: 10px;
   }
 
@@ -269,7 +269,7 @@ footer.bottom .bottom-actions {
 
   .app {
     max-width: none;
-    padding: calc(6px + var(--ui-safe-top)) var(--ui-gutter-mobile) 6px;
+    padding: calc(6px + var(--ui-safe-top)) max(var(--ui-gutter-mobile), var(--ui-safe-right)) 6px max(var(--ui-gutter-mobile), var(--ui-safe-left));
     gap: 7px;
     grid-template-rows: auto minmax(0, 1fr);
   }
