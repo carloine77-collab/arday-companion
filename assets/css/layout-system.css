@@ -160,7 +160,7 @@ footer.bottom .bottom-actions {
   flex: 0 0 clamp(148px, 22vw, 218px) !important;
 }
 
-/* Tablet: retain the same components, but move the status rail above the room in portrait. */
+/* Tablet: compact header and adapt the status rail to the available orientation. */
 @media (min-width: 601px) and (max-width: 1023px) {
   .app {
     max-width: none;
@@ -192,6 +192,75 @@ footer.bottom .bottom-actions {
     gap: 7px 12px;
     max-height: min(31svh, 230px);
     padding: 8px 10px;
+  }
+
+  /* iPad portrait: keep the status rail beside the room, not above it. */
+  @media (orientation: portrait) {
+    .play-area {
+      grid-template-columns: clamp(132px, 19vw, 148px) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      gap: 9px;
+    }
+
+    .stats {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 7px;
+      max-height: none;
+      height: 100%;
+      padding: 8px 7px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .stats::-webkit-scrollbar { display: none; }
+
+    .stats > .stat-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stats > .stat-group > .stat-group-title {
+      font-size: 11px !important;
+      letter-spacing: .08em;
+      padding: 5px 1px 4px;
+    }
+
+    .stats > .stat-group > .stat {
+      display: grid;
+      grid-template-columns: 31px 21px minmax(0, 1fr);
+      gap: 3px;
+      padding: 4px 0;
+    }
+
+    .stats .stat label { font-size: 9px; }
+    .stats .stat b { font-size: 10px; }
+    .stats .meter { height: 4px; }
+
+    .stats > .combat-group .combat-attributes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3px 5px;
+    }
+
+    .stats > .combat-group .combat-attribute {
+      min-width: 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 2px;
+      font-size: 9px;
+    }
+
+    .stats > .current-schedule-group .current-schedule-list {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .stage { height: 100%; }
   }
 
   .stats > .stat-group {
