@@ -2838,12 +2838,18 @@ function initArday3D(){
   let roomMode='living',theta=.68,phi=1.08,radius=13.4,targetTheta=.68,targetPhi=1.08,targetRadius=13.4,cameraTarget=new T.Vector3(0,1,0),hallCameraOffset=new T.Vector3();
   function applyCamera(){targetPhi=Math.max(roomMode==='hall'?.78:.48,Math.min(roomMode==='hall'?1.48:1.42,targetPhi));targetRadius=roomMode==='hall'?Math.max(28,Math.min(175,targetRadius)):Math.max(7.2,Math.min(21,targetRadius))}
   function syncCamera(dt=1){const ease=1-Math.exp(-dt*13);theta+=(targetTheta-theta)*ease;phi+=(targetPhi-phi)*ease;radius+=(targetRadius-radius)*ease;camera.position.set(cameraTarget.x+radius*Math.sin(phi)*Math.sin(theta),cameraTarget.y+radius*Math.cos(phi),cameraTarget.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(cameraTarget);
-   if(roomMode!=='hall')[living,bedroom,kitchen,bathroom].forEach(g=>{if(g.userData.ceilingMesh)g.userData.ceilingMesh.visible=decorating;
-    if(g.userData.backWall)g.userData.backWall.visible=camera.position.z>-2.8;
-    if(g.userData.frontWall)g.userData.frontWall.visible=camera.position.z<2.8;
-    if(g.userData.leftWall)g.userData.leftWall.visible=camera.position.x>-2.15;
-    if(g.userData.rightWall)g.userData.rightWall.visible=camera.position.x<2.15;
-   });
+   if(roomMode!=='hall'){
+    const activeRoot=roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living;
+    [living,bedroom,kitchen,bathroom].forEach(g=>{
+     const active=g===activeRoot;
+     if(g.userData.ceilingMesh)g.userData.ceilingMesh.visible=active&&decorating&&g.userData.ceilingRecord?.renderSource!=='upper-floor-slab';
+     if(!g.userData.wallVisibilityRecords)return;
+     g.updateMatrixWorld(true);
+     const localCamera=g.worldToLocal(camera.position.clone());
+     const cameraPoint=[localCamera.x,localCamera.y,localCamera.z];
+     for(const entry of g.userData.wallVisibilityRecords)entry.container.visible=active&&window.ArdayHouseData.shouldShowWall(entry.record,cameraPoint,.04);
+    });
+   }
   }
   function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
   const furnitureRegistry=[];
