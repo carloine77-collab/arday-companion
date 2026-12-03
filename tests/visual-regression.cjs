@@ -47,6 +47,7 @@ const viewports = [
           documentWidth: document.documentElement.scrollWidth,
           bodyWidth: document.body.scrollWidth,
           viewportHeight: window.innerHeight,
+          footerTop: rect?.top ?? window.innerHeight,
           topRect: (() => { const r=document.querySelector(".top").getBoundingClientRect(); return {top:r.top,bottom:r.bottom,height:r.height}; })(),
           playRect: (() => { const r=document.querySelector(".play-area").getBoundingClientRect(); return {top:r.top,bottom:r.bottom,height:r.height}; })(),
           footerVisible: !!rect && rect.width > 0 && rect.height > 0 &&
@@ -85,7 +86,7 @@ const viewports = [
       if (!metrics.navVisible) problems.push("one or more navigation buttons are clipped");
       if (!metrics.stageVisible) problems.push("3D stage has no visible layout box");
       if (metrics.topRect.bottom > metrics.playRect.top + 1) problems.push("header overlaps the play area");
-      if (metrics.stageRect.bottom > metrics.viewportHeight - 1 || metrics.stageRect.bottom > (document.querySelector("footer.bottom")?.getBoundingClientRect().top ?? metrics.viewportHeight) + 1) problems.push("3D stage overlaps the bottom navigation");
+      if (metrics.stageRect.bottom > metrics.viewportHeight - 1 || metrics.stageRect.bottom > metrics.footerTop + 1) problems.push("3D stage overlaps the bottom navigation");
       if (viewport.name.startsWith("ipad-mini-portrait-")) {
         if (metrics.statsRect.left >= metrics.stageRect.left) problems.push("iPad portrait status rail is not left of the room");
         if (metrics.stageRect.width <= metrics.statsRect.width * 2) problems.push("iPad portrait room is not substantially wider than the status rail");
