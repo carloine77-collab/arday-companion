@@ -1046,6 +1046,7 @@ function tick(){
  if(document.hidden)return;
  expireCookedMeals(Date.now());
  applyOffline();
+ processPendingActivityLetters(Date.now());
  checkAbsenceLetters(Date.now());
  const now=new Date(),key=keyAt(now),hourKey=key+'-'+now.getHours();
  // On a fresh install or when reopening within the same hour, initialize the
@@ -1341,9 +1342,7 @@ function processActivityAt(value,options={}){
    const sessionKey=key+'-'+(ev?.start??hour)+'-'+activity;
    s.ardayLetterSessionHistory=Array.isArray(s.ardayLetterSessionHistory)?s.ardayLetterSessionHistory:[];
    if(trigger&&!s.ardayLetterSessionHistory.includes(sessionKey)){
-    if(offlineReplay)writeArdayLetter(d.getTime(),trigger);
-    s.ardayLetterSessionHistory.unshift(sessionKey);
-    s.ardayLetterSessionHistory=s.ardayLetterSessionHistory.slice(0,80);
+    scheduleActivityLetter(trigger,sessionKey,d.getTime(),ev);
    }
   }
   if(ev?.withPlayer){
@@ -1671,6 +1670,46 @@ function writeArdayLetter(at=Date.now(),trigger='daily',context={}){
  s.lastArdayLetterAt=createdAt;s.ardayLetterHistory=Array.isArray(s.ardayLetterHistory)?s.ardayLetterHistory:[];
  s.ardayLetterHistory.unshift(letter.id);s.ardayLetterHistory=s.ardayLetterHistory.slice(0,12);
  return e;
+}
+const activityLetterChance={
+ read:.24,music:.25,listenRecords:.22,laundry:.20,tidy:.20,exercise:.18,
+ playPiano:.28,computerPlay:.22,watchTV:.18,browseWeb:.18,program:.28,
+ write:.30,chat:.32,rest:.16,cook:.30,walk:.22
+};
+s.ardayPendingActivityLetters=Array.isArray(s.ardayPendingActivityLetters)?s.ardayPendingActivityLetters.filter(x=>x&&typeof x.trigger==='string'&&Number.isFinite(Number(x.dueAt))):[];
+function scheduleActivityLetter(trigger,sessionKey,at,event){
+ if(!trigger||!sessionKey||s.ardayLetterSessionHistory?.includes(sessionKey))return false;
+ s.ardayLetterSessionHistory=Array.isArray(s.ardayLetterSessionHistory)?s.ardayLetterSessionHistory:[];
+ // Evaluate each activity session exactly once. A failed roll is a real no-letter outcome.
+ const chance=activityLetterChance[trigger]??.20;
+ const roll=Math.random();
+ s.ardayLetterSessionHistory.unshift(sessionKey);
+ s.ardayLetterSessionHistory=s.ardayLetterSessionHistory.slice(0,120);
+ if(roll>=chance||s.ardayPendingActivityLetters.length>=4)return false;
+ const startHour=Number(event?.start),endHour=Number(event?.end);
+ const duration=Number.isFinite(startHour)&&Number.isFinite(endHour)&&endHour>startHour
+  ?Math.max(1,Math.min(8,endHour-startHour)):2;
+ const maxDelay=Math.max(5,duration*60-5);
+ const delayMinutes=5+Math.random()*(maxDelay-5);
+ s.ardayPendingActivityLetters.push({
+  trigger,sessionKey,dueAt:Math.round(at+delayMinutes*60000),
+  context:{}
+ });
+ return true;
+}
+function processPendingActivityLetters(at=Date.now()){
+ if(!Array.isArray(s.ardayPendingActivityLetters)||!s.ardayPendingActivityLetters.length)return false;
+ const pending=s.ardayPendingActivityLetters.sort((a,b)=>Number(a.dueAt)-Number(b.dueAt));
+ let changed=false;
+ while(pending.length&&Number(pending[0].dueAt)<=at){
+  const item=pending.shift();
+  if(s.introStage&&s.introStage!=='complete')continue;
+  if(s.introStage==='complete'&&!s.introFriendshipAwarded)continue;
+  writeArdayLetter(Number(item.dueAt),item.trigger,item.context||{});
+  changed=true;
+ }
+ s.ardayPendingActivityLetters=pending;
+ return changed;
 }
 function checkAbsenceLetters(at=Date.now()){
  if(document.hidden)return false;
