@@ -29,7 +29,10 @@ function getWallSegments(wall,openings=[]){
  const [cx,cy,cz]=wall.center,[sx,sy,sz]=wall.size,alongX=wall.side==='back'||wall.side==='front';
  const halfAlong=(alongX?sx:sz)/2,halfHeight=sy/2;
  const cuts=openings.filter(o=>o&&o.wallId===wall.id&&o.cutsWall===true&&Number(o.width)>0&&Number(o.height)>0).map(o=>({o,at:Number(o.offset)||0,low:(Number(o.sillHeight)||0)-halfHeight,high:(Number(o.sillHeight)||0)+Number(o.height)-halfHeight}));
- if(!cuts.length)return wall.segments?.length?wall.segments:[{id:wall.id+'-segment-0',center:wall.center.slice(),size:wall.size.slice(),sourceWallId:wall.id}];
+ if(!cuts.length){
+  if(wall.segmentMode==='custom'&&wall.segments?.length)return wall.segments;
+  return [{id:wall.id+'-segment-0',center:wall.center.slice(),size:wall.size.slice(),sourceWallId:wall.id}];
+ }
  const xs=[-halfAlong,halfAlong,...cuts.flatMap(c=>[Math.max(-halfAlong,c.at-Number(c.o.width)/2),Math.min(halfAlong,c.at+Number(c.o.width)/2)])].sort((a,b)=>a-b);
  const ys=[-halfHeight,halfHeight,...cuts.flatMap(c=>[Math.max(-halfHeight,c.low),Math.min(halfHeight,c.high)])].sort((a,b)=>a-b);
  const uniq=a=>a.filter((v,i)=>i===0||Math.abs(v-a[i-1])>.0001),ux=uniq(xs),uy=uniq(ys),out=[];
@@ -111,6 +114,7 @@ function migrate(state){
    let wall=floor.walls.find(item=>item&&item.id===wallId);
    if(!wall){wall={id:wallId,roomId:spec.id,side:wallSpec.side,center:wallSpec.center.slice(),size:wallSpec.size.slice(),segments:[]};floor.walls.push(wall);}
    wall.segments=Array.isArray(wall.segments)?wall.segments:[];
+   wall.segmentMode=wall.segmentMode||'generated';
    if(!wall.segments.length)wall.segments.push({id:wallId+'-segment-0',center:wall.center.slice(),size:wall.size.slice(),sourceWallId:wallId});
    if(!room.wallIds.includes(wallId))room.wallIds.push(wallId);
   }
