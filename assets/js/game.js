@@ -2506,7 +2506,7 @@ function showGoals(tab='personal'){
   }else{
    const cards=s.goalArchive.map((g,index)=>{
     const reward=g.reward||{};const scope=g.scope==='shared'?'共同目标':'个人目标';
-    const rewardText=reward.label?reward.label+(reward.amount?' +'+reward.amount:''):'历史记录未保存奖励';
+    const rewardText=reward.label?reward.label+(reward.amount?' '+(reward.delta<0?'-':'+')+reward.amount:''):'历史记录未保存奖励';
     const date=g.completedAt?new Date(g.completedAt).toLocaleDateString('zh-CN'):'—';
     return '<article class="goal-card '+(g.scope==='shared'?'goal-shared':'goal-personal')+'"><div class="goal-card-art"><span>✓</span><i>'+String(index+1).padStart(2,'0')+'</i></div><div class="goal-card-main"><small>COMPLETED / '+scope+'</small><h3>'+g.title+'</h3><p class="goal-condition"><b>完成时间</b>'+date+'</p><div class="goal-progress-label"><strong>奖励</strong><span>'+rewardText+'</span></div></div></article>';
    }).join('');
