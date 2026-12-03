@@ -315,63 +315,7 @@ let shopFurnitureType='窗';
 const furnitureNameById={'buy-furniture-television':'电视','buy-furniture-record-player':'唱片机','buy-furniture-rug-persian':'地毯·波斯绛红','buy-furniture-rug-checker':'地毯·奶油棋盘','buy-furniture-rug-sea':'地毯·海盐蓝','buy-kitchen-stove-enamel':'灶台·复古珐琅','buy-kitchen-stove-steel':'灶台·不锈钢','buy-kitchen-stove-cream':'灶台·奶油陶瓷','buy-furniture-sofa-linen':'沙发·亚麻燕麦','buy-furniture-sofa-blue':'沙发·雾蓝绒布','buy-furniture-rug':'地毯','buy-furniture-sofa':'沙发·复古高背','buy-furniture-art':'壁画','buy-furniture-divider':'隔断','buy-furniture-palm':'棕榈树绿植','buy-furniture-bookshelf':'书架·开放格架','buy-furniture-bookshelf-glass':'书架·玻璃门书柜','buy-furniture-desk':'书桌·经典书桌','buy-furniture-desk-drawer':'书桌·抽屉工作台','buy-furniture-chair':'椅子·温莎木椅','buy-furniture-chair-rattan':'椅子·藤编餐椅','buy-furniture-computer':'电脑','buy-furniture-dining-table':'餐桌','buy-furniture-dining-table-oak':'餐桌·浅橡木长桌','buy-furniture-dining-chair':'椅子·软包扶手椅','buy-furniture-bouquet':'捧花摆件','buy-bedroom-bed':'床·胡桃木软包','buy-bedroom-bed-oak':'床·浅橡木框架','buy-bedroom-nightstand':'床头柜','buy-bedroom-lamp':'台灯·蘑菇','buy-bedroom-lamp-ceramic':'台灯·陶瓷折线','buy-bedroom-wall-lamp':'壁灯·黄铜双臂','buy-bedroom-wall-lamp-single':'壁灯·单臂','buy-bedroom-ceiling-lamp':'吊灯·乳白玻璃','buy-bedroom-ceiling-lamp-metal':'吊灯·锥形金属','buy-floor-lamp-paper':'落地灯·纸罩','buy-floor-lamp-arc':'落地灯·黄铜弧形','buy-bedroom-wardrobe':'衣柜','buy-bedroom-rug':'地毯·卧室款','buy-kitchen-cabinets':'橱柜','buy-kitchen-wall-cabinet':'吊柜','buy-kitchen-fridge':'冰箱','buy-kitchen-stove':'灶台','buy-kitchen-sink':'水槽','buy-furniture-sofa-sage':'沙发·鼠尾草绿','buy-furniture-sofa-wool':'沙发·暖灰羊毛','buy-furniture-coffee-table-walnut':'茶几·胡桃木抽屉','buy-furniture-coffee-table-round':'茶几·圆形浅橡木','buy-furniture-coffee-table-stone':'茶几·米白石材','buy-furniture-side-table-brass':'边桌·黄铜圆桌','buy-furniture-side-table-walnut':'边桌·深木方桌','buy-furniture-tv-console-oak':'电视柜·浅橡木','buy-bedroom-bed-cream':'床·奶油软包','buy-bedroom-nightstand-rattan':'床头柜·藤编抽屉','buy-furniture-dresser-walnut':'斗柜·胡桃木四抽','buy-furniture-dresser-cream':'斗柜·奶油三抽','buy-furniture-vanity':'梳妆台·复古木质','buy-furniture-full-mirror':'全身镜·黄铜拱形','buy-furniture-desk-ash':'书桌·白蜡木极简','buy-furniture-desk-walnut':'书桌·深胡桃木复古','buy-furniture-bookshelf-ash':'书架·白蜡木开放格','buy-furniture-bookshelf-walnut':'书架·深胡桃木书柜','buy-furniture-reading-chair':'阅读椅·奶油弧背','buy-furniture-office-chair':'办公椅·黑色网布','buy-furniture-sideboard-oak':'餐边柜·浅橡木','buy-furniture-lamp-amber':'台灯·琥珀玻璃','buy-furniture-floor-lamp-tripod':'落地灯·黑色三脚','buy-furniture-pendant-rattan':'吊灯·藤编圆罩','buy-furniture-vase-terracotta':'花瓶·陶土枝叶','buy-furniture-wall-clock':'挂钟·胡桃木圆钟','buy-furniture-curtain-linen':'窗帘·亚麻白','buy-furniture-rug-ivory':'地毯·羊毛米白','buy-furniture-catalog-045':'默认窗户','buy-furniture-catalog-023':'默认室内木门','buy-furniture-door-glass':'白橡木玻璃门','buy-furniture-door-cream':'奶油法式双线门','buy-furniture-door-rattan':'藤编门','buy-furniture-door-sliding':'深色格栅推拉门','buy-furniture-door-arch':'复古拱顶门'};
 Object.entries(shopCatalog.furnitureCategories||{}).forEach(([,types])=>Object.values(types||{}).forEach(items=>(items||[]).forEach(([label,,id])=>{if(id&&id.startsWith('buy-furniture-'))furnitureNameById[id]=label})));
 
-function addInventoryItem(name,kind='food',id=null){const parts=name.split('·'),now=Date.now(),entity={id:id||('inv-'+now.toString(36)+'-'+Math.random().toString(36).slice(2,8)),name,kind,itemId:kind==='furniture'?parts.shift().trim():name,variant:kind==='furniture'?parts.join('·').trim():'',createdAt:now};if(name.startsWith('成品食物·'))entity.expiresAt=now+6*3600000;s.inventory.push(entity);return entity}
-function addItem(name){return addInventoryItem(name,'food')}
-const ingredientUnitPrices={rice:8,egg:3,vegetable:6,tomato:4,oil:5,flour:7,potato:5,beef:16,noodles:8,mushroom:9,tofu:6,bread:6,milk:8,cheese:12,onion:4,carrot:4,garlic:3,chicken:18,corn:6,strawberry:12,butter:9};
-function expireCookedMeals(now=Date.now()){
- const inv=s.inventory.filter(item=>item?.name?.startsWith('成品食物·')&&Number(item.expiresAt)<=now),placed=(s.placed||[]).filter(item=>item?.name?.startsWith('成品食物·')&&Number(item.expiresAt)<=now);
- if(!inv.length&&!placed.length)return 0;const names=[...inv,...placed].map(item=>item.name.split('·').slice(1).join('·'));s.inventory=s.inventory.filter(item=>!inv.includes(item));
- placed.forEach(item=>{const removed=arday3D?.consumePlacedMeal?.(item.id);if(!removed)s.placed=s.placed.filter(entry=>String(entry.id)!==String(item.id))});
- addEvent('料理已过期',names.slice(0,3).join('、')+(names.length>3?'等':'')+'已超过六小时保鲜时间，已从背包和房间中清理。','system-action');if($('drawer')?.classList.contains('open')&&$('drawerTitle')?.textContent==='背包')openTab('物品',true);return inv.length+placed.length;
-}
-function inventoryOriginalPrice(entity){
- if(Number(entity?.originalPrice)>0)return Number(entity.originalPrice);
- if(entity?.name?.startsWith('成品食物·')){const recipe=Object.values(recipes).find(item=>item.name===entity.name.split('·').slice(1).join('·'));return recipe?Object.entries(recipe.ingredients).reduce((sum,[key,count])=>sum+(ingredientUnitPrices[key]||0)*count,0):0}
- if(entity?.kind==='dungeon-item')return Number(window.ArdayExchangeData?.exchangePrices?.[entity.itemId])||0;
- const exact=entity?.name||'';for(const [label,,id,cost] of shopCatalog['食物食材']||[])if(label.replace(/\s*×\d+$/,'')===exact)return Number(cost)||0;
- const furnitureItems=Object.values(shopCatalog.furnitureCategories||{}).flatMap(groups=>Object.values(groups||{}).flat());
- for(const [display,,id,cost] of furnitureItems)if(display===exact||furnitureNameById[id]===exact)return Number(cost)||0;
- // Older furniture records may store the generated model name (e.g. 地毯·波斯绛红)
- // rather than the shop's display label (波斯地毯). All catalogued rugs share the same base price.
- if(exact.includes('地毯')){const rug=furnitureItems.find(([display])=>String(display).includes('地毯'));if(rug)return Number(rug[3])||0}
- return 0;
-}
-function recycleInventoryItem(index){
- const entity=s.inventory[index];if(!entity)return;const original=inventoryOriginalPrice(entity);if(original<=0){toast('该物品暂时无法回收');return}
- const refund=Math.round(original*.3),name=entity.name,isDungeonItem=entity.kind==='dungeon-item';s.inventory.splice(index,1);
- if(isDungeonItem||entity.exchangeCurrency==='points')s.points=(Number(s.points)||0)+refund;else{s.money=(Number(s.money)||0)+refund;moneyRecord('shared','income',refund,'背包回收：'+name)}
- save();render();openTab('物品',true);toast('已回收：'+name);
-}
-function recyclePantryIngredient(key){
- const name=ingredientNames[key],original=ingredientUnitPrices[key];if(!name||!original||pantryCount(key)<=0)return;s.pantry[key]=pantryCount(key)-1;const refund=Math.round(original*.3);s.money=(Number(s.money)||0)+refund;moneyRecord('shared','income',refund,'食材回收：'+name);save();render();openTab('物品',true);toast('已回收：'+name);
-}
-function purchase(id,label,cost){
- const isStarterFurniture=id.startsWith('buy-furniture-')||id.startsWith('buy-bedroom-')||id.startsWith('buy-kitchen-')||id.startsWith('buy-floor-lamp-');
- const starterFurnitureGroup=shopFurnitureGroup;
- const starterFurnitureCount=Math.max(0,Number(s.starterFurnitureSelections?.[starterFurnitureGroup])||0);
- const starterFurnitureFree=!!(isStarterFurniture&&s.starterFurnitureSelections&&starterFurnitureCount<2);
- const actualCost=starterFurnitureFree?0:(Number(cost)||0);
- if(s.money<actualCost){toast('¥不足');return}
- if(id.startsWith('buy-wallpaper-')||id.startsWith('buy-floor-')){if(!arday3D?.applyRoomFinish){toast('房间装修系统尚未就绪');return}const room=arday3D.applyRoomFinish(id);if(!room){toast('请先进入需要装修的房间');return}s.money-=actualCost;const roomLabel={living:'客厅',bedroom:'卧室',kitchen:'厨房',bathroom:'浴室'}[room]||'当前房间';const surface=id.startsWith('buy-wallpaper-')?'墙面':'地面';addEvent('你更换了房间饰面',roomLabel+'的'+surface+'已更换为'+label+'，其他房间保持原样。','player-action');remember('purchase','房间装修：'+roomLabel+' / '+label,2);saySystem('已经把'+roomLabel+'的'+surface+'换好了。');save();render();toast(roomLabel+surface+'装修完成：'+label);openTab('商店',true);return}
- if(id.startsWith('buy-recipe-')){
-  const recipeId=id.slice('buy-recipe-'.length);
-  if(!recipes[recipeId]){toast('菜谱信息不存在');return}
-  if((s.unlockedRecipes||[]).includes(recipeId)){toast('这本菜谱已经收藏');return}
-  s.money-=cost;s.unlockedRecipes=s.unlockedRecipes||[];s.unlockedRecipes.push(recipeId);
-  addEvent('你购入了一本菜谱',label+'已加入家庭藏书。','player-action');
-  remember('purchase','购入菜谱：'+label,2);save();render();toast('已解锁：'+recipes[recipeId].name);openTab('商店',true);return;
- }
- if(id.startsWith('buy-furniture-')||id.startsWith('buy-bedroom-')||id.startsWith('buy-kitchen-')||id.startsWith('buy-floor-lamp-')){
-  const furnitureName=furnitureNameById[id];if(!furnitureName){toast('商品信息不存在');return}
-  s.money-=actualCost;if(starterFurnitureFree)s.starterFurnitureSelections[starterFurnitureGroup]=starterFurnitureCount+1;const acquired=addInventoryItem(furnitureName,'furniture');acquired.originalPrice=starterFurnitureFree?0:(Number(cost)||0);addEvent('你购入了一件家具',starterFurnitureFree?label+'使用新手福利免费获得，已放入物品栏。':label+'已放入物品栏。','player-action');
-  remember('purchase',label,2);save();render();toast(starterFurnitureFree?'新手福利：本分类首次购买免费':'购入：'+label);return;
- }
- s.money-=cost;
- 
-
- addEvent('你添置了生活用品',label+'已收入物品栏。','player-action');saySystem('买下了'+label+'。这会给我们的生活带来一点变化。');remember('purchase',label,2);save();render();toast('购入：'+label);openTab('商店',true);
-}
-function openTab(name,force=false){
+function openTab(name,force=false){function openTab(name,force=false){
  window.ArdayDungeonBoardRuntime?.pauseBoard?.();
  $('drawer').classList.remove('settings-fullscreen','inventory-confirm-modal');$('stage').classList.remove('inventory-confirm-active');
  const active=document.querySelector('.tool.active')?.dataset.tab;
@@ -517,52 +461,8 @@ function eventChoicesLegacy(e){
  const ack=document.createElement('button');ack.type='button';ack.className='note-ack';ack.textContent='收好这张纸条';ack.onclick=()=>{completeEvent(e,'已阅');save();renderEvents()};
  actions.prepend(back);actions.appendChild(ack);$('choices').replaceChildren(paper,actions);$('drawer').classList.add('open');
 }
-function renderEvents(){
- $('drawer').classList.remove('furniture-drawer','settings-fullscreen','inventory-confirm-modal');$('stage').classList.remove('inventory-confirm-active');$('drawer').querySelector('.furniture-close')?.remove();
- const open=s.events.filter(e=>(e.status==='open'||(e.favorite&&e.category==='letter'))&&['letter','system'].includes(e.category)).sort((a,b)=>(b.created||0)-(a.created||0));
- $('drawer').classList.remove('exchange-drawer','shop-drawer','profile-expanded');$('choices').className='choices';
- $('drawerTitle').textContent='信箱';$('choices').className='choices events-view';$('choices').innerHTML='';
- const header=document.createElement('div');header.className='mailbox-header';
- const count=document.createElement('div');count.className='mailbox-count';count.textContent=open.length+' 条';header.appendChild(count);
- const clearableSystem=open.filter(e=>e.category==='system'&&!e.rewardBundle);
- if(clearableSystem.length){
-  const tools=document.createElement('div');tools.className='mailbox-tools';
-  const clear=document.createElement('button');clear.type='button';clear.className='mailbox-clear-system';clear.textContent='一键删除';
-  clear.onclick=async()=>{
-   const targets=s.events.filter(e=>e.category==='system'&&e.status==='open'&&!e.rewardBundle);
-   if(!targets.length)return;
-   if(!await confirmGameAction('删除系统提示','将 '+targets.length+' 封系统提示标记为已读并删除？阿尔的来信和新手补给邮件不会受到影响。'))return;
-   const removed=new Set(targets.map(e=>e.id));
-   s.events=s.events.filter(e=>!removed.has(e.id));
-   save();refreshTopActions();renderEvents();
-   toast('已删除 '+targets.length+' 封系统提示');
-  };
-  tools.appendChild(clear);header.appendChild(tools);
- }
- $('choices').appendChild(header);
- if(!open.length){const empty=document.createElement('div');empty.className='event-empty mailbox-empty';empty.innerHTML='<span>✧</span><h3>暂无消息</h3>';$('choices').appendChild(empty);}
- open.forEach(e=>{
-  const isLetter=e.category==='letter';const wrap=document.createElement('div');wrap.className='event-card-wrap';const b=document.createElement('button');b.type='button';b.className='choice event-card '+(isLetter?'letter-card':'system-card');
-  const top=document.createElement('span');top.className='note-card-top';
-  const kindNode=document.createElement('em');kindNode.className='event-kind '+(isLetter?'letter':'system');kindNode.textContent=e.type==='shared-goal-proposal'?'阿尔的邀约':e.type==='relationship-conflict'?'关系事件':isLetter?'阿尔的来信':'系统提示';
-  const timeNode=document.createElement('time');timeNode.textContent=new Date(e.created||Date.now()).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});top.append(kindNode,timeNode);
-  const titleNode=document.createElement('strong');titleNode.className='note-card-title';titleNode.textContent=e.title;
-  const detailNode=document.createElement('small');detailNode.className='note-card-preview';detailNode.textContent=e.detail+(e.goalCondition?' 完成条件：'+e.goalCondition:'');
-  const arrow=document.createElement('span');arrow.className='event-arrow';arrow.textContent='↗';b.append(top,titleNode,detailNode,arrow);
-  b.onclick=()=>eventChoices(e);
-  wrap.appendChild(b);
-  if(isLetter){const star=document.createElement('button');star.type='button';star.className='mail-favorite '+(e.favorite?'is-favorite':'');star.textContent=e.favorite?'★':'☆';star.setAttribute('aria-label',e.favorite?'取消收藏':'收藏信件');star.onclick=event=>{event.stopPropagation();e.favorite=!e.favorite;save();renderEvents()};wrap.appendChild(star)}
-  $('choices').appendChild(wrap);
- });
- $('drawer').classList.add('open');
-}
-
-
-
-
-
-
-
+const mailboxView=window.ArdayMailboxView.create({state:s,$,save,refreshTopActions,eventChoices,confirmGameAction,toast});
+function renderEvents(){mailboxView.render()}
 
 function closeCalendar(){window.ArdayDungeonBoardRuntime?.pauseBoard?.();if(arday3D?.cancelGesture)arday3D.cancelGesture();$('stage').classList.remove('calendar-mode');$('stage').style.touchAction='none';$('drawer').classList.remove('open');document.querySelectorAll('.tool').forEach(b=>b.classList.remove('active'))}
 function slotClick(di,h){
@@ -1583,6 +1483,9 @@ function perform(action,force=false,options={}){if(options.source==='furniture'|
 // The old sceneSwitch control was removed from the interface; kitchen access is contextual now.
 
 const {moneyRecord,ensurePersonalGoal,updatePersonalGoal,reviewPersonalSpending}=window.ArdayEconomy.create({state:s,has,hasPlaced,remember,addEvent,say,grantGoalReward:grantGoalAttributeReward});
+const inventorySystem=window.ArdayInventorySystem.create({state:s,recipes,shopCatalog,ingredientNames,furnitureNameById,getShopFurnitureGroup:()=>shopFurnitureGroup,getScene:()=>arday3D,pantryCount,addEvent,toast,save,render,openTab,remember,saySystem,$,moneyRecord});
+const {addInventoryItem,addItem,expireCookedMeals,inventoryOriginalPrice,recycleInventoryItem,recyclePantryIngredient,ingredientUnitPrices}=inventorySystem;
+let purchase=inventorySystem.purchase;
 const originalPurchase=purchase;
 purchase=function(id,label,cost){
  const before=s.money;originalPurchase(id,label,cost);
@@ -1868,23 +1771,11 @@ window.resignFromJob=function(event){
  Object.keys(s.calendar?.days||{}).forEach(k=>{if(k>=ended)s.calendar.days[k]=(s.calendar.days[k]||[]).filter(e=>!e.jobShift)});
  addEvent('阿尔辞去了工作','他结束了在'+title+'的任职。','daily');save();showCareer();render();renderCalendar();toast('已离职');return false;
 };
-function careerPoster(title,index=0){const hue=[18,34,205,275,145][index%5],mark=String(title||'职').trim().slice(0,1);return '<div class="career-poster" style="--poster-hue:'+hue+'"><span class="career-poster-kicker">ARDAY JOURNAL / CAREER '+(index+1)+'</span><strong>'+title+'</strong><i>'+mark+'</i><small>AN EVERYDAY PROFESSION</small></div>'}
-function careerStatBreakdown(job){
- const values={
-  emotion:Math.max(0,Math.min(100,(Number(s.friend)||0)*.45+(Number(s.love)||0)*.25+(100-(Number(s.hate)||0))*.15+(100-(Number(s.bored)||0))*.15)),
-  combat:Math.max(0,Math.min(100,Number(s.combat)||0)),
-  survival:['energy','hunger','clean','fun'].reduce((sum,key)=>sum+Math.max(0,Math.min(100,Number(s[key])||0)),0)/4
- };
- const weights=job?.weights||{emotion:.45,combat:.40,survival:.15};
- const labels={emotion:'情感',combat:'战斗',survival:'生存'};
- return Object.keys(weights).map(key=>({key,label:labels[key],weight:Math.round(weights[key]*100),value:values[key]||0})).sort((a,b)=>b.weight-a.weight);
-}
-function careerCompositeScore(job=null){
- return careerStatBreakdown(job).reduce((sum,item)=>sum+item.value*item.weight/100,0);
-}
-function careerApplicationChance(job,score=careerCompositeScore(job)){
- return Math.max(.12,Math.min(.94,.55+(score-Number(job.minScore||0))*.012-(Number(job.selectivity)||0)));
-}
+const careerRules=window.ArdayCareerRules.create(()=>s);
+function careerPoster(title,index=0){return careerRules.poster(title,index)}
+function careerStatBreakdown(job){return careerRules.statBreakdown(job)}
+function careerCompositeScore(job=null){return careerRules.compositeScore(job)}
+function careerApplicationChance(job,score=careerCompositeScore(job)){return careerRules.applicationChance(job,score)}
 function showCareer(tab='real'){
  s.careerQuotaRenderDay=keyAt(Date.now());
  if(tab==='guild'){renderOrganizationCareer();return}
@@ -2404,38 +2295,10 @@ function showRanking(){
  $('choices').innerHTML='<section class="leader-cover"><div class="leader-cover-glow"></div><div class="leader-cover-copy"><small>ARDAY GUILD · 1,000 REGISTERED</small><h2>积分排行榜</h2><span>RANKED BY POINTS</span></div><div class="leader-cover-insignia">榜</div></section><section class="leader-self"><div><small>MY POSITION</small><b>#'+board.rank.toLocaleString('zh-CN')+'</b></div><div class="leader-self-score"><small>我的积分</small><strong>'+s.rankPoints.toLocaleString('zh-CN')+'</strong></div></section><section class="leader-podium-wrap"><div class="leader-podium-grid">'+podium+'</div></section><section class="leader-list"><div class="leader-list-caption">TOP 10 · PERSONAL SCORE</div>'+rest+'</section>';
  $('drawer').classList.add('open');
 }
-function exchangeEffectText(item){
- const labels={energy:'精力',agility:'敏捷',strength:'力量',intelligence:'智力',perception:'感知',willpower:'意志'};
- const details=Object.entries(item.effects||{}).map(([key,value])=>(labels[key]||key)+' +'+value);
- if(item.lifeSave)details.push('抵挡致命风险 ×'+(item.protectionCharges||1));
- if(item.difficultyReduction)details.push('副本难度 -'+item.difficultyReduction);
- if(item.maliceReduction)details.push('恶意值 -'+item.maliceReduction);
- if(item.chance)details.push('成功概率 +'+item.chance+'%');
- return details.join('　/　');
-}
-function purchaseDungeonExchangeItem(id){
- const item=DUNGEON_ITEM_CATALOG[id],price=Number(DUNGEON_EXCHANGE_PRICES[id]);
- if(!item||!Number.isFinite(price)||price<=0){toast('兑换商品不存在');return false}
- if(s.activeDungeon){toast('副本进行中无法兑换');return false}
- if((Number(s.points)||0)<price){toast('积分不足，还差 '+(price-(Number(s.points)||0))+' 积分');return false}
- const entity=addDungeonItem(id);if(!entity){toast('兑换失败');return false}
- s.points-=price;
- addEvent('兑换战斗物资',item.name+'已放入背包。','player-action');
- remember('purchase','积分兑换：'+item.name,2);
- save();render();toast('兑换成功：'+item.name);return true;
-}
-function purchaseCombatTrainingFurniture(){
- const price=180;
- if(s.activeDungeon){toast('副本进行中无法兑换');return false}
- if((Number(s.points)||0)<price){toast('积分不足，还差 '+(price-(Number(s.points)||0))+' 积分');return false}
- const entity=addInventoryItem('力量敏捷训练架','furniture');
- if(!entity){toast('兑换失败');return false}
- entity.originalPrice=price;entity.exchangePrice=price;entity.exchangeCurrency='points';
- s.points-=price;
- addEvent('兑换训练器材','力量敏捷训练架已放入背包，可摆放并加入日程。','player-action');
- remember('purchase','积分兑换：力量敏捷训练架',2);
- save();render();toast('兑换成功：力量敏捷训练架');return true;
-}
+const exchangeSystem=window.ArdayExchangeSystem.create({state:s,itemCatalog:DUNGEON_ITEM_CATALOG,prices:DUNGEON_EXCHANGE_PRICES,addDungeonItem,addInventoryItem,toast,addEvent,remember,save,render});
+function exchangeEffectText(item){return exchangeSystem.effectText(item)}
+function purchaseDungeonExchangeItem(id){return exchangeSystem.purchaseItem(id)}
+function purchaseCombatTrainingFurniture(){return exchangeSystem.purchaseTrainingFurniture()}
 function showExchange(activeType='all'){
  closeCalendar();
  $('drawer').classList.remove('exchange-drawer','shop-drawer','profile-expanded','furniture-drawer');
