@@ -8,6 +8,7 @@ const viewports = [
   { name: "desktop-1440x900", width: 1440, height: 900 },
   { name: "laptop-1280x720", width: 1280, height: 720 },
   { name: "tablet-landscape-1024x768", width: 1024, height: 768 },
+  { name: "ipad-mini-landscape-1133x744", width: 1133, height: 744 },
   { name: "ipad-mini-portrait-768x1024", width: 768, height: 1024 },
   { name: "ipad-mini-portrait-744x1133", width: 744, height: 1133 },
   { name: "mobile-390x844", width: 390, height: 844 }
@@ -46,6 +47,8 @@ const viewports = [
           documentWidth: document.documentElement.scrollWidth,
           bodyWidth: document.body.scrollWidth,
           viewportHeight: window.innerHeight,
+          topRect: (() => { const r=document.querySelector(".top").getBoundingClientRect(); return {top:r.top,bottom:r.bottom,height:r.height}; })(),
+          playRect: (() => { const r=document.querySelector(".play-area").getBoundingClientRect(); return {top:r.top,bottom:r.bottom,height:r.height}; })(),
           footerVisible: !!rect && rect.width > 0 && rect.height > 0 &&
             rect.bottom <= window.innerHeight + 2 && rect.top < window.innerHeight,
           navCount: nav.length,
@@ -81,6 +84,8 @@ const viewports = [
       if (metrics.navCount !== 6) problems.push(`expected 6 navigation entries, found ${metrics.navCount}`);
       if (!metrics.navVisible) problems.push("one or more navigation buttons are clipped");
       if (!metrics.stageVisible) problems.push("3D stage has no visible layout box");
+      if (metrics.topRect.bottom > metrics.playRect.top + 1) problems.push("header overlaps the play area");
+      if (metrics.stageRect.bottom > metrics.viewportHeight - 1 || metrics.stageRect.bottom > (document.querySelector("footer.bottom")?.getBoundingClientRect().top ?? metrics.viewportHeight) + 1) problems.push("3D stage overlaps the bottom navigation");
       if (viewport.name.startsWith("ipad-mini-portrait-")) {
         if (metrics.statsRect.left >= metrics.stageRect.left) problems.push("iPad portrait status rail is not left of the room");
         if (metrics.stageRect.width <= metrics.statsRect.width * 2) problems.push("iPad portrait room is not substantially wider than the status rail");
@@ -95,6 +100,7 @@ const viewports = [
           if (row.meterWidth < 50) problems.push(`sidebar attribute meter is too narrow: ${row.meterWidth}px`);
         }
       }
+      if (viewport.name === "ipad-mini-landscape-1133x744" && metrics.stageRect.width < 600) problems.push(`iPad landscape room is too narrow: ${metrics.stageRect.width}px`);
       if (pageErrors.length) problems.push(`uncaught page errors: ${pageErrors.join(" | ")}`);
 
       await page.screenshot({
