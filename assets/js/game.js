@@ -3653,7 +3653,7 @@ if(moving)phase+=dt*9;
     person.rotation.y+=(Math.atan2(delta.x,delta.z)-person.rotation.y)*(1-Math.exp(-dt*8));
    }
    else{
-    rig.position.y+=(0-rig.position.y)*.18;
+    if(pose!=='sit')rig.position.y+=(0-rig.position.y)*.18;
     if(activeActivity!=='idle'){const turn=Math.atan2(Math.sin(activityFacing-person.rotation.y),Math.cos(activityFacing-person.rotation.y));person.rotation.y+=turn*(1-Math.exp(-dt*7));}
     legs.forEach(l=>{const wakeProgress=pose==='wake'?Math.max(0,Math.min(1,(t-wakeStartedAt)/5200)):1,wakeEase=wakeProgress*wakeProgress*(3-2*wakeProgress),hipTarget=pose==='wake'?-.78*(1-wakeEase):pose==='sit'?-.84:pose==='bedRead'?- .16:pose==='bedRest'?- .08:0,kneeTarget=pose==='wake'?1.02*(1-wakeEase):pose==='sit'?1.02:pose==='bedRead'?.28:pose==='bedRest'?.16:0,hipY=pose==='wake'?.13-.18*(1-wakeEase):pose==='sit'?-.17:.13,ankleTarget=-(hipTarget+kneeTarget)*.58,footTarget=pose==='sit'?.10:pose==='bedRead'?.06:0,toeTarget=pose==='sit'?-.04:0;l.hip.position.y+=(hipY-l.hip.position.y)*.1;l.hip.rotation.x+=(hipTarget-l.hip.rotation.x)*.1;l.knee.rotation.x+=(kneeTarget-l.knee.rotation.x)*.1;l.ankle.rotation.x+=(ankleTarget-l.ankle.rotation.x)*.12;l.foot.rotation.x+=(footTarget-l.foot.rotation.x)*.12;l.toe.rotation.x+=(toeTarget-l.toe.rotation.x)*.12});
     if(activeActivity==='exercise'&&pose==='walk'&&distance<.075){legs.forEach((l,i)=>{const gait=t*.014+i*Math.PI,stride=Math.sin(gait),swing=Math.max(0,Math.cos(gait));l.hip.rotation.x=stride*.34;l.knee.rotation.x=Math.max(0,stride)*.46;l.ankle.rotation.x=-(l.hip.rotation.x+l.knee.rotation.x)*.48;l.foot.rotation.x=swing*.12-stride*.025;l.toe.rotation.x=swing*.24})}
@@ -3717,9 +3717,12 @@ if(moving)phase+=dt*9;
    }else{
     head.rotation.x*=.94;head.rotation.y*=.94;head.rotation.z*=.94;
    }
-   const seatedAndArrived=pose==='sit'&&!moving&&distance<.075;
-   const desiredSeatHeight=seatedAndArrived?seatedHeight:0;
-   rig.position.y+=(desiredSeatHeight-rig.position.y)*(1-Math.exp(-dt*10));
+   const seatedAndArrived=pose==='sit'&&!moving&&distance<=.075;
+   // Seated characters use the measured seat height instead of the standing settle target.
+   if(pose==='sit'&&!moving){
+    const desiredSeatHeight=seatedAndArrived?seatedHeight:0;
+    rig.position.y+=(desiredSeatHeight-rig.position.y)*(1-Math.exp(-dt*10));
+   }
    if(pose!=='wake')body.position.y+=((seatedAndArrived?-.48:0)-body.position.y)*.08;
    
    

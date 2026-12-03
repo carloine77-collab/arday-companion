@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v419-offline-mail-idle-fix1";
+const CACHE_NAME = "arday-shell-v420-chair-sit-stability1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -49,7 +49,7 @@ const APP_SHELL = [
   "./assets/js/organization-system.js?v=20261204-action-feedback4",
   "./assets/js/goal-view.js?v=20261204-action-feedback4",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261204-offline-mail-idle-fix1",
+  "./assets/js/game.js?v=20261204-chair-sit-stability1",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
