@@ -2543,10 +2543,7 @@ function initArday3D(){
    return material;
   };
   // Character shading: broader, softer value steps to retain the clay-like skin and clothing.
-  const stylizeCharacterMaterial=material=>stylizeMaterialWithProfile(material,{
-   name:'character',threshold1:.105,threshold2:.31,threshold3:.61,
-   band1:.15,band2:.37,band3:.66,noiseScale:5.2,noiseStrength:.075
-  });
+  const stylizeCharacterMaterial=material=>material;
   // Furniture shading: slightly firmer planes and a finer paper grain than the character.
   const stylizeFurnitureMaterial=material=>stylizeMaterialWithProfile(material,{
    name:'furniture',threshold1:.14,threshold2:.39,threshold3:.69,
