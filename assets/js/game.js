@@ -1433,11 +1433,9 @@ function processActivityAt(value){
   if(ev?.kind==='autonomous'){
    const letterTriggers={read:'read',music:'music',listenRecords:'listenRecords',laundry:'laundry',walk:'walk',tidy:'tidy',exercise:'exercise',playPiano:'playPiano',computerPlay:'computerPlay',watchTV:'watchTV',browseWeb:'browseWeb',program:'program',write:'write',chat:'chat',rest:'rest',cook:'cook'};
    const trigger=letterTriggers[activity];
-   const dayStart=new Date(d.getTime());dayStart.setHours(0,0,0,0);
-   const todaysLetters=s.events.filter(item=>item.category==='letter'&&Number(item.created||0)>=dayStart.getTime()).length;
    const sessionKey=key+'-'+(ev?.start??hour)+'-'+activity;
    s.ardayLetterSessionHistory=Array.isArray(s.ardayLetterSessionHistory)?s.ardayLetterSessionHistory:[];
-   if(trigger&&todaysLetters<3&&!s.ardayLetterSessionHistory.includes(sessionKey)){
+   if(trigger&&!s.ardayLetterSessionHistory.includes(sessionKey)){
     writeArdayLetter(d.getTime(),trigger);
     s.ardayLetterSessionHistory.unshift(sessionKey);
     s.ardayLetterSessionHistory=s.ardayLetterSessionHistory.slice(0,80);
@@ -1468,9 +1466,7 @@ function processActivityAt(value){
  const latestPersonalExpense=(s.moneyLog||[]).find(entry=>entry.account==='personal'&&entry.kind==='expense');
  if(latestPersonalExpense&&latestPersonalExpense.at!==previousPersonalExpense?.at&&/^购买/.test(latestPersonalExpense.note||'')&&s.lastLetteredPersonalPurchaseAt!==latestPersonalExpense.at){
   s.lastLetteredPersonalPurchaseAt=latestPersonalExpense.at;
-  const dayStart=new Date(d.getTime());dayStart.setHours(0,0,0,0);
-  const todaysLetters=s.events.filter(item=>item.category==='letter'&&Number(item.created||0)>=dayStart.getTime()).length;
-  if(todaysLetters<3)writeArdayLetter(d.getTime(),'purchase',{item:(latestPersonalExpense.note||'').replace(/^购买/,''),cost:latestPersonalExpense.amount});
+  writeArdayLetter(d.getTime(),'purchase',{item:(latestPersonalExpense.note||'').replace(/^购买/,''),cost:latestPersonalExpense.amount});
  }
  settleDungeonIfDue(d.getTime());
  return true;
