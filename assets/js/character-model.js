@@ -4,7 +4,7 @@
     const madeGeometries=new Set(),madeMaterials=new Set();
     try{
       const mat=(color,roughness=.84)=>{const m=stylizeCharacterMaterial(new T.MeshStandardMaterial({color,roughness,metalness:0,flatShading:false}));madeMaterials.add(m);return m};
-      const skin=mat(0xe8b99d,.9),hair=mat(0xb7864e,.82),hairLight=mat(0xd2aa72,.78),shirt=mat(0xffffff,.94),pants=mat(0xffffff,.96),shoe=mat(0x665344,.88),sole=mat(0x40372f,.9),eyeWhite=mat(0xfff8ef,.7),iris=mat(0x806d61,.55),pupil=mat(0x302827,.5),blush=mat(0xd99c87,.9);
+      const skin=mat(0xe8b99d,.9),hair=mat(0xb7864e,.82),hairLight=mat(0xd2aa72,.78),shirt=mat(0xffffff,.94),pants=mat(0xffffff,.96),shoe=mat(0x806348,.88),sole=mat(0x40372f,.9),shoeDetail=mat(0x9a7958,.84),shoeDark=mat(0x514235,.9),eyeWhite=mat(0xfff8ef,.7),iris=mat(0x806d61,.55),pupil=mat(0x302827,.5),blush=mat(0xd99c87,.9);
       person=new T.Group();person.name="ArdayChibiCharacter";person.scale.set(1,.96,1);scene.add(person);
       const rig=new T.Group();rig.name="character-rig";person.add(rig);
       const body=new T.Group();body.name="character-body";rig.add(body);
@@ -15,8 +15,8 @@
       bones.push(pelvis);bonePoints.push({bone:pelvis,point:new T.Vector3(0,.70,0)});
       const spine=addBone("spine",pelvis,[0,.27,0],[0,.97,0]);
       const spineUpper=addBone("spine.upper",spine,[0,.13,0],[0,1.10,0]);
-      const neck=addBone("neck",spineUpper,[0,.15,0],[0,1.25,0]);
-      const head=addBone("head",neck,[0,.20,0],[0,1.45,0]);
+      const neck=addBone("neck",spineUpper,[0,.135,0],[0,1.235,0]);
+      const head=addBone("head",neck,[0,.19,0],[0,1.425,0]);
       const arms=[],legs=[];
       for(const side of [-1,1]){
         const shoulder=addBone(side<0?"shoulder.L":"shoulder.R",spineUpper,[side*.24,-.01,0],[side*.24,1.09,0]);
@@ -74,8 +74,8 @@
       const torsoProfile=[
         [.48,.205,.15],[.55,.245,.17],[.66,.285,.18],
         [.79,.295,.175],[.91,.265,.15],[1.02,.235,.135],
-        [1.12,.225,.13],[1.20,.17,.105],[1.27,.09,.08],
-        [1.34,.078,.07],[1.39,.072,.064],[1.44,.052,.048],[1.47,.028,.026]
+        [1.12,.225,.13],[1.205,.17,.105],[1.265,.09,.08],
+        [1.33,.078,.07],[1.375,.072,.064],[1.425,.052,.048],[1.45,.028,.026]
       ];
       const torsoSdf=(x,y,z)=>loftSdf(torsoProfile,x,y,z);
       // Each arm and leg is one tapered, continuous volume. This avoids the
@@ -97,7 +97,7 @@
           // Footwear is part of the same skinned SDF surface as the lower leg.
           // This removes the detached shoe objects and lets ankle/foot/toe bones deform one continuous mesh.
           // Keep the left and right shoes distinct while blending each shoe into its own leg.
-          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.15,.115,.075,.106,.105,.205),.025);
+          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.15,.115,.075,.106,.105,.205),.025);\n          // A separate rounded outsole volume gives each shoe a readable sole and heel edge.\n          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.15,.035,.075,.109,.034,.207),.012);
         }
         for(const hand of hands)d=smoothMin(d,ellipsoidSdf(x,y,z,...hand,.046,.052,.043),.045);
         return d;
@@ -106,7 +106,7 @@
       const values=new Float32Array((nx+1)*(ny+1)*(nz+1));
       const index=(i,j,k)=>(i*(ny+1)+j)*(nz+1)+k;
       for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)for(let k=0;k<=nz;k++)values[index(i,j,k)]=field(x0+i*dx,y0+j*dy,z0+k*dz);
-      const positions=[],skinIndices=[],skinWeights=[],triangles=[[],[],[],[]],vertexMap=new Map();
+      const positions=[],skinIndices=[],skinWeights=[],triangles=[[],[],[],[],[]],vertexMap=new Map();
       const corner=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
       const tetra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
       const edgePairs=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
@@ -142,7 +142,7 @@
         });
         const normal=new T.Vector3().crossVectors(new T.Vector3(polygon[1][0]-polygon[0][0],polygon[1][1]-polygon[0][1],polygon[1][2]-polygon[0][2]),new T.Vector3(polygon[2][0]-polygon[0][0],polygon[2][1]-polygon[0][1],polygon[2][2]-polygon[0][2]));
         if(normal.dot(grad)<0)polygon.reverse();
-        const ax=Math.abs(center[0]);const group=center[1]<.225?3:ax>.29&&center[1]>.60?1:center[1]<.70?2:center[1]<1.24?1:0,root=polygon[0];
+        const ax=Math.abs(center[0]);const group=center[1]<.055?4:center[1]<.225?3:ax>.29&&center[1]>.60?1:center[1]<.70?2:center[1]<1.24?1:0,root=polygon[0];
         for(let i=1;i<polygon.length-1;i++)triangles[group].push(vertexId(root),vertexId(polygon[i]),vertexId(polygon[i+1]));
       };
       for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)for(let k=0;k<nz;k++){
@@ -159,9 +159,9 @@
       geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));
       geo.setAttribute("skinIndex",new T.Uint16BufferAttribute(skinIndices,4));
       geo.setAttribute("skinWeight",new T.Float32BufferAttribute(skinWeights,4));
-      let offset=0;for(let m=0;m<4;m++){geo.addGroup(offset,triangles[m].length,m);offset+=triangles[m].length}
+      let offset=0;for(let m=0;m<5;m++){geo.addGroup(offset,triangles[m].length,m);offset+=triangles[m].length}
       geo.setIndex(triangles.flat());geo.computeVertexNormals();geo.computeBoundingSphere();
-      const bodyMaterials=[skin,shirt,pants,shoe];bodyMaterials.forEach(material=>{material.transparent=false;material.opacity=1;material.depthWrite=true;material.wireframe=false;material.side=T.FrontSide;material.flatShading=false;material.needsUpdate=true});
+      const bodyMaterials=[skin,shirt,pants,shoe,sole];bodyMaterials.forEach(material=>{material.transparent=false;material.opacity=1;material.depthWrite=true;material.wireframe=false;material.side=T.FrontSide;material.flatShading=false;material.needsUpdate=true});
       const bodyMesh=new T.SkinnedMesh(geo,bodyMaterials);bodyMesh.name="unified-skinned-body";bodyMesh.userData.characterSurface=true;bodyMesh.castShadow=true;bodyMesh.receiveShadow=false;body.add(bodyMesh);
       body.updateMatrixWorld(true);const skeleton=new T.Skeleton(bones);bodyMesh.bind(skeleton,bodyMesh.matrixWorld);bodyMesh.normalizeSkinWeights();
       // Build a thin garment shell from the exact body-surface triangles.
@@ -254,7 +254,7 @@
         yoke:mat(0x40574a,.94),pocket:mat(0x607568,.9),pocketFlap:mat(0x40574a,.9),
         cuff:mat(0x40574a,.94),waist:mat(0x796650,.92),belt:mat(0x51483d,.82),
         beltBuckle:mat(0xc1a477,.72),chinoPocket:mat(0x776451,.92),
-        knee:mat(0x9b866e,.95),hem:mat(0x6e5d4c,.94),inner:mat(0xcbbd9f,.96),
+        knee:mat(0x9b866e,.95),hem:mat(0x6e5d4c,.94),inner:mat(0xcbbd9f,.96),\n        shoeVamp:shoeDetail,shoeToe:shoeDark,shoeLace:mat(0xd1b894,.78),
         button:mat(0xd0b98e,.65),stitch:mat(0xb7a17d,.88)
       };
       const makeGarmentPatch=(name,sourceTriangles,predicate,material,offset=.010)=>{
@@ -293,7 +293,7 @@
         patch.bind(skeleton,bodyMesh.bindMatrix);patch.normalizeSkinWeights();
         return patch;
       };
-      const shirtSurface=triangles[1],trouserSurface=triangles[2];
+      const shirtSurface=triangles[1],trouserSurface=triangles[2],shoeSurface=triangles[3];
       // Casual overshirt: dark moss body, tonal shoulder yoke, broad ecru
       // inner-facing placket, paired patch pockets, stitched flaps and cuffs.
       makeGarmentPatch("overshirt-shoulder-yoke",shirtSurface,(x,y,z)=>{
@@ -349,7 +349,7 @@
       makeGarmentPatch("chino-turned-hem",trouserSurface,(x,y,z)=>{
         return y>.225&&y<.265&&Math.abs(x)<.245;
       },garmentPatchMaterials.hem,.012);
-      const mesh=(parent,g,m,name)=>{madeGeometries.add(g);const o=new T.Mesh(g,m);o.name=name||"";o.castShadow=false;o.receiveShadow=false;parent.add(o);return o};
+      for(const side of [-1,1]){\n         makeGarmentPatch("shoe-vamp-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.075&&y>.105&&y<.175&&z>.12&&z<.245,garmentPatchMaterials.shoeVamp,.014);\n         makeGarmentPatch("shoe-toe-cap-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.082&&y>.065&&y<.125&&z>.205,garmentPatchMaterials.shoeToe,.016);\n         for(const laceY of [.145,.162,.179])makeGarmentPatch("shoe-lace-"+side+"-"+laceY,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.032&&Math.abs(y-laceY)<.004&&z>.17&&z<.225,garmentPatchMaterials.shoeLace,.021);\n       }\n       const mesh=(parent,g,m,name)=>{madeGeometries.add(g);const o=new T.Mesh(g,m);o.name=name||"";o.castShadow=false;o.receiveShadow=false;parent.add(o);return o};
       const ellipsoid=(parent,x,y,z,sx,sy,sz,material,name)=>{
         const g=new T.SphereGeometry(1,24,16);const o=mesh(parent,g,material,name);o.position.set(x,y,z);o.scale.set(sx,sy,sz);return o;
       };
