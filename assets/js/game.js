@@ -2375,7 +2375,7 @@ function initArday3D(){
   if(!arday3DLoading){
    arday3DLoading=true;
    const load=(url,onfail)=>{const tag=document.createElement('script');tag.src=url;tag.onload=()=>{arday3DLoading=false;initArday3D();updateArday3D()};tag.onerror=()=>{tag.remove();onfail()};document.head.appendChild(tag)};
-   load('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',()=>{if(arday3DFallbackTried)return;arday3DFallbackTried=true;load('https://unpkg.com/three@0.128.0/build/three.min.js',()=>{arday3DLoading=false;const stage=$('stage');let status=stage.querySelector('.three-status');if(!status){status=document.createElement('div');status.className='three-status';stage.appendChild(status)}status.textContent='3D 暂不可用';window.ArdaySceneFallback?.show(stage)})});
+   load('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',()=>{if(arday3DFallbackTried)return;arday3DFallbackTried=true;load('https://unpkg.com/three@0.128.0/build/three.min.js',()=>{arday3DLoading=false;const stage=$('stage');let status=stage.querySelector('.three-status');if(!status){status=document.createElement('div');status.className='three-status';stage.appendChild(status)}status.textContent='3D 引擎加载失败：请检查网络或 CDN 连接';console.error('Arday Three.js CDN load failed: jsDelivr and unpkg');window.ArdaySceneFallback?.show(stage)})});
   }return false;
  }
  const stage=$('stage');
@@ -4010,7 +4010,7 @@ if(moving)phase+=dt*9;
   stage.classList.remove('three-ready');
   let status=stage.querySelector('.three-status');
   if(!status){status=document.createElement('div');status.className='three-status';stage.appendChild(status)}
-  status.textContent='3D 暂不可用';window.ArdaySceneFallback?.show(stage);
+  status.textContent='3D 初始化失败：'+String(e?.message||e||'未知错误').slice(0,120);window.ArdaySceneFallback?.show(stage);
   return false;
  }
 }
