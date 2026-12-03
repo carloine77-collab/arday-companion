@@ -145,6 +145,54 @@ function create(house,placed=[],onCommit=()=>{}){
    return true;
   });
  }
+ function moveOpening(openingId,side,offset,sillHeight){
+  if(!sides.includes(side))return {ok:false,reason:'未知墙面'};
+  return commit('move-opening',(h,p)=>{
+   let owner=null,opening=null;
+   for(const floor of h.floors||[]){const found=(floor.openings||[]).find(x=>x.id===openingId);if(found){owner=floor;opening=found;break}}
+   if(!opening)return '找不到门窗记录';
+   const room=owner.rooms.find(x=>x.id===opening.roomId);if(!room)return '门窗所属房间不存在';
+   const wall=owner.walls.find(x=>x.roomId===room.id&&x.side===side);if(!wall)return '目标墙体不存在';
+   const alongX=side==='back'||side==='front',half=(alongX?wall.size[0]:wall.size[2])/2,w=Math.max(.1,finite(opening.width,1)),hgt=Math.max(.1,finite(opening.height,2)),next=finite(offset);
+   if(Math.abs(next)+w/2>half-EPS)return '门窗宽度超出墙体边界';
+   const sill=Math.max(0,finite(sillHeight,opening.sillHeight||0));
+   if(sill+hgt>finite(owner.wallHeight,4.8)+EPS)return '门窗高度超出墙体';
+   opening.wallId=wall.id;opening.offset=next;opening.sillHeight=sill;
+   const item=p.find(x=>x.id===opening.sourceObjectId);
+   if(item){
+    item.wallSide=side;item.wallOffset=next;
+    if(side==='back'){item.x=room.origin[0]+next;item.z=roomRect(room).minZ-.11}
+    if(side==='front'){item.x=room.origin[0]+next;item.z=roomRect(room).maxZ+.11}
+    if(side==='left'){item.x=roomRect(room).minX-.11;item.z=room.origin[2]+next}
+    if(side==='right'){item.x=roomRect(room).maxX+.11;item.z=room.origin[2]+next}
+    item.y=sill;
+   }
+   return true;
+  });
+ }
+ function moveObject(objectId,transform={}){
+  return commit('move-object',(h,p)=>{
+   const item=p.find(x=>x.id===objectId);if(!item)return '找不到家具记录';
+   const found=findRoom(h,item.room);if(!found)return '家具所属房间不存在';
+   const {room}=found,b=roomRect(room);
+   if(item.wallSide){
+    const side=transform.wallSide||item.wallSide;if(!sides.includes(side))return '未知墙面';
+    const wall=found.floor.walls.find(x=>x.roomId===room.id&&x.side===side);if(!wall)return '目标墙体不存在';
+    const alongX=side==='back'||side==='front',half=(alongX?wall.size[0]:wall.size[2])/2,offset=finite(transform.wallOffset,finite(item.wallOffset));
+    if(Math.abs(offset)>(half-.15))return '家具超出墙体边界';
+    item.wallSide=side;item.wallOffset=offset;item.y=Math.max(0,Math.min(finite(found.floor.wallHeight,4.8),finite(transform.y,item.y)));
+    if(side==='back'){item.x=room.origin[0]+offset;item.z=b.minZ-.11}
+    if(side==='front'){item.x=room.origin[0]+offset;item.z=b.maxZ+.11}
+    if(side==='left'){item.x=b.minX-.11;item.z=room.origin[2]+offset}
+    if(side==='right'){item.x=b.maxX+.11;item.z=room.origin[2]+offset}
+   }else{
+    const x=finite(transform.x,item.x),z=finite(transform.z,item.z);
+    if(x<b.minX+.15||x>b.maxX-.15||z<b.minZ+.15||z>b.maxZ-.15)return '家具位置超出房间范围';
+    item.x=x;item.z=z;item.y=Math.max(0,finite(transform.y,item.y));if(Number.isFinite(Number(transform.rotation)))item.rotation=Number(transform.rotation);
+   }
+   return true;
+  });
+ }
  function validate(){
   const errors=[],ids=new Set();
   for(const floor of house.floors||[])for(const room of floor.rooms||[]){
@@ -155,7 +203,7 @@ function create(house,placed=[],onCommit=()=>{}){
   }
   return {ok:errors.length===0,errors};
  }
- return {resizeEdge,moveWall,createRoom,splitRoom,mergeRooms,validate};
+ return {resizeEdge,moveWall,moveOpening,moveObject,createRoom,splitRoom,mergeRooms,validate};
 }
 window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,grid:GRID};
 })();
