@@ -164,13 +164,48 @@
       const bodyMaterials=[skin,shirt,pants,shoe];bodyMaterials.forEach(material=>{material.transparent=false;material.opacity=1;material.depthWrite=true;material.wireframe=false;material.side=T.FrontSide;material.flatShading=false;material.needsUpdate=true});
       const bodyMesh=new T.SkinnedMesh(geo,bodyMaterials);bodyMesh.name="unified-skinned-body";bodyMesh.userData.characterSurface=true;bodyMesh.castShadow=true;bodyMesh.receiveShadow=false;body.add(bodyMesh);
       body.updateMatrixWorld(true);const skeleton=new T.Skeleton(bones);bodyMesh.bind(skeleton,bodyMesh.matrixWorld);bodyMesh.normalizeSkinWeights();
-      const mesh=(parent,g,m,name)=>{madeGeometries.add(g);const o=new T.Mesh(g,m);o.name=name||"";o.castShadow=true;o.receiveShadow=false;parent.add(o);return o};
+      const mesh=(parent,g,m,name)=>{madeGeometries.add(g);const o=new T.Mesh(g,m);o.name=name||"";o.castShadow=false;o.receiveShadow=false;parent.add(o);return o};
       const ellipsoid=(parent,x,y,z,sx,sy,sz,material,name)=>{
         const g=new T.SphereGeometry(1,24,16);const o=mesh(parent,g,material,name);o.position.set(x,y,z);o.scale.set(sx,sy,sz);return o;
       };
       const lathe=(parent,profile,material,segments=32,scaleZ=1,name="")=>{
         const g=new T.LatheGeometry(profile.map(p=>new T.Vector2(p[0],p[1])),segments);g.computeVertexNormals();const o=mesh(parent,g,material,name);o.scale.z=scaleZ;return o;
       };
+      // Tailored garment construction: raised collar, front placket, pocket,
+      // sleeve cuffs, trouser waistband, panel seams and articulated knee folds.
+      const garmentTrim=mat(0xd7c9b8,.96),garmentShade=mat(0xaaa0a0,.98),stitch=mat(0x9b9290,.98);
+      const tubeOn=(parent,points,radius,material,name)=>{
+        const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
+        const geometry=new T.TubeGeometry(curve,Math.max(8,points.length*5),radius,6,false);
+        return mesh(parent,geometry,material,name);
+      };
+      const ringOn=(parent,radius,tube,material,name,y=0)=>{
+        const geometry=new T.TorusGeometry(radius,tube,8,32);
+        const ring=mesh(parent,geometry,material,name);ring.rotation.x=Math.PI/2;ring.position.y=y;return ring;
+      };
+      // Garment details follow the torso and limb pivots during animation.
+      ringOn(spineUpper,.112,.014,garmentTrim,"shirt-raised-neckline",.105);
+      tubeOn(spineUpper,[[0,.055,.142],[0,-.035,.158],[0,-.13,.154],[0,-.205,.139]],.006,garmentShade,"shirt-front-placket");
+      const pocket=mesh(spineUpper,new T.BoxGeometry(.086,.092,.014),garmentTrim,"shirt-chest-pocket");
+      pocket.position.set(.135,-.055,.137);
+      const pocketFlap=mesh(spineUpper,new T.BoxGeometry(.092,.022,.018),garmentShade,"shirt-pocket-flap");
+      pocketFlap.position.set(.135,-.012,.148);
+      const shirtButtonMaterial=mat(0x9d8e7e,.72);
+      for(const y of [.025,-.045,-.115])ellipsoid(spineUpper,0,y,.163,.009,.009,.005,shirtButtonMaterial,"shirt-button");
+      for(const arm of arms){
+        ringOn(arm.wrist,.061,.012,garmentTrim,"shirt-sleeve-cuff",-0.012);
+        tubeOn(arm.shoulder,[[0,-.055,.066],[arm.side*.045,-.16,.071],[arm.side*.085,-.245,.065]],.004,stitch,"sleeve-panel-seam");
+      }
+      ringOn(pelvis,.226,.014,garmentShade,"trouser-waistband",-0.035);
+      tubeOn(pelvis,[[0,-.045,.166],[0,-.13,.171],[0,-.24,.16]],.0045,stitch,"trouser-front-rise");
+      for(const leg of legs){
+        const side=leg.side;
+        tubeOn(leg.hip,[[side*.082,-.055,.035],[side*.091,-.145,.055],[side*.084,-.245,.055]],.004,stitch,"trouser-outer-seam");
+        tubeOn(leg.knee,[[side*.035,-.015,.083],[0,-.045,.09],[-side*.035,-.015,.083]],.0045,garmentShade,"trouser-knee-crease");
+        tubeOn(leg.knee,[[side*.045,-.09,.078],[0,-.105,.086],[-side*.045,-.09,.078]],.0035,stitch,"trouser-knee-stitch");
+      }
+      // No character part contributes to, or receives, the room shadow map.
+      person.traverse(object=>{if(object.isMesh){object.castShadow=false;object.receiveShadow=false}});
       // C prototype head: retain its faceted icosphere silhouette and facial spacing.
       const headGeometry=new T.IcosahedronGeometry(1,2);madeGeometries.add(headGeometry);
       const headSurface=mesh(head,headGeometry,skin,"C-faceted-head");
@@ -270,7 +305,7 @@
         ellipsoid(finger.tip,0,-.010,.002,.008,.017,.008,skin,"finger-distal");
       }
       // Shoes are generated inside the unified skinned body mesh above; no separately-parented shoe meshes remain.
-      const shadow=new T.Mesh(new T.CircleGeometry(.48,32),new T.MeshBasicMaterial({color:0x40362d,transparent:true,opacity:.10,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.018;person.add(shadow);
+      const shadow=new T.Mesh(new T.CircleGeometry(.48,32),new T.MeshBasicMaterial({color:0x40362d,transparent:true,opacity:0,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.018;shadow.visible=false;person.add(shadow);
       bodyMesh.updateMatrixWorld(true);skeleton.update();
       const weightArray=geo.attributes.skinWeight.array;let invalidWeights=0;for(let i=0;i<weightArray.length;i+=4){const total=weightArray[i]+weightArray[i+1]+weightArray[i+2]+weightArray[i+3];if(!Number.isFinite(total)||Math.abs(total-1)>.001)invalidWeights++}if(invalidWeights)throw new Error("Invalid skin weights: "+invalidWeights);
       const report={vertices:geo.attributes.position.count,triangles:geo.index.count/3,bones:bones.length,skinned:bodyMesh.isSkinnedMesh,materials:geo.groups.length};
