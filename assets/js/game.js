@@ -2836,13 +2836,13 @@ function initArday3D(){
   let target=new T.Vector3(0,0,1.7),pose='idle',phase=0,last=performance.now(),lastDraw=0,lastHotspotUpdate=0;
   let activeActivity='idle',activityFacing=person.rotation.y,idleNextMove=performance.now()+900,idleWalkStartedAt=0,idleNextGesture=performance.now()+4200,idleGestureUntil=0,basePose='idle',walkRoute=[],walkIndex=0,walkPauseUntil=0,lastBlink=performance.now()+2600,wakeStartedAt=0,wakeLookAt=0,seatedHeight=0,activityTargetY=0,activityScaleY=1,wakeExitTarget=null,wakeExitLanding=false;
    let chatSeatRoam=null;
-  let roomMode='living',theta=.68,phi=1.08,radius=13.4,targetTheta=.68,targetPhi=1.08,targetRadius=13.4,cameraTarget=new T.Vector3(0,1,0),hallCameraOffset=new T.Vector3();
+  let roomMode='living',activeFloorId=s.house?.floors?.[0]?.id||'floor-1',theta=.68,phi=1.08,radius=13.4,targetTheta=.68,targetPhi=1.08,targetRadius=13.4,cameraTarget=new T.Vector3(0,1,0),hallCameraOffset=new T.Vector3();
   function applyCamera(){targetPhi=Math.max(roomMode==='hall'?.78:.48,Math.min(roomMode==='hall'?1.48:1.42,targetPhi));targetRadius=roomMode==='hall'?Math.max(28,Math.min(175,targetRadius)):Math.max(7.2,Math.min(21,targetRadius))}
   function syncCamera(dt=1){const ease=1-Math.exp(-dt*13);theta+=(targetTheta-theta)*ease;phi+=(targetPhi-phi)*ease;radius+=(targetRadius-radius)*ease;camera.position.set(cameraTarget.x+radius*Math.sin(phi)*Math.sin(theta),cameraTarget.y+radius*Math.cos(phi),cameraTarget.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(cameraTarget);
    if(roomMode!=='hall'){
     const activeRoot=roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living;
     [living,bedroom,kitchen,bathroom].forEach(g=>{
-     const active=g===activeRoot;
+     const active=g===activeRoot&&window.ArdayHouseData.isFloorVisible(g.userData.houseFloorId,activeFloorId);
      if(g.userData.ceilingMesh)g.userData.ceilingMesh.visible=active&&decorating;
      if(!g.userData.wallVisibilityRecords)return;
      g.updateMatrixWorld(true);
@@ -3399,7 +3399,7 @@ function persistFurniture(item){
   function setRoom(mode){
    const requestedRoom=mode==='hall'?'hall':privateRoomKeys.includes(mode)?mode:'living';
    roomMode=privateRoomKeys.includes(requestedRoom)&&!s.roomUnlocks?.[requestedRoom]?'living':requestedRoom;
-   living.visible=roomMode==='living';bedroom.visible=roomMode==='bedroom';kitchen.visible=roomMode==='kitchen';bathroom.visible=roomMode==='bathroom';hall.visible=roomMode==='hall';
+   living.visible=roomMode==='living'&&window.ArdayHouseData.isFloorVisible(living.userData.houseFloorId,activeFloorId);bedroom.visible=roomMode==='bedroom'&&window.ArdayHouseData.isFloorVisible(bedroom.userData.houseFloorId,activeFloorId);kitchen.visible=roomMode==='kitchen'&&window.ArdayHouseData.isFloorVisible(kitchen.userData.houseFloorId,activeFloorId);bathroom.visible=roomMode==='bathroom'&&window.ArdayHouseData.isFloorVisible(bathroom.userData.houseFloorId,activeFloorId);hall.visible=roomMode==='hall';
    if(roomMode==='hall'){
     furnitureRegistry.forEach(item=>{if(item.button)item.button.style.visibility='hidden'});
     scene.background.set(0x07111f);cameraTarget.set(person.position.x,6.2,person.position.z);hallCameraOffset.set(0,0,0);targetTheta=.72;targetPhi=1.22;targetRadius=92;applyCamera();updateDaylight(true);renderer.shadowMap.needsUpdate=true;scene.background.set(0x07111f);return;
