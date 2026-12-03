@@ -2472,28 +2472,66 @@ function initArday3D(){
   }
   const furniturePalette={0x8b7764:0x6e7782,0x513a2b:0x252c36,0x806044:0x586473,0xd9cdbb:0x40566e,0xc4b49e:0x5b7186,0xb2a18c:0x2d3f55,0xf1eee7:0xcbd2d8,0xd7b990:0x65717f,0xe7d4ba:0x7f8b98,0xb58c68:0x556272,0x805b4e:0x252c36,0xf8eee4:0xcbd2d8,0xfaf0e7:0xd8dee3,0xf0d9d1:0x566d84,0x7897b5:0x263d58,0xd9b7b5:0x4a627b,0xc6a3ad:0x38a4b5,0x9a7059:0x3c4653,0xc99570:0x7d8a96,0xb98968:0x586473,0xd8bd91:0x65717f,0xf1dfbd:0xadb8c2,0x8c6c62:0x2d3540,0xc49b7f:0x65717f,0xc68f9d:0x2d3f55,0x8a7867:0x6e7782,0x9dc3bd:0x405c68,0x9a7655:0x252c36,0xc98d6d:0x65717f,0xe7b89b:0x38a4b5,0xd9a184:0x5b7186,0xe9dfd0:0xcbd2d8,0x78917a:0x3f5668,0x9eb49a:0x536d7b,0x6b856c:0x405c68,0xe4e2d9:0xcbd2d8,0x8c8a83:0x7f8b98,0x4e514b:0x252c36,0x8d8981:0x65717f,0x91b8ba:0x38a4b5,0x65452f:0x252c36,0x9a704b:0x586473,0xd6b77d:0x38a4b5,0xf1e5d1:0xcbd2d8,0x77513b:0x252c36,0x718778:0x405c68,0xf4f2ed:0xcbd2d8,0x514b43:0x252c36,0xfff1dc:0xcbd2d8,0xc8d0d8:0x7f8b98,0xe4d9c7:0x40566e,0xd3c5b1:0x5b7186,0xc2b39e:0x7f8b98,0x67452f:0x252c36,0x8a6344:0x586473};
   const recolorFurniture=color=>furniturePalette[color]??color;
-  // Soft cel-lighting: compress diffuse illumination into restrained illustrated value bands.
-  function stylizeMaterial(material){
-   if(!material||!material.isMeshStandardMaterial||material.userData.inkStylized)return material;
-   material.userData.inkStylized=true;
+  // One deterministic noise texture is shared by stylized materials. Sampling uses
+  // each mesh's bind/local coordinates, so the grain stays attached to the surface.
+  const paperNoiseData=new Uint8Array(64*64*4);
+  let paperNoiseSeed=0x41da7;
+  for(let i=0;i<64*64;i++){
+   paperNoiseSeed=(paperNoiseSeed*1664525+1013904223)>>>0;
+   const value=112+((paperNoiseSeed>>>24)&0x7f);
+   const offset=i*4;paperNoiseData[offset]=value;paperNoiseData[offset+1]=value;paperNoiseData[offset+2]=value;paperNoiseData[offset+3]=255;
+  }
+  const paperNoiseTexture=new T.DataTexture(paperNoiseData,64,64,T.RGBAFormat);
+  paperNoiseTexture.wrapS=T.RepeatWrapping;paperNoiseTexture.wrapT=T.RepeatWrapping;
+  paperNoiseTexture.magFilter=T.LinearFilter;paperNoiseTexture.minFilter=T.LinearFilter;
+  paperNoiseTexture.generateMipmaps=false;paperNoiseTexture.needsUpdate=true;
+  const stylizeMaterialWithProfile=(material,profile)=>{
+   if(!material||!material.isMeshStandardMaterial||material.userData.inkStyleProfile)return material;
+   material.userData.inkStyleProfile=profile.name;
    material.onBeforeCompile=shader=>{
+    shader.uniforms.ardayPaperNoise={value:paperNoiseTexture};
+    shader.uniforms.ardayPaperNoiseScale={value:profile.noiseScale};
+    shader.uniforms.ardayPaperNoiseStrength={value:profile.noiseStrength};
+    shader.vertexShader=shader.vertexShader.replace(
+     '#include <common>',
+     '#include <common>\\nvarying vec3 vArdayMaterialPosition;'
+    ).replace(
+     '#include <begin_vertex>',
+     '#include <begin_vertex>\\nvArdayMaterialPosition=position;'
+    );
     shader.fragmentShader=shader.fragmentShader.replace(
+     '#include <common>',
+     '#include <common>\\nuniform sampler2D ardayPaperNoise;\\nuniform float ardayPaperNoiseScale;\\nuniform float ardayPaperNoiseStrength;\\nvarying vec3 vArdayMaterialPosition;'
+    ).replace(
+     '#include <lights_fragment_end>',
+     `#include <lights_fragment_end>
+      float inkDirectLuma=dot(reflectedLight.directDiffuse,vec3(0.2126,0.7152,0.0722));
+      float inkBandValue=inkDirectLuma;
+      inkBandValue=mix(inkBandValue,${profile.band1.toFixed(3)},step(${profile.threshold1.toFixed(3)},inkDirectLuma));
+      inkBandValue=mix(inkBandValue,${profile.band2.toFixed(3)},step(${profile.threshold2.toFixed(3)},inkDirectLuma));
+      inkBandValue=mix(inkBandValue,${profile.band3.toFixed(3)},step(${profile.threshold3.toFixed(3)},inkDirectLuma));
+      reflectedLight.directDiffuse*=inkBandValue/max(inkDirectLuma,0.0001);`
+    ).replace(
      '#include <tonemapping_fragment>',
-     `float inkLuminance=dot(outgoingLight,vec3(0.2126,0.7152,0.0722));
-      float inkShadow=smoothstep(0.12,0.25,inkLuminance);
-      float inkMid=smoothstep(0.38,0.58,inkLuminance);
-      float inkBand=mix(0.88,0.94,inkShadow);
-      inkBand=mix(inkBand,1.0,inkMid);
-      outgoingLight*=inkBand;
-      float paperGrain=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5;
-      float brushStroke=sin(gl_FragCoord.y*1.7+gl_FragCoord.x*.21)*0.003;\n      outgoingLight*=0.995+paperGrain*0.012+brushStroke;
+     `float inkPaperSample=texture2D(ardayPaperNoise,(vArdayMaterialPosition.xy+vec2(vArdayMaterialPosition.z*0.371,vArdayMaterialPosition.z*0.619))*ardayPaperNoiseScale).r;
+      outgoingLight*=1.0+(inkPaperSample-0.5)*ardayPaperNoiseStrength;
       #include <tonemapping_fragment>`
     );
    };
-   material.customProgramCacheKey=()=> 'arday-soft-light-v7';
-      return material;
-  }
-  const M=(color,roughness=.82,metalness=0)=>stylizeMaterial(new T.MeshStandardMaterial({color:recolorFurniture(color),roughness:Math.max(.08,Math.min(1,roughness)),metalness:Math.max(0,Math.min(.9,metalness))}));
+   material.customProgramCacheKey=()=> 'arday-material-shader-v2-'+profile.name;
+   return material;
+  };
+  // Character shading: broader, softer value steps to retain the clay-like skin and clothing.
+  const stylizeCharacterMaterial=material=>stylizeMaterialWithProfile(material,{
+   name:'character',threshold1:.105,threshold2:.31,threshold3:.61,
+   band1:.15,band2:.37,band3:.66,noiseScale:5.2,noiseStrength:.026
+  });
+  // Furniture shading: slightly firmer planes and a finer paper grain than the character.
+  const stylizeFurnitureMaterial=material=>stylizeMaterialWithProfile(material,{
+   name:'furniture',threshold1:.14,threshold2:.39,threshold3:.69,
+   band1:.16,band2:.39,band3:.69,noiseScale:4.1,noiseStrength:.021
+  });
+  const M=(color,roughness=.82,metalness=0)=>stylizeFurnitureMaterial(new T.MeshStandardMaterial({color:recolorFurniture(color),roughness:Math.max(.08,Math.min(1,roughness)),metalness:Math.max(0,Math.min(.9,metalness))}));
   const painterTextureCache=new Map();
   function createPainterTexture(kind){
    if(painterTextureCache.has(kind))return painterTextureCache.get(kind);
@@ -2733,7 +2771,7 @@ function initArday3D(){
   const bathroomAccent=M(0xb4b9b1,.9);box(bathroom,0,1.28,-3.94,10.3,.035,.035,bathroomAccent);box(bathroom,0,1.28,3.94,10.3,.035,.035,bathroomAccent);
   kitchen.visible=false;bedroom.visible=false;bathroom.visible=false;
   // Chibi life-sim character: sculpted organic surfaces with the existing animation pivots.
-  const characterModel=window.ArdayCharacterModel?.create(T,scene,stylizeMaterial);
+  const characterModel=window.ArdayCharacterModel?.create(T,scene,stylizeCharacterMaterial);
   if(!characterModel)throw new Error('Arday character model failed to initialize');
   const {person,rig,body,pelvis,spine,spineUpper,head,eyeGroups,arms,legs,bones,shadow}=characterModel;
   const positions={sofa:[-2.55,0,.32],table:[2.4,0,1],window:[-2.3,0,-1.5],outside:[3.8,0,2],rug:[0,0,1.5],shelf:[3.8,0,-2.3],desk:[3.1,0,-1.3],center:[0,0,1.7],kitchen:[.65,0,-.05],bed:[-.55,.86,-1.07]};
