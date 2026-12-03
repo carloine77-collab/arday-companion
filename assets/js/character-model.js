@@ -31,9 +31,10 @@
         const thumbBase=addBone(side<0?"thumb.L.1":"thumb.R.1",palm,[side*.04,-.006,.005],[side*.454,.569,.03]);
         const thumbTip=addBone(side<0?"thumb.L.2":"thumb.R.2",thumbBase,[side*.012,-.018,.018],[side*.466,.551,.048]);fingers.push({base:thumbBase,tip:thumbTip});
         arms.push({shoulder,elbow,wrist,palm,fingers,side});
-        const hip=addBone(side<0?"hip.L":"hip.R",pelvis,[side*.13,.13,0],[side*.13,.83,0]);
-        const knee=addBone(side<0?"knee.L":"knee.R",hip,[0,-.29,0],[side*.13,.54,0]);
-        const ankle=addBone(side<0?"ankle.L":"ankle.R",knee,[0,-.27,0],[side*.13,.27,0]);
+        // Rest joints follow the visible leg silhouette: hip .68, knee .405, ankle .27.
+        const hip=addBone(side<0?"hip.L":"hip.R",pelvis,[side*.13,-.02,0],[side*.13,.68,0]);
+        const knee=addBone(side<0?"knee.L":"knee.R",hip,[0,-.275,0],[side*.13,.405,0]);
+        const ankle=addBone(side<0?"ankle.L":"ankle.R",knee,[0,-.135,0],[side*.13,.27,0]);
         // Extend the skinning chain through the ankle into the shoe volume.
         // The lower-leg vertices previously had to blend between knee and a
         // terminal ankle joint while the shoe was rigidly parented to ankle.
@@ -82,13 +83,16 @@
       const limbs=[];
       for(const side of [-1,1]){
         limbs.push({a:[side*.245,1.075,0],b:[side*.405,.585,.015],rA:.086,rB:.064,blend:.105});
-        limbs.push({a:[side*.125,.675,0],b:[side*.13,.205,.015],rA:.105,rB:.09,blend:.10});
+        // Separate thigh and calf volumes around the knee so skinning has a visible hinge.
+        limbs.push({a:[side*.125,.675,0],b:[side*.13,.405,.015],rA:.105,rB:.085,blend:.055});
+        limbs.push({a:[side*.13,.405,.015],b:[side*.13,.205,.015],rA:.085,rB:.09,blend:.055});
       }
       const hands=[[-.414,.575,.025],[.414,.575,.025]];
       const field=(x,y,z)=>{
         let d=torsoSdf(x,y,z);
         for(const limb of limbs)d=smoothMin(d,taperedLimbSdf(x,y,z,limb.a,limb.b,limb.rA,limb.rB),limb.blend);
         for(const side of [-1,1]){
+          d=smoothMin(d,ellipsoidSdf(x,y,z,side*.13,.405,.018,.087,.074,.086),.035);
           d=smoothMin(d,ellipsoidSdf(x,y,z,side*.13,.535,.012,.104,.112,.098),.045);
           // Footwear is part of the same skinned SDF surface as the lower leg.
           // This removes the detached shoe objects and lets ankle/foot/toe bones deform one continuous mesh.

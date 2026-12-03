@@ -3306,7 +3306,7 @@ function persistFurniture(item){
     rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1,1);
     body.position.set(0,0,0);body.rotation.set(0,0,0);
     pelvis.rotation.set(0,0,0);spine.rotation.set(0,0,0);spineUpper.rotation.set(0,0,0);head.rotation.set(0,0,0);
-    legs.forEach(l=>{l.hip.position.y=.13;l.hip.rotation.set(0,0,0);l.knee.rotation.set(0,0,0);l.ankle.rotation.set(0,0,0);l.foot.rotation.set(0,0,0);l.toe.rotation.set(0,0,0)});
+    legs.forEach(l=>{l.hip.position.y=-.02;l.hip.rotation.set(0,0,0);l.knee.rotation.set(0,0,0);l.ankle.rotation.set(0,0,0);l.foot.rotation.set(0,0,0);l.toe.rotation.set(0,0,0)});
     arms.forEach(a=>{a.shoulder.rotation.set(0,0,0);a.elbow.rotation.set(0,0,0);a.wrist.rotation.set(0,0,0);a.palm.rotation.set(0,0,0);a.fingers.forEach(f=>{f.base.rotation.set(0,0,0);f.tip.rotation.set(0,0,0)})});
     eyeGroups.forEach(g=>{g.scale.y=1});
     idleNextMove=Infinity;idleNextGesture=Infinity;idleGestureUntil=0;target.copy(person.position);
@@ -3317,7 +3317,7 @@ function persistFurniture(item){
    if(act==='wake')rig.rotation.x=-Math.PI/2;
    rig.scale.set(1,pose==='walk'?1:activityScaleY,1);
    eyeGroups.forEach(g=>{g.scale.y=requestedPose==='sleep'&&pose!=='walk'?.055:1});
-   body.position.y=pose==='sit'?-.48:0;legs.forEach(l=>{l.hip.position.y=pose==='sit'?-.17:.13;l.hip.rotation.x=pose==='sit'?-.84:0;l.knee.rotation.x=pose==='sit'?1.02:0});
+   body.position.y=pose==='sit'?-.48:0;legs.forEach(l=>{l.hip.position.y=pose==='sit'?-.17:pose==='wake'?-.20:-.02;l.hip.rotation.x=pose==='sit'?-1.02:0;l.hip.rotation.z=pose==='sit'?l.side*.035:0;l.knee.rotation.x=pose==='sit'?1.34:0});
    arms.forEach((arm,i)=>{arm.shoulder.rotation.z=(pose==='wave'&&i===1)?-.85:(pose==='sit'?.15:0);arm.elbow.rotation.x=pose==='sit'?-.84:pose==='sleep'?-.98:0});
   }
   function activateHallZone(id){
@@ -3626,12 +3626,13 @@ if(moving)phase+=dt*9;
     phase+=dt*(gaitSpeed-9);
     legs.forEach((l,i)=>{
      const gait=phase+i*Math.PI,stride=Math.sin(gait),swing=Math.max(0,Math.cos(gait)),heelStrike=Math.max(0,-Math.cos(gait));
-     l.hip.position.y+=(.13-l.hip.position.y)*.22;
-     l.hip.rotation.x=stride*.52;
-     l.knee.rotation.x=swing*.68;
-     l.ankle.rotation.x+=(-(l.hip.rotation.x+l.knee.rotation.x)*.52-l.ankle.rotation.x)*.28;
-     l.foot.rotation.x+=(heelStrike*.30-swing*.34-stride*.045-l.foot.rotation.x)*.38;
-     l.toe.rotation.x+=(swing*.38-l.toe.rotation.x)*.34;
+     l.hip.position.y+=(-.02+swing*.035-l.hip.position.y)*.22;
+     l.hip.rotation.x=stride*.68;
+     l.hip.rotation.z=l.side*stride*.045;
+     l.knee.rotation.x=swing*.88;
+     l.ankle.rotation.x+=(-(l.hip.rotation.x+l.knee.rotation.x)*.55-l.ankle.rotation.x)*.32;
+     l.foot.rotation.x+=(heelStrike*.32-swing*.30-stride*.045-l.foot.rotation.x)*.42;
+     l.toe.rotation.x+=(swing*.44-l.toe.rotation.x)*.38;
     });
     arms.forEach((a,i)=>{
      const armSwing=Math.sin(phase+i*Math.PI);
@@ -3653,9 +3654,26 @@ if(moving)phase+=dt*9;
     person.rotation.y+=(Math.atan2(delta.x,delta.z)-person.rotation.y)*(1-Math.exp(-dt*8));
    }
    else{
-    if(pose!=='sit')rig.position.y+=(0-rig.position.y)*.18;
+    rig.position.y+=(0-rig.position.y)*.18;
     if(activeActivity!=='idle'){const turn=Math.atan2(Math.sin(activityFacing-person.rotation.y),Math.cos(activityFacing-person.rotation.y));person.rotation.y+=turn*(1-Math.exp(-dt*7));}
-    legs.forEach(l=>{const wakeProgress=pose==='wake'?Math.max(0,Math.min(1,(t-wakeStartedAt)/5200)):1,wakeEase=wakeProgress*wakeProgress*(3-2*wakeProgress),hipTarget=pose==='wake'?-.78*(1-wakeEase):pose==='sit'?-.84:pose==='bedRead'?- .16:pose==='bedRest'?- .08:0,kneeTarget=pose==='wake'?1.02*(1-wakeEase):pose==='sit'?1.02:pose==='bedRead'?.28:pose==='bedRest'?.16:0,hipY=pose==='wake'?.13-.18*(1-wakeEase):pose==='sit'?-.17:.13,ankleTarget=-(hipTarget+kneeTarget)*.58,footTarget=pose==='sit'?.10:pose==='bedRead'?.06:0,toeTarget=pose==='sit'?-.04:0;l.hip.position.y+=(hipY-l.hip.position.y)*.1;l.hip.rotation.x+=(hipTarget-l.hip.rotation.x)*.1;l.knee.rotation.x+=(kneeTarget-l.knee.rotation.x)*.1;l.ankle.rotation.x+=(ankleTarget-l.ankle.rotation.x)*.12;l.foot.rotation.x+=(footTarget-l.foot.rotation.x)*.12;l.toe.rotation.x+=(toeTarget-l.toe.rotation.x)*.12});
+    legs.forEach(l=>{
+     const wakeProgress=pose==='wake'?Math.max(0,Math.min(1,(t-wakeStartedAt)/5200)):1;
+     const wakeEase=wakeProgress*wakeProgress*(3-2*wakeProgress);
+     const hipTarget=pose==='wake'?-.78*(1-wakeEase):pose==='sit'?-1.02:pose==='bedRead'?-.16:pose==='bedRest'?-.08:0;
+     const kneeTarget=pose==='wake'?1.02*(1-wakeEase):pose==='sit'?1.34:pose==='bedRead'?.28:pose==='bedRest'?.16:0;
+     const hipY=pose==='wake'?-.02-.18*(1-wakeEase):pose==='sit'?-.17:-.02;
+     const hipSpread=pose==='sit'?l.side*.035:0;
+     const ankleTarget=-(hipTarget+kneeTarget)*.58;
+     const footTarget=pose==='sit'?.10:pose==='bedRead'?.06:0;
+     const toeTarget=pose==='sit'?-.04:0;
+     l.hip.position.y+=(hipY-l.hip.position.y)*.1;
+     l.hip.rotation.x+=(hipTarget-l.hip.rotation.x)*.1;
+     l.hip.rotation.z+=(hipSpread-l.hip.rotation.z)*.12;
+     l.knee.rotation.x+=(kneeTarget-l.knee.rotation.x)*.1;
+     l.ankle.rotation.x+=(ankleTarget-l.ankle.rotation.x)*.12;
+     l.foot.rotation.x+=(footTarget-l.foot.rotation.x)*.12;
+     l.toe.rotation.x+=(toeTarget-l.toe.rotation.x)*.12;
+    });
     if(activeActivity==='exercise'&&pose==='walk'&&distance<.075){legs.forEach((l,i)=>{const gait=t*.014+i*Math.PI,stride=Math.sin(gait),swing=Math.max(0,Math.cos(gait));l.hip.rotation.x=stride*.34;l.knee.rotation.x=Math.max(0,stride)*.46;l.ankle.rotation.x=-(l.hip.rotation.x+l.knee.rotation.x)*.48;l.foot.rotation.x=swing*.12-stride*.025;l.toe.rotation.x=swing*.24})}
     const reading=activeActivity==='read',writing=activeActivity==='write',eating=activeActivity==='eat'||activeActivity==='food',cooking=activeActivity==='cook',weightTraining=activeActivity==='exercise'&&pose!=='walk',typing=['work','computerWork','program'].includes(activeActivity),gaming=['computerPlay','game'].includes(activeActivity),browsing=activeActivity==='browseWeb',pianoPlaying=activeActivity==='playPiano',hugging=activeActivity==='hug',watching=activeActivity==='watchTV',listening=activeActivity==='listenRecords'||activeActivity==='music',conversing=activeActivity==='chat',drinkingTea=false,inspecting=activeActivity==='bouquet'||activeActivity==='admireFlowers'||activeActivity==='admireDecor'||activeActivity==='admireView',smelling=activeActivity==='smellFlowers',washing=activeActivity==='wash'||activeActivity==='laundry',resting=activeActivity==='rest'||activeActivity==='sitChair';
     arms.forEach((a,i)=>{
@@ -3717,12 +3735,9 @@ if(moving)phase+=dt*9;
    }else{
     head.rotation.x*=.94;head.rotation.y*=.94;head.rotation.z*=.94;
    }
-   const seatedAndArrived=pose==='sit'&&!moving&&distance<=.075;
-   // Seated characters use the measured seat height instead of the standing settle target.
-   if(pose==='sit'&&!moving){
-    const desiredSeatHeight=seatedAndArrived?seatedHeight:0;
-    rig.position.y+=(desiredSeatHeight-rig.position.y)*(1-Math.exp(-dt*10));
-   }
+   const seatedAndArrived=pose==='sit'&&!moving&&distance<.075;
+   const desiredSeatHeight=seatedAndArrived?seatedHeight:0;
+   rig.position.y+=(desiredSeatHeight-rig.position.y)*(1-Math.exp(-dt*10));
    if(pose!=='wake')body.position.y+=((seatedAndArrived?-.48:0)-body.position.y)*.08;
    
    
@@ -3733,7 +3748,7 @@ if(moving)phase+=dt*9;
       rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1,1);
       body.position.set(0,0,0);body.rotation.set(0,0,0);
       bones.forEach(bone=>bone.rotation.set(0,0,0));
-      legs.forEach(leg=>{leg.hip.position.y=.13});
+      legs.forEach(leg=>{leg.hip.position.y=-.02});
      }
      if(activeActivity==='sleep'&&pose==='sleep'&&!moving)eyeGroups.forEach(g=>{g.scale.y=.055});
    if(t>lastBlink&&activeActivity!=='sleep'){eyeGroups.forEach(g=>{g.scale.y=.12});setTimeout(()=>{if(activeActivity!=='sleep')eyeGroups.forEach(g=>{g.scale.y=1})},90);lastBlink=t+2400+Math.random()*2600;}
