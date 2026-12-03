@@ -2524,12 +2524,12 @@ function initArday3D(){
   // Character shading: broader, softer value steps to retain the clay-like skin and clothing.
   const stylizeCharacterMaterial=material=>stylizeMaterialWithProfile(material,{
    name:'character',threshold1:.105,threshold2:.31,threshold3:.61,
-   band1:.15,band2:.37,band3:.66,noiseScale:5.2,noiseStrength:.026
+   band1:.15,band2:.37,band3:.66,noiseScale:5.2,noiseStrength:.075
   });
   // Furniture shading: slightly firmer planes and a finer paper grain than the character.
   const stylizeFurnitureMaterial=material=>stylizeMaterialWithProfile(material,{
    name:'furniture',threshold1:.14,threshold2:.39,threshold3:.69,
-   band1:.16,band2:.39,band3:.69,noiseScale:4.1,noiseStrength:.021
+   band1:.16,band2:.39,band3:.69,noiseScale:4.1,noiseStrength:.065
   });
   const M=(color,roughness=.82,metalness=0)=>stylizeFurnitureMaterial(new T.MeshStandardMaterial({color:recolorFurniture(color),roughness:Math.max(.08,Math.min(1,roughness)),metalness:Math.max(0,Math.min(.9,metalness))}));
   const painterTextureCache=new Map();
