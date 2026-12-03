@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v406-action-feedback2";
+const CACHE_NAME = "arday-shell-v407-action-feedback3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -46,10 +46,10 @@ const APP_SHELL = [
   "./assets/js/mailbox-view.js?v=20261204-feature-modules1",
   "./assets/js/career-rules.js?v=20261204-feature-modules1",
   "./assets/js/exchange-system.js?v=20261204-action-feedback1",
-  "./assets/js/organization-system.js?v=20261204-action-feedback1",
+  "./assets/js/organization-system.js?v=20261204-action-feedback2",
   "./assets/js/goal-view.js?v=20261204-action-feedback1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261204-action-feedback1",
+  "./assets/js/game.js?v=20261204-action-feedback2",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
