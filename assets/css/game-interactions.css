@@ -1107,3 +1107,5 @@ header.top{position:relative}
 #drawer.settings-fullscreen .settings-module>.settings-module-content{display:grid!important}
 #drawer.settings-fullscreen .settings-module.is-collapsed>.settings-module-content{visibility:hidden!important;pointer-events:none!important}
 #drawer.settings-fullscreen .settings-module:not(.is-collapsed)>.settings-module-content{visibility:visible!important;pointer-events:auto!important}
+
+#drawer.settings-fullscreen .settings-reset-module>.settings-module-content{display:flex!important}
