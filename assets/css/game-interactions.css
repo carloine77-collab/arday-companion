@@ -903,3 +903,98 @@ header.top{position:relative}
 .settings-module-content{padding:14px 0 2px}
 .settings-archive-module .settings-poster-foot{margin-top:18px}
 .settings-reset-module .settings-restart{margin:0 auto}
+
+
+/* Settings accordion layout: reserve each module's title row so it never shifts
+   when either module is opened or closed; fit the complete view to the viewport. */
+.drawer.settings-fullscreen{
+  height:100vh!important;
+  height:100dvh!important;
+}
+.drawer.settings-fullscreen>.settings-view{
+  flex:1 1 0!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:hidden!important;
+}
+.settings-fullscreen .settings-poster{
+  height:100%!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+.settings-fullscreen .settings-poster-head{
+  flex:0 0 clamp(132px,22dvh,176px)!important;
+  min-height:0!important;
+  box-sizing:border-box!important;
+}
+.settings-fullscreen .settings-poster-body{
+  display:grid!important;
+  grid-template-rows:minmax(0,1fr) clamp(92px,16dvh,124px)!important;
+  align-content:stretch!important;
+  justify-content:stretch!important;
+  flex:1 1 0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  gap:clamp(8px,1.5dvh,14px)!important;
+  padding:clamp(10px,2dvh,20px) clamp(12px,4vw,44px)!important;
+}
+.settings-fullscreen .settings-module{
+  display:grid!important;
+  grid-template-rows:clamp(42px,6dvh,50px) minmax(0,1fr)!important;
+  min-height:0!important;
+  height:100%!important;
+  margin:0!important;
+  overflow:hidden!important;
+}
+.settings-fullscreen .settings-module>.settings-section-label{
+  grid-row:1!important;
+  min-height:0!important;
+  height:100%!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+}
+.settings-fullscreen .settings-module-content{
+  grid-row:2!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  padding:clamp(7px,1.3dvh,12px) 0 0!important;
+}
+.settings-fullscreen .settings-archive-module .settings-slots{
+  height:calc(100% - 32px)!important;
+  min-height:0!important;
+  grid-template-rows:repeat(3,minmax(0,1fr))!important;
+  gap:clamp(5px,1dvh,9px)!important;
+}
+.settings-fullscreen .settings-archive-module .settings-slot{
+  min-height:0!important;
+  height:100%!important;
+  box-sizing:border-box!important;
+  padding:clamp(5px,1dvh,10px)!important;
+}
+.settings-fullscreen .settings-archive-module .settings-poster-foot{
+  margin:clamp(5px,1dvh,9px) 2px 0!important;
+  line-height:1!important;
+}
+.settings-fullscreen .settings-reset-module .settings-module-content{
+  display:flex!important;
+  align-items:flex-start!important;
+}
+.settings-fullscreen .settings-reset-module .settings-restart{
+  min-height:clamp(44px,7dvh,54px)!important;
+}
+.settings-fullscreen .settings-module:not([open])>.settings-module-content{
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+@media(max-height:620px){
+  .settings-fullscreen .settings-poster-head{flex-basis:112px!important;padding-top:12px!important;padding-bottom:10px!important}
+  .settings-fullscreen .settings-poster-head h2{margin-top:12px!important;font-size:24px!important}
+  .settings-fullscreen .settings-poster-body{grid-template-rows:minmax(0,1fr) 82px!important;gap:6px!important;padding-top:8px!important;padding-bottom:8px!important}
+  .settings-fullscreen .settings-module{grid-template-rows:38px minmax(0,1fr)!important}
+  .settings-fullscreen .settings-slot{grid-template-columns:38px minmax(0,1fr) auto!important;gap:6px!important}
+  .settings-fullscreen .slot-index{min-height:36px!important}
+  .settings-fullscreen .slot-index b{font-size:17px!important}
+  .settings-fullscreen .slot-status{margin-top:2px!important;font-size:8px!important}
+  .settings-fullscreen .slot-actions button{min-width:32px!important;min-height:26px!important;padding:0 4px!important;font-size:9px!important}
+}
