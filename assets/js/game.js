@@ -1809,99 +1809,16 @@ function showCareer(tab='real'){
  $('drawer').classList.add('open');
 }
 const {ARDAY_SOCIAL_JOBS,ARDAY_FACTIONS,ARDAY_CANDIDATE_POOL,ARDAY_ELITE_RANKERS}=window.ArdayCareerData;
-function isGuildMember(){return ARDAY_FACTIONS.some(f=>f.id===s.factionMembership)}
-function grantGuildTrainingAttribute(at=Date.now()){
- if(!isGuildMember())return {ok:false,reason:'只有组织成员才能训练'};
- const day=keyAt(at);if(s.guildTrainingDate===day)return {ok:false,reason:'今天已经完成每日训练'};
- const keys=['agility','strength','intelligence','perception','willpower'],labels={agility:'敏捷',strength:'力量',intelligence:'智力',perception:'感知',willpower:'意志'};
- const eligible=keys.filter(key=>Number(s.attributes[key])<100);
- if(!eligible.length){s.guildTrainingPending=null;save();return {ok:false,reason:'战斗属性已达到上限'};}
- const key=eligible[Math.floor(Math.random()*eligible.length)];
- let remaining=5,primaryGain=Math.min(remaining,100-Number(s.attributes[key]));
- s.attributes[key]=clamp(Number(s.attributes[key])+primaryGain);remaining-=primaryGain;
- const gains={[key]:primaryGain};
- while(remaining>0){
-  const others=keys.filter(name=>Number(s.attributes[name])<100);
-  if(!others.length)break;
-  const next=others[Math.floor(Math.random()*others.length)];
-  s.attributes[next]=clamp(Number(s.attributes[next])+1);gains[next]=(gains[next]||0)+1;remaining--;
- }
- s.guildTrainingDate=day;s.guildTrainingPending=null;
- const last=String(s.guildTrainingLastDate||''),yesterday=new Date(day+'T00:00:00');yesterday.setDate(yesterday.getDate()-1);
- const yesterdayKey=dayKey(yesterday);
- s.guildTrainingStreak=last===yesterdayKey?Math.max(0,Number(s.guildTrainingStreak)||0)+1:1;
- s.guildTrainingLastDate=day;
- s.combat=Math.round(keys.reduce((sum,name)=>sum+(Number(s.attributes[name])||0),0)/keys.length);
- const summary=keys.filter(name=>gains[name]).map(name=>labels[name]+' +'+gains[name]).join('、');
- remember('guild-training','完成每日训练：'+summary,1);
- say('训练结束了。今天的训练成果：'+summary+'。连续打卡 '+s.guildTrainingStreak+' 天。');
- save();return {ok:true,key,gains,streak:s.guildTrainingStreak};
-}
-function beginGuildDailyTraining(at=Date.now()){
- if(!isGuildMember()){toast('只有组织成员才能参加每日训练');return false}
- const now=new Date(at),day=keyAt(at);
- if(now.getHours()!==7){toast('每日训练仅在 07:00–08:00 开放');return false}
- if(s.guildTrainingDate===day||s.guildTrainingPending?.day===day){toast('今天已经参加过每日训练');return false}
- if(s.activeDungeon){toast('副本进行中，暂时无法训练');return false}
- ensureScheduleAt(at);
- const finish=new Date(at);finish.setHours(8,0,0,0);
- writeBlockForKey(day,7,8,{title:'每日训练',kind:'guild-training',activity:'guildTraining',guildTraining:true,source:'player',plannedAt:at});
- s.guildTrainingPending={day,startedAt:at,completesAt:finish.getTime()};
- s.currentActivity='guildTraining';s.currentActivityAnchor='desk';s.currentActivityRoom='living';s.currentActivityFurnitureId=null;
- save();render();presentActivity('guildTraining','desk','living',null);
- if($('stage')?.classList.contains('calendar-mode'))renderCalendar();
- toast('每日训练已开始，08:00 结算属性');
- return true;
-}
-function combatTrainingDailyCount(at=Date.now()){
- const progress=s.combatTrainingProgress;
- return progress?.day===keyAt(at)?Math.max(0,Math.min(3,Math.floor(Number(progress.count)||0))):0;
-}
-function grantCombatTrainingAttribute(at=Date.now()){
- const day=keyAt(at),count=combatTrainingDailyCount(at);
- if(count>=3)return {ok:false,reason:'今天的训练额度已用完'};
- const eligible=['strength','agility'].filter(key=>Number(s.attributes?.[key])<100);
- if(!eligible.length)return {ok:false,reason:'力量与敏捷均已达到上限'};
- const key=eligible[Math.floor(Math.random()*eligible.length)];
- s.attributes[key]=Math.min(100,(Number(s.attributes[key])||0)+1);
- s.combat=Math.round(['agility','strength','intelligence','perception','willpower'].reduce((sum,name)=>sum+(Number(s.attributes[name])||0),0)/5);
- s.combatTrainingProgress={day,count:count+1};
- const label=key==='strength'?'力量':'敏捷';
- remember('combat-training','完成力量敏捷训练：'+label+' +1',1);
- say('今天的训练有了结果。'+label+'提高了 1 点。还剩 '+(2-count)+' 次训练额度。');
- return {ok:true,key,count:count+1};
-}
-function tapWoodenFish(item){
- const reward=Math.round((.5+Math.random())*10)/10;
- s.money=Number(((Number(s.money)||0)+reward).toFixed(1));
- save();render();toast('木鱼响了一声，获得 ¥'+reward.toFixed(1));
- return reward;
-}
-function organizationWeekKey(date=new Date()){const d=new Date(date);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-function createOrganizationMaterialStock(guildId,week){
- const basicIds=['stimulant','focus','enhancer','resolve','reprieve','renewal','grace','hex'];
- const products=basicIds.map(id=>{const item=DUNGEON_ITEM_CATALOG[id];return {id,name:item.name,icon:item.icon||'✦',type:item.type}});
- let seed=Array.from(String(guildId)+'|'+String(week)).reduce((value,ch)=>((value*31)+ch.charCodeAt(0))>>>0,2166136261);
- const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
- for(let i=products.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[products[i],products[j]]=[products[j],products[i]]}
- return products.slice(0,4);
-}
-function grantOrganizationMaterial(item){
- if(!item||!DUNGEON_ITEM_CATALOG[item.id])return false;
- return !!addDungeonItem(item.id);
-}
-function updateOrganizationContributionCompliance(at=Date.now()){
- const member=s.factionMembership;if(!member||member==='anomaly-bureau'||!ARDAY_FACTIONS.some(f=>f.id===member))return;
- const todayDate=new Date(at);todayDate.setHours(0,0,0,0);const today=keyAt(todayDate);
- if(!s.guildContributionComplianceDay){s.guildContributionComplianceDay=today;return}
- const parse=key=>{const [y,m,d]=String(key).split('-').map(Number);return new Date(y,m-1,d)};
- let cursor=parse(s.guildContributionComplianceDay);const end=new Date(todayDate);end.setDate(end.getDate()-1);const windowStart=new Date(end);windowStart.setDate(windowStart.getDate()-6);if(cursor<windowStart)cursor=windowStart;
- while(cursor<=end){const key=keyAt(cursor),week=organizationWeekKey(cursor);if(s.guildContributionComplianceWeek!==week){s.guildContributionComplianceWeek=week;s.guildContributionMisses=0}
-  const dailyDue=Math.ceil(Math.max(0,Number(s.lastDungeonResult?.points)||0)*.2);if(dailyDue>0&&s.guildContributionDay!==key){s.guildContributionMisses=(Number(s.guildContributionMisses)||0)+1;s.guildContributionMissedDates=Array.isArray(s.guildContributionMissedDates)?s.guildContributionMissedDates:[];s.guildContributionMissedDates.push(key);s.guildContributionMissedDates=s.guildContributionMissedDates.slice(-28)}
-  s.guildContributionComplianceDay=key;cursor.setDate(cursor.getDate()+1);
-  if(Number(s.guildContributionMisses)>=4){const faction=ARDAY_FACTIONS.find(x=>x.id===member);s.factionMembership=null;s.guildExpelledAt=key;s.guildExpelledFrom=member;addEvent('组织资格终止','因本周累计四次未提交组织贡献，你已被'+(faction?.name||'所属组织')+'除名。','daily');save();return}
- }
-}
+function isGuildMember(){return organizationSystem.isGuildMember()}
+function grantGuildTrainingAttribute(at=Date.now()){return organizationSystem.grantGuildTrainingAttribute(at)}
+function beginGuildDailyTraining(at=Date.now()){return organizationSystem.beginGuildDailyTraining(at)}
+function combatTrainingDailyCount(at=Date.now()){return organizationSystem.combatTrainingDailyCount(at)}
+function grantCombatTrainingAttribute(at=Date.now()){return organizationSystem.grantCombatTrainingAttribute(at)}
+function tapWoodenFish(item){return organizationSystem.tapWoodenFish(item)}
+function organizationWeekKey(date=new Date()){return organizationSystem.organizationWeekKey(date)}
+function createOrganizationMaterialStock(guildId,week){return organizationSystem.createOrganizationMaterialStock(guildId,week)}
+function grantOrganizationMaterial(item){return organizationSystem.grantOrganizationMaterial(item)}
+function updateOrganizationContributionCompliance(at=Date.now()){return organizationSystem.updateOrganizationContributionCompliance(at)}
 function renderOrganizationCareer(){
  s.careerQuotaRenderDay=keyAt(Date.now());
  $('drawer').classList.remove('profile-expanded','shop-drawer','furniture-drawer');
@@ -1999,6 +1916,7 @@ function showDungeon(){window.ArdayDungeonBoardRuntime?.pauseBoard?.();commissio
 const exchangeData=window.ArdayExchangeData||{itemCatalog:{},typeLabels:{},exchangePrices:{}};
 if(!window.ArdayExchangeData)console.error('[Arday] exchange-data.js 未加载；游戏主体将继续初始化，但副本兑换目录暂不可用。');
 const {itemCatalog:DUNGEON_ITEM_CATALOG,typeLabels:DUNGEON_ITEM_TYPE_LABELS,exchangePrices:DUNGEON_EXCHANGE_PRICES}=exchangeData;
+const organizationSystem=window.ArdayOrganizationSystem.create({state:s,factions:ARDAY_FACTIONS,itemCatalog:DUNGEON_ITEM_CATALOG,keyAt,dayKey,clamp,save,remember,say,toast,ensureScheduleAt,writeBlockForKey,render,presentActivity,renderCalendar,$,addDungeonItem,addEvent});
 function addDungeonItem(id){const data=DUNGEON_ITEM_CATALOG[id];if(!data)return null;const item=addInventoryItem(data.name,'dungeon-item');item.itemId=id;item.icon=data.icon;item.originalPrice=Number(window.ArdayExchangeData?.exchangePrices?.[id])||0;return item}
 const commissionSystem=window.ArdayCommissionSystem.create({state:s,keyAt,addDungeonItem,grantPoints,save});
 function discoverSpecialCommission(at=Date.now()){
