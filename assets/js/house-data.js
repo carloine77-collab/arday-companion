@@ -78,6 +78,7 @@ function migrate(state){
    if(!room.openingIds.includes(openingId))room.openingIds.push(openingId);
   }
  }
+ for(const room of floor.rooms)room.openingIds=floor.openings.filter(opening=>opening&&opening.roomId===room.id).map(opening=>opening.id);
  floor.objects=placed.filter(item=>item&&typeof item.id==='string'&&validRoom(item.room)).map(item=>({id:item.id,roomId:item.room,kind:item.kind||'furniture'}));
  house.schemaVersion=VERSION;
  house.coordinateSystem=house.coordinateSystem||'world-y-up';
