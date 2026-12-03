@@ -1,32 +1,4 @@
 /* Arday layout system — structural rules only; component art direction remains in feature stylesheets. */
-:root {
-  --ui-safe-top: env(safe-area-inset-top, 0px);
-  --ui-safe-right: env(safe-area-inset-right, 0px);
-  --ui-safe-bottom: env(safe-area-inset-bottom, 0px);
-  --ui-safe-left: env(safe-area-inset-left, 0px);
-  --ui-gutter-desktop: 14px;
-  --ui-gutter-tablet: 18px;
-  --ui-gutter-mobile: 8px;
-  --ui-layout-gap: 9px;
-  --ui-footer-row-height: 60px;
-  --ui-footer-mobile-height: 104px;
-  --ui-header-gap: 7px;
-  --ui-scrollbar-size: 5px;
-  --ui-scrollbar-thumb: #b7a58c;
-  --ui-scrollbar-track: #e8dfd1;
-  --ui-font-micro: 9px;
-  --ui-font-small: 10px;
-  --ui-font-body: 12px;
-  --ui-font-large: 15px;
-  --ui-font-title: 18px;
-  --ui-space-1: 4px;
-  --ui-space-2: 7px;
-  --ui-space-3: 10px;
-  --ui-space-4: 14px;
-  --ui-space-5: 18px;
-  --ui-space-6: 24px;
-}
-
 /* One viewport model: the app owns the area above the fixed navigation. */
 html,
 body {
