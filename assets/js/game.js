@@ -1245,6 +1245,7 @@ function furnitureKindForPlaced(item){
  if(/水槽|洗手台/.test(name))return 'sink';
  if(/上床下桌/.test(name))return 'loftBed';
  if(/^(?:床(?:$|·)|布艺床|双人床|软包床|木框床|榻榻米)/.test(name))return 'bed';
+ if(/坐垫|蒲团/.test(name))return 'cushion';
  if(/椅/.test(name)||/凳子/.test(name))return 'chair';
  if(/书架|书柜/.test(name))return 'bookshelf';
  if(/书桌/.test(name))return 'desk';
@@ -2385,7 +2386,7 @@ function initArday3D(){
   const isTouchDevice=window.matchMedia('(pointer: coarse)').matches;
   const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isTouchDevice?1.5:1.75));renderer.outputEncoding=T.sRGBEncoding;
-  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.76;renderer.shadowMap.enabled=true;renderer.shadowMap.type=isTouchDevice?T.PCFShadowMap:T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.76;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   // A restrained studio equirectangular environment gives metal, glass and polished wood something to reflect.
   const environmentCanvas=document.createElement('canvas');environmentCanvas.width=1024;environmentCanvas.height=512;
   const environmentContext=environmentCanvas.getContext('2d');
@@ -2408,14 +2409,14 @@ function initArday3D(){
   scene.environment=environmentTexture;
   host=document.createElement('div');host.className='three-scene';host.setAttribute('aria-label','Arday 三维生活场景，可拖动旋转视角');host.appendChild(renderer.domElement);stage.insertBefore(host,stage.firstChild);
   const hemi=new T.HemisphereLight(0xe8e3da,0x514b43,.58);scene.add(hemi);
-  const sun=new T.DirectionalLight(0xe8d9c2,.92);sun.position.set(-4,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-7;sun.shadow.camera.right=7;sun.shadow.camera.top=7;sun.shadow.camera.bottom=-7;sun.shadow.camera.near=.5;sun.shadow.camera.far=24;sun.shadow.bias=-.00012;sun.shadow.normalBias=.018;sun.shadow.radius=3;sun.shadow.camera.updateProjectionMatrix();scene.add(sun);
+  const sun=new T.DirectionalLight(0xe8d9c2,.92);sun.position.set(-4,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-7;sun.shadow.camera.right=7;sun.shadow.camera.top=7;sun.shadow.camera.bottom=-7;sun.shadow.camera.near=.5;sun.shadow.camera.far=24;sun.shadow.bias=-.00012;sun.shadow.normalBias=.018;sun.shadow.radius=5;sun.shadow.camera.updateProjectionMatrix();scene.add(sun);
   const fill=new T.DirectionalLight(0xb8c2cb,.30);fill.position.set(5,4,-5);scene.add(fill);
   const daylightWindows=[],practicalLights=[];let lastDaylightUpdate=0,activeLampShadowSource=null;const lampShadowWorldPosition=new T.Vector3(),lampShadowTargetPosition=new T.Vector3();
-  const lampShadow=new T.SpotLight(0xffd8a6,0,8,Math.PI/3,.82,1.8);lampShadow.castShadow=false;lampShadow.shadow.mapSize.set(512,512);lampShadow.shadow.camera.near=.12;lampShadow.shadow.camera.far=9;lampShadow.shadow.bias=-.00016;lampShadow.shadow.normalBias=.025;lampShadow.shadow.radius=4;scene.add(lampShadow,lampShadow.target);
+  const lampShadow=new T.SpotLight(0xffd8a6,0,8,Math.PI/3,.82,1.8);lampShadow.castShadow=false;lampShadow.shadow.mapSize.set(512,512);lampShadow.shadow.camera.near=.12;lampShadow.shadow.camera.far=9;lampShadow.shadow.bias=-.00016;lampShadow.shadow.normalBias=.025;lampShadow.shadow.radius=5;scene.add(lampShadow,lampShadow.target);
   function addWindowSun(root,windowGroup,centerY=2.65){
    const spot=new T.SpotLight(0xffe7bd,0,9,Math.PI/4,.72,1.35);
    spot.position.set(0,centerY,.16);spot.target.position.set(0,centerY-2.33,3.75);
-   spot.castShadow=false;spot.shadow.mapSize.set(256,256);spot.shadow.camera.near=.1;spot.shadow.camera.far=10;spot.shadow.bias=-.00012;spot.shadow.normalBias=.025;spot.shadow.radius=4;
+   spot.castShadow=false;spot.shadow.mapSize.set(256,256);spot.shadow.camera.near=.1;spot.shadow.camera.far=10;spot.shadow.bias=-.00012;spot.shadow.normalBias=.025;spot.shadow.radius=5;
    windowGroup.add(spot,spot.target);
    const beam=new T.Mesh(new T.PlaneGeometry(2.75,3.8),new T.ShaderMaterial({
     transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false,
@@ -2810,6 +2811,7 @@ function initArday3D(){
   const positions={sofa:[-2.55,0,.32],table:[2.4,0,1],window:[-2.3,0,-1.5],outside:[3.8,0,2],rug:[0,0,1.5],shelf:[3.8,0,-2.3],desk:[3.1,0,-1.3],center:[0,0,1.7],kitchen:[.65,0,-.05],bed:[-.55,.86,-1.07]};
   let target=new T.Vector3(0,0,1.7),pose='idle',phase=0,last=performance.now(),lastDraw=0,lastHotspotUpdate=0;
   let activeActivity='idle',activityFacing=person.rotation.y,idleNextMove=performance.now()+900,idleWalkStartedAt=0,idleNextGesture=performance.now()+4200,idleGestureUntil=0,basePose='idle',walkRoute=[],walkIndex=0,walkPauseUntil=0,lastBlink=performance.now()+2600,wakeStartedAt=0,wakeLookAt=0,seatedHeight=0,activityTargetY=0,activityScaleY=1,wakeExitTarget=null,wakeExitLanding=false;
+   let chatSeatRoam=null;
   let roomMode='living',theta=.68,phi=1.08,radius=13.4,targetTheta=.68,targetPhi=1.08,targetRadius=13.4,cameraTarget=new T.Vector3(0,1,0),hallCameraOffset=new T.Vector3();
   function applyCamera(){targetPhi=Math.max(roomMode==='hall'?.78:.48,Math.min(roomMode==='hall'?1.48:1.42,targetPhi));targetRadius=roomMode==='hall'?Math.max(28,Math.min(175,targetRadius)):Math.max(7.2,Math.min(21,targetRadius))}
   function syncCamera(dt=1){const ease=1-Math.exp(-dt*13);theta+=(targetTheta-theta)*ease;phi+=(targetPhi-phi)*ease;radius+=(targetRadius-radius)*ease;camera.position.set(cameraTarget.x+radius*Math.sin(phi)*Math.sin(theta),cameraTarget.y+radius*Math.cos(phi),cameraTarget.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(cameraTarget);
@@ -3493,6 +3495,17 @@ function persistFurniture(item){
     const item=furnitureIdOverride?furniture(it=>it.id===furnitureIdOverride&&furnitureKindForPlaced({name:it.name})==='window')[0]:nearest(furniture(it=>furnitureKindForPlaced({name:it.name})==='window',characterRoom),person.position);
     if(item)standInFront(item,.72);else{p=[...positions.window];faceAngle=Math.PI}
    }
+   if(act==='chat'){
+    const seatItems=furniture(it=>['sofa','chair','cushion'].includes(furnitureKindForPlaced({name:it.name})),characterRoom);
+    const ordered=seatItems.map(item=>({item,distance:Math.hypot(item.group.position.x-person.position.x,item.group.position.z-person.position.z)})).sort((a,b)=>a.distance-b.distance);
+    const selected=ordered.find(entry=>furnitureIdOverride&&String(entry.item.id)===String(furnitureIdOverride))||ordered[0];
+    if(ordered.length){
+     const stops=ordered.map(entry=>{const item=entry.item,kind=furnitureKindForPlaced({name:item.name});return {item,x:item.group.position.x,y:0,z:item.group.position.z,faceAngle:kind==='sofa'?item.group.rotation.y+Math.PI:item.group.rotation.y}});
+     const startIndex=Math.max(0,stops.findIndex(stop=>stop.item===selected?.item));
+     chatSeatRoam={room:characterRoom,stops,index:startIndex,phase:'sit',nextAt:performance.now()+5200+Math.random()*2400};
+     const first=stops[startIndex];p=[first.x,first.y,first.z];faceAngle=first.faceAngle;seatFurniture=first.item;
+    }else chatSeatRoam=null;
+   }else chatSeatRoam=null;
    const requestedPose=act==='idle'?'idle':(act==='wake'?'wake':(poseOverride||meta.pose||'wave'));
    if(act==='wake'){person.position.set(...p);target.set(...p);wakeStartedAt=performance.now();wakeLookAt=wakeStartedAt+1550;wakeExitTarget=sleepingOnLoftBed?null:(wakeExitPosition||[p[0],0,p[2]+.72])}else target.set(...p);
    pose=requestedPose;activityFacing=faceAngle;if(['sofa','desk','shelf','table','chair','cushion','bouquet','bed','loftDesk','sink','piano','washingMachine','treadmill','dumbbellRack','combatTrainingRig','gameConsole','wallArt','window'].includes(anchor))person.rotation.y=faceAngle;
@@ -3792,6 +3805,22 @@ function persistFurniture(item){
     const follow=1-Math.exp(-dt*3);cameraTarget.x+=(person.position.x+hallCameraOffset.x-cameraTarget.x)*follow;cameraTarget.z+=(person.position.z+hallCameraOffset.z-cameraTarget.z)*follow;
    }
    let delta=new T.Vector3(target.x-person.position.x,0,target.z-person.position.z),distance=delta.length(),moving=distance>.075;
+   if(activeActivity==='chat'&&chatSeatRoam&&chatSeatRoam.room===roomMode&&chatSeatRoam.stops.length>1){
+    const roam=chatSeatRoam;
+    if(roam.phase==='sit'&&pose==='sit'&&!moving&&t>=roam.nextAt){
+     pose='stand';basePose='stand';target.set(person.position.x,0,person.position.z);
+     roam.phase='pause';roam.nextAt=t+1250+Math.random()*550;
+    }else if(roam.phase==='pause'&&t>=roam.nextAt){
+     roam.index=(roam.index+1)%roam.stops.length;
+     const stop=roam.stops[roam.index];target.set(stop.x,0,stop.z);activityFacing=stop.faceAngle;
+     pose='walk';basePose='stand';activityTargetY=0;roam.phase='walk';roam.nextAt=0;
+    }else if(roam.phase==='walk'&&!moving&&distance<=.075){
+     const stop=roam.stops[roam.index];pose='sit';basePose='sit';
+     seatedHeight=Math.max(.12,Math.min(1.05,resolveSeatSurfaceY(stop.item)));
+     activityTargetY=0;activityFacing=stop.faceAngle;roam.phase='sit';roam.nextAt=t+5200+Math.random()*3000;
+    }
+   }else if(activeActivity!=='chat')chatSeatRoam=null;
+
    if(moving){const step=Math.min(distance,(roomMode==='hall'?2.35:pose==='idleWalk'?1.7:1.55)*dt);person.position.add(delta.clone().normalize().multiplyScalar(step));
     if(roomMode==='hall'){const dx=person.position.x-hallScene.center.x,dz=person.position.z-hallScene.center.z,len=Math.hypot(dx,dz);if(len>hallScene.radius){person.position.x=hallScene.center.x+dx/len*hallScene.radius;person.position.z=hallScene.center.z+dz/len*hallScene.radius;target.copy(person.position);}}
    }
