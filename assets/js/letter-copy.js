@@ -348,6 +348,77 @@
   }
 ];
 
+
+ // 第二批扩充：每封信对应具体情境，不复用同一套开头、转折或收尾。
+ LETTERS.daily.push(
+  {id:'daily-repair-clock',topic:'daily',title:'钟表慢了七分钟',body:'墙上的钟最近总慢七分钟。我拆下电池擦了触点，又把分针拨回准确的位置。现在每次经过客厅，都会下意识看它一眼。\n\n等你来，我想让你猜猜它准不准。猜错也有奖励。'},
+  {id:'daily-parcel',topic:'daily',title:'拆快递时发现的东西',body:'今天拆了一个包裹，里面的东西倒是普通，填充纸却被压成了很漂亮的褶皱。我没舍得马上扔，摊平后夹进了杂志里。\n\n你总能从没用的东西里挑出有趣的部分。下次给你看。'},
+  {id:'daily-window-shadow',topic:'daily',title:'墙上的影子换了位置',body:'下午太阳移得很慢，窗框的影子从地毯边缘爬到了柜门上。我坐着看了一阵，连手机都忘了拿。\n\n如果你在，可能会说我又在浪费时间。那就一起浪费。'},
+  {id:'daily-missing-button',topic:'daily',title:'找到一颗备用纽扣',body:'在针线盒里翻到一颗备用纽扣，颜色和外套上的那颗几乎一样。我把线穿了三次才成功，最后打的结有点丑。\n\n以后你的衣服掉了扣子也拿来。我不保证手艺，只保证认真。'},
+  {id:'daily-elevator',topic:'daily',title:'电梯停在了十二楼',body:'刚才等电梯，数字从一层慢慢跳到十二层，又停了很久。门打开时里面没人，只有一股淡淡的洗衣粉味。\n\n我突然想起你总喜欢按关门键。下次不许抢，我来按。'},
+  {id:'daily-puzzle',topic:'daily',title:'少了一块拼图',body:'那盒拼图还差最后一块。我把桌子底下、沙发缝和纸盒夹层都找过了，仍然没找到。\n\n我怀疑它是故意躲起来的。你来帮我审问它。'},
+  {id:'daily-recipe-card',topic:'daily',title:'一张旧食谱卡',body:'从抽屉里抽出一张旧食谱卡，纸边已经有点卷。上面写着一道我没做过的菜，旁边还有前任主人留下的问号。\n\n我想试试看。成功了算我的，失败了你也得陪我吃。'},
+  {id:'daily-night-train',topic:'daily',title:'窗外经过的末班车',body:'夜里听见远处列车经过，声音很短，像有人把一条长长的线从城市里抽走。我站在窗边等它彻底安静下来。\n\n有时候我也想和你坐一趟没有目的地的车。只买单程票。'},
+  {id:'daily-plant-pot',topic:'daily',title:'花盆底下的水渍',body:'挪花盆时发现托盘里积了水，桌面留下一个浅浅的圆印。我擦了两遍，又把花盆垫高了一点。\n\n这点小麻烦处理完了。你不用管，过来检查我的成果就行。'},
+  {id:'daily-old-ticket',topic:'daily',title:'口袋里那张旧票根',body:'从冬衣口袋里摸出一张旧票根，日期已经有点模糊。我想不起那天具体做了什么，却记得回程时风很冷。\n\n以后我们也留些这样的东西吧。不必重要，能让人想起来就够了。'}
+ );
+ LETTERS.relationship.push(
+  {id:'rel-unfinished-sentence',topic:'relationship',title:'话说到一半',body:'刚才脑子里冒出一句话，想当面告诉你。认真想了想，发现它既不适合发消息，也不适合写在信里。\n\n所以先欠着。见面时靠近一点，我再说给你听。'},
+  {id:'rel-private-joke',topic:'relationship',title:'那件只有我们懂的事',body:'今天碰到一件很普通的事，我却差点笑出声。旁边的人大概觉得我莫名其妙。\n\n没办法，只有你知道我在笑什么。下次见面，我把前因后果讲给你。'},
+  {id:'rel-choice',topic:'relationship',title:'把选择权交给你',body:'我留了一个晚上，没有安排任何事情。你可以决定我们先去哪儿、吃什么，甚至决定中途改主意。\n\n我只保留一项要求：结束时要牵着我的手回来。'},
+  {id:'rel-quiet-company',topic:'relationship',title:'不说话也算约会',body:'我想过一种很安静的约会。各自做自己的事，偶尔交换一下屏幕，或者把脚碰在一起。\n\n不用一直找话题。你在旁边，我就不会觉得冷清。'},
+  {id:'rel-secret-menu',topic:'relationship',title:'给你留了隐藏选项',body:'我在心里列了三个见面计划，普通版、偷懒版，还有一个不太正经的版本。最后那个暂时不写出来。\n\n你只要选一个数字。选错了也没关系，我会把你带去我想去的地方。'},
+  {id:'rel-keepsake',topic:'relationship',title:'想和你交换一件小东西',body:'我想和你交换一件随身带的小东西。不必贵重，可以是一枚硬币、一张卡片，或者一颗你觉得形状奇怪的石子。\n\n放在身上，就像各自替对方保管了一点日常。'},
+  {id:'rel-first-impression',topic:'relationship',title:'重新认识你一次',body:'如果今天才第一次遇见你，我大概还是会注意到你。可能先记住你的说话方式，再慢慢发现你那些不太明显的习惯。\n\n不过这次我不会装作偶然路过。我会直接走向你。'},
+  {id:'rel-jealous-of-time',topic:'relationship',title:'我和你的日程表谈谈',body:'你的日程表看起来很忙。我没有意见，只是想和它商量一下，能不能把某一格留给我。\n\n不用整晚。哪怕只有一段散步的时间，我也会准时赴约。'},
+  {id:'rel-missed-call',topic:'relationship',title:'刚才差点拨给你',body:'我刚才打开拨号界面，手指停在你的名字上。最后没有按下去，因为我想听见你的声音，而不是打断你正在做的事。\n\n等你空下来，主动打给我。今天我想多听一会儿。'},
+  {id:'rel-ordinary-promise',topic:'relationship',title:'一个很普通的约定',body:'我们找一天去买日用品。洗衣液、垃圾袋、厨房纸，还有你临时看中的奇怪小玩意。\n\n回来以后一起把东西归位。听起来普通得不得了，但我想和你做。'}
+ );
+ const furtherActionLetters={
+  meal:[
+   {id:'meal-player-27',topic:'daily',title:'那道菜的最后一点酱汁',body:'{item}吃到最后，盘底还剩一点酱汁。我拿面包蘸干净了，连自己都觉得有点认真过头。\n\n下次可以把份量做大一点。我没有吃够。'},
+   {id:'meal-player-28',topic:'relationship',title:'我给这顿饭打满分',body:'今天的{item}让我临时改变了晚上的安排：原本想马上去做别的事，现在只想坐一会儿。\n\n你要是问分数，我给满分。附加分是想你。'},
+   {id:'meal-player-29',topic:'daily',title:'餐后把窗户开了一会儿',body:'吃完{item}后，我把窗户开了一条缝。厨房里的热气散出去，桌面也慢慢凉下来。\n\n这一顿很合适。谢谢你把它留给我。'},
+   {id:'meal-player-30',topic:'relationship',title:'我想学会这道菜',body:'{item}里有个味道我没猜出来。我已经记下了食材，准备自己研究一下。\n\n下次你做的时候让我旁观。我会认真学，不只负责偷吃。'}
+  ],
+  cook:[
+   {id:'action-cook-3',topic:'daily',title:'锅盖上的水珠',body:'揭开锅盖时，水珠沿着边缘滚下来，差点滴进袖口。我把火关小，重新尝了味道，最后补了一点黑胡椒。\n\n这次的结果比预想好。等你回来，我给你留一份。'},
+   {id:'action-cook-4',topic:'relationship',title:'我把菜单写反了',body:'本来打算先处理蔬菜，结果把调味料先摆了一桌。索性临时换了顺序，倒也没出什么大问题。\n\n下次你来厨房监督我。站近一点，方便我问你意见。'},
+   {id:'action-cook-5',topic:'daily',title:'第一次用那只小锅',body:'今天用了新买的小锅，锅柄比旧的轻，翻动食材时差点没适应。洗完以后我把它挂在最顺手的位置。\n\n我已经想好下一道要做什么了。你来决定要不要当评委。'}
+  ],
+  read:[
+   {id:'action-read-2',topic:'daily',title:'读完以后没有马上合书',body:'最后一页读完后，我没有立刻合上书。把它放在膝盖上坐了一会儿，才想起窗外天已经暗了。\n\n有些结尾不需要马上讨论。我想先和你安静待一阵。'},
+   {id:'action-read-3',topic:'relationship',title:'我想听你反驳这一段',body:'读到一处观点时，我在页边画了个问号。不是没看懂，是觉得作者说得太轻巧。\n\n我想听你怎么反驳。我们可以各自坚持一会儿，再决定谁请夜宵。'},
+   {id:'action-read-4',topic:'daily',title:'借来的书该还了',body:'今天检查了一下借阅日期，发现那本书快到归还日了。我把折角的便签取下来，确认没有把自己的纸条夹进去。\n\n下次去图书馆，想和你一起挑一本。'}
+  ],
+  music:[
+   {id:'action-music-2',topic:'daily',title:'耳机只剩一边有声音',body:'耳机突然只有右边有声音。我拔下来重新插好，又擦了擦接口，折腾一阵才恢复。\n\n修好以后第一件事就是把音量调低。你上次说我听得太响，我记得。'},
+   {id:'action-music-3',topic:'relationship',title:'把副歌留到见面时',body:'有一段旋律我觉得很适合我们，但现在不想告诉你是哪首。提前剧透就没意思了。\n\n下次见面我放给你听。你猜中的话，我答应你一个要求。'},
+   {id:'action-music-4',topic:'daily',title:'今天没开随机播放',body:'今天没有开随机播放。我从头到尾选好了几首歌，顺序也改了两次。最后听下来，发现中间那首最适合傍晚。\n\n等你有空，我把这份顺序发给你。'}
+  ],
+  laundry:[
+   {id:'action-laundry-2',topic:'daily',title:'衬衫袖口的小污渍',body:'袖口有一小块污渍，我先用冷水处理，再用软刷轻轻带了几下。晾干以后颜色没有变化。\n\n我把它挂在衣柜外侧了。你来时可以直接拿。'},
+   {id:'action-laundry-3',topic:'relationship',title:'衣架空出来了',body:'衣柜里空出一个衣架，我把它放在最外面。不是有什么特别安排，只是觉得你偶尔会需要。\n\n下次来别把外套搭在椅背上。挂这里，我替你留着。'},
+   {id:'action-laundry-4',topic:'daily',title:'袜子终于配成了对',body:'今天把洗好的袜子全部配好了。那双总是失踪的灰色短袜也出现了，居然藏在床单里面。\n\n我没有追究它。你也别笑我找了这么久。'}
+  ],
+  walk:[
+   {id:'action-walk-2',topic:'daily',title:'绕过施工的那条街',body:'常走的路今天在施工，我只好拐进旁边的小巷。墙上新刷了一层白漆，门口还摆着几盆薄荷。\n\n下次带你走这条路。比原来的路线安静。'},
+   {id:'action-walk-3',topic:'relationship',title:'走到一半想起你',body:'走到桥边时，风把衣角吹起来。我停下来系鞋带，顺便看了会儿河面。\n\n那一刻很想让你也站在这里。不是为了拍照，只是想把眼前的景色分你一半。'},
+   {id:'action-walk-4',topic:'daily',title:'鞋底沾了细沙',body:'回来才发现鞋底沾了一层细沙，门口地垫上留下几道浅色印子。我把鞋刷干净，顺手把地垫抖了抖。\n\n今天走得比平时远一点。腿有点酸，但脑子很清楚。'}
+  ],
+  tidy:[
+   {id:'action-tidy-3',topic:'daily',title:'把工具箱重新排了一遍',body:'我把工具箱里的螺丝刀、胶带和备用电池重新排好。少了一颗小螺母，后来在盒盖凹槽里找到了。\n\n现在终于不用每次都翻半天。你要找东西就来问我。'},
+   {id:'action-tidy-4',topic:'relationship',title:'给你留的空间不是摆设',body:'柜子里有一层我没有放自己的东西。今天擦过灰，又把隔板调低了一格。\n\n你可以真的把东西放进来，不用每次都带走。我会记得哪一格属于你。'},
+   {id:'action-tidy-5',topic:'daily',title:'旧纸箱拆平了',body:'把堆在门后的纸箱拆开压平，纸板边缘有点硬，差点划到手。回收袋也一起换了新的。\n\n门口现在宽敞多了。你回来时不用侧着身子进门。'}
+  ],
+  purchase:[
+   {id:'action-purchase-3',topic:'daily',title:'我买了一个替换零件',body:'今天买了{item}，是给家里原来的东西换零件。拆开包装才发现附了两颗备用螺丝，我把多出来的收进工具盒。\n\n花得不多，但解决了一个小问题。下次给你看效果。'},
+   {id:'action-purchase-4',topic:'relationship',title:'这件东西让我想起你',body:'我买{item}的时候，脑子里先出现的是你会怎么评价它。不是因为非要你喜欢，只是想听你说实话。\n\n等你看到以后，不许只说还行。我要完整意见。'},
+   {id:'action-purchase-5',topic:'daily',title:'比价以后还是选了它',body:'为了买{item}，我看了几家店的价格和尺寸，最后选了最合适的那一个。包装盒已经拆开，东西也放到该在的位置。\n\n这次采购任务完成。你可以来验收。'}
+  ]
+ };
+ Object.entries(furtherActionLetters).forEach(([key,items])=>{(ACTION_LETTERS[key]||(ACTION_LETTERS[key]=[])).push(...items)});
+
  function generateMoneyGift({random=Math.random,amount=0}={}){
   const pool=[
    {id:'money-gift-snack',title:'给你买点好吃的',body:'我从自己的账户里给你留了一点钱，已经夹在信里了。\n\n路过面包店就买个刚出炉的可颂，想喝奶茶也可以点。别总把喜欢的东西放回货架上。今天让我请你。'},
@@ -359,6 +430,22 @@
    {id:'money-gift-bookshop',title:'路过喜欢的店就进去',body:'我给你留了点零用钱。\n\n如果路过书店，就进去翻一会儿；看到喜欢的笔、漂亮的便签本，也可以买下来。别急着找实用理由。喜欢本身就够了。'},
    {id:'money-gift-favorite',title:'这次不用说下次',body:'我把一点钱放进信封了，专门给你。\n\n想吃的那家店就去，想买很久的小东西也可以带回家。不要又站在货架前犹豫半天，最后空着手出来。我想看你把喜欢的东西带回来。'}
   ];
+
+  pool.push(
+   {id:'money-gift-repair',title:'留给突然需要的时候',body:'我从自己的账户里拨了一点钱给你。这笔不用专门买什么，留着也行。\n\n哪天耳机坏了、鞋跟松了，或者临时想打车回家，就用它。别为了省一点钱委屈自己。'},
+   {id:'money-gift-breakfast',title:'早餐别只喝咖啡',body:'给你寄了一点零用钱。明早去买份像样的早餐，煎蛋、热牛奶、饭团都可以。\n\n不要空着肚子出门。你吃饱了再忙，我才放心把这笔钱交给你。'},
+   {id:'money-gift-transport',title:'今天的路费我包了',body:'信里有一笔给你的路费。天气不好就坐车，回家太晚也别硬走。\n\n我不需要你向我报销。把路走得舒服一点，平安到家就好。'},
+   {id:'money-gift-flowers',title:'买一束不需要理由的花',body:'我给你留了买花的钱。可以是花店里最普通的一束，也可以是你根本叫不出名字的那种。\n\n放在桌上，看见它就想起有人站在你这边。这个人是我。'},
+   {id:'money-gift-museum',title:'去看点喜欢的东西',body:'这点钱是给你出门用的。展览门票、旧书摊、手作市集，挑一个你真正想去的地方。\n\n不用把行程安排得很满。看够了就回来，给我讲讲你喜欢哪一件。'},
+   {id:'money-gift-rain',title:'下雨天别舍不得打车',body:'我把一点钱夹在信里了，专门留给天气不好的时候。\n\n雨太大就打车，鞋湿了就买双干袜子。别站在屋檐下计算哪种方式最省钱，我希望你舒服一点。'},
+   {id:'money-gift-hobby',title:'给你的兴趣留点预算',body:'这笔钱不指定用途。买材料、续一本杂志、去上一节体验课，或者添一件你惦记很久的工具。\n\n喜欢的事情值得占一点预算。你不用先向我证明它有用。'},
+   {id:'money-gift-home',title:'把房间弄得更舒服',body:'我给你寄了点钱。想换一盏顺眼的台灯、买新的枕套，或者添一个收纳盒，都可以。\n\n不用一次买齐。慢慢挑，挑到你每天看见都会满意的东西。'},
+   {id:'money-gift-book',title:'这本书不用等打折',body:'给你一点买书的钱。看到想读的就带回家，不必把书名记在备忘录里等下个月。\n\n读不读完都没关系。它先属于你，和我没有关系——好吧，读完记得讲给我听。'},
+   {id:'money-gift-date',title:'下一次约会的预算',body:'这笔钱先放你那里，留给我们下一次出门。你选餐厅、甜品店，或者一场临时起意的电影。\n\n预算不需要花完。重点是那天我能和你待在一起。'},
+   {id:'money-gift-comfort',title:'不必把每笔钱都花得正确',body:'我给你寄了一点钱，想怎么安排都行。买一件不实用但很漂亮的东西也可以，什么都不买也可以。\n\n你不需要把每一次开心都解释成一项投资。我愿意为你的开心出钱。'},
+   {id:'money-gift-emergency',title:'留一笔只属于你的备用金',body:'我从自己的账户里分了一小笔给你。把它留作备用金，放在你容易找到的地方。\n\n平时不用动它。真遇到麻烦时，先解决事情，不要先想着替我省钱。'}
+  );
+
   const value=Math.max(0,Math.min(.999999,Number(random())||0));
   const item=pool[Math.floor(value*pool.length)];
   return {id:item.id,topic:'money-gift',title:item.title,detail:item.body};
