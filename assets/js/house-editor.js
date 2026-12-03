@@ -12,10 +12,10 @@ function roomRect(room){
  return {minX:finite(o[0])-w/2,maxX:finite(o[0])+w/2,minZ:finite(o[2])-d/2,maxZ:finite(o[2])+d/2};
 }
 function rebuildRoomGeometry(floor,room){
- const b=roomRect(room),y=finite(floor.elevation),h=finite(floor.wallHeight,4.8),t=.2;
+ const b=roomRect(room),h=finite(floor.wallHeight,4.8),t=.2;
  room.bounds={minX:b.minX+(room.origin?.[0]||0),maxX:b.maxX-(room.origin?.[0]||0),minZ:b.minZ+(room.origin?.[2]||0),maxZ:b.maxZ-(room.origin?.[2]||0)};
  const specs={
-  back:{center:[(b.minX+b.maxX)/2,y+h/2,b.minZ-t/2],size:[b.maxX-b.minX,h,t]},
+  back:{center:[(b.minX+b.maxX)/2,h/2,b.minZ-t/2],size:[b.maxX-b.minX,h,t]},
   front:{center:[(b.minX+b.maxX)/2,y+h/2,b.maxZ+t/2],size:[b.maxX-b.minX,h,t]},
   left:{center:[b.minX-t/2,y+h/2,(b.minZ+b.maxZ)/2],size:[t,h,b.maxZ-b.minZ]},
   right:{center:[b.maxX+t/2,y+h/2,(b.minZ+b.maxZ)/2],size:[t,h,b.maxZ-b.minZ]}
@@ -107,7 +107,7 @@ function create(house,placed=[],onCommit=()=>{}){
    if(!['x','z'].includes(axis))return '拆分方向无效';
    const {floor,room}=found,b=roomRect(room),cut=finite(at),low=axis==='x'?b.minX:b.minZ,high=axis==='x'?b.maxX:b.maxZ;
    if(cut-low<MIN_SPAN||high-cut<MIN_SPAN)return '拆分后每个房间至少保留 '+MIN_SPAN+' 的宽度';
-   const oldId=room.id,mid=clone(room),second=clone(room);second.id=id('room');second.name=room.name+' 2';second.wallIds=[];second.openingIds=[];second.objectIds=[];second.floorSlabId=second.id+'-floor';second.ceilingId=second.id+'-ceiling';
+   const oldId=room.id,openingSides=new Map(floor.openings.filter(o=>o.roomId===oldId).map(o=>[o.id,floor.walls.find(w=>w.id===o.wallId)?.side||'back'])),mid=clone(room),second=clone(room);second.id=id('room');second.name=room.name+' 2';second.wallIds=[];second.openingIds=[];second.objectIds=[];second.floorSlabId=second.id+'-floor';second.ceilingId=second.id+'-ceiling';
    if(axis==='x'){mid.footprint.width=cut-b.minX;mid.origin[0]=(b.minX+cut)/2;second.footprint.width=b.maxX-cut;second.origin[0]=(cut+b.maxX)/2}
    else{mid.footprint.depth=cut-b.minZ;mid.origin[2]=(b.minZ+cut)/2;second.footprint.depth=b.maxZ-cut;second.origin[2]=(cut+b.maxZ)/2}
    room.footprint=mid.footprint;room.origin=mid.origin;room.layoutMode='rectilinear';second.layoutMode='rectilinear';
@@ -120,7 +120,7 @@ function create(house,placed=[],onCommit=()=>{}){
     floor.ceilings.push({id:r.ceilingId,roomId:r.id,center:[0,4.78,0],size:[1,.12,1]});rebuildRoomGeometry(floor,r);
    }
    // Openings and placed objects follow the half containing their anchor point.
-   floor.openings.filter(o=>o.roomId===oldId).forEach(o=>{const item=p.find(x=>x.id===o.sourceObjectId),coord=item?(axis==='x'?item.x:item.z):cut;o.roomId=coord<cut?oldId:second.id;o.wallId=o.roomId+'-wall-'+(floor.walls.find(w=>w.id===o.wallId)?.side||'back');const target=o.roomId===oldId?room:second;target.openingIds.push(o.id)});
+   floor.openings.filter(o=>o.roomId===oldId).forEach(o=>{const item=p.find(x=>x.id===o.sourceObjectId),coord=item?(axis==='x'?item.x:item.z):cut;o.roomId=coord<cut?oldId:second.id;o.wallId=o.roomId+'-wall-'+(openingSides.get(o.id)||'back');const target=o.roomId===oldId?room:second;target.openingIds.push(o.id)});
    p.filter(x=>x.room===oldId).forEach(item=>{const coord=axis==='x'?item.x:item.z;if(coord>=cut)item.room=second.id});
    room.objectIds=p.filter(x=>x.room===oldId).map(x=>x.id);second.objectIds=p.filter(x=>x.room===second.id).map(x=>x.id);
    return true;
@@ -134,10 +134,10 @@ function create(house,placed=[],onCommit=()=>{}){
    if(sameZ&&(Math.abs(A.maxX-B.minX)<EPS||Math.abs(B.maxX-A.minX)<EPS))rect={minX:Math.min(A.minX,B.minX),maxX:Math.max(A.maxX,B.maxX),minZ:A.minZ,maxZ:A.maxZ};
    else if(sameX&&(Math.abs(A.maxZ-B.minZ)<EPS||Math.abs(B.maxZ-A.minZ)<EPS))rect={minX:A.minX,maxX:A.maxX,minZ:Math.min(A.minZ,B.minZ),maxZ:Math.max(A.maxZ,B.maxZ)};
    else return '只有完整共边且边界对齐的两个房间可以合并';
-   const floor=a.floor,keep=a.room,remove=b.room,removedIds=new Set(remove.wallIds||[]);
+   const floor=a.floor,keep=a.room,remove=b.room,openingSides=new Map(floor.openings.filter(o=>o.roomId===remove.id).map(o=>[o.id,floor.walls.find(w=>w.id===o.wallId)?.side||'back']));
    keep.origin=[(rect.minX+rect.maxX)/2,0,(rect.minZ+rect.maxZ)/2];keep.footprint={width:rect.maxX-rect.minX,depth:rect.maxZ-rect.minZ};keep.layoutMode='rectilinear';
    floor.rooms=floor.rooms.filter(r=>r.id!==remove.id);floor.walls=floor.walls.filter(w=>w.roomId!==keep.id&&w.roomId!==remove.id);floor.floorSlabs=floor.floorSlabs.filter(x=>x.roomId!==keep.id&&x.roomId!==remove.id);floor.ceilings=floor.ceilings.filter(x=>x.roomId!==keep.id&&x.roomId!==remove.id);
-   floor.openings.filter(o=>o.roomId===remove.id).forEach(o=>{o.roomId=keep.id;o.wallId=keep.id+'-wall-'+(floor.walls.find(w=>removedIds.has(w.id))?.side||'back');keep.openingIds.push(o.id)});
+   keep.openingIds=[];floor.openings.filter(o=>o.roomId===remove.id).forEach(o=>{o.roomId=keep.id;o.wallId=keep.id+'-wall-'+(openingSides.get(o.id)||'back');keep.openingIds.push(o.id)});
    p.filter(x=>x.room===remove.id).forEach(x=>x.room=keep.id);
    keep.objectIds=p.filter(x=>x.room===keep.id).map(x=>x.id);keep.wallIds=[];
    for(const side of sides){const wid=keep.id+'-wall-'+side;keep.wallIds.push(wid);floor.walls.push({id:wid,roomId:keep.id,side,center:[0,0,0],size:[1,1,1],segmentMode:'generated',segments:[]})}
