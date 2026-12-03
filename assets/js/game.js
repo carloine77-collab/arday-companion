@@ -225,6 +225,8 @@ for(const roomName of ['living','bedroom','kitchen','bathroom']){
  s.roomFinishes[roomName]=finish;
 }
 delete s.roomFinishes.wallpaper;
+// Canonical architectural data is migrated after legacy furniture/room normalization.
+window.ArdayHouseData?.migrate(s);
 s.pantry=s.pantry&&typeof s.pantry==='object'?s.pantry:{};if(isFreshInstall)s.pantry={};Object.keys(ingredientNames).forEach(key=>{if(!Number.isFinite(Number(s.pantry[key])))s.pantry[key]=0});s.unlockedRecipes=Array.isArray(s.unlockedRecipes)?s.unlockedRecipes:['eggRice','tomatoEgg','vegetableSoup'];s.room=s.room||{sofa:0,window:0,table:0};s.activityLog=s.activityLog||[];s.revealedTraits=s.revealedTraits||[];
 s.jobApplications=s.jobApplications||{};
 s.interactionAttempts=s.interactionAttempts&&typeof s.interactionAttempts==='object'?s.interactionAttempts:{};
@@ -234,7 +236,7 @@ s.activeInteraction=s.activeInteraction&&typeof s.activeInteraction==='object'?s
 const statKeys=['friend','bored','hate','love','energy','hunger','clean','fun','combat'];
 const scheduleEngine=window.ArdayScheduleEngine.create({state:s,furnitureActivities,activityMeta,activityDailyLimits,furnitureKindForPlaced,furnitureRequirementAvailable,hasCookableRecipe,eventAt,writeBlockForKey,renderCalendar,getStage:()=>$('stage'),normalizeActivity});
 const {decayActivityPreferences,recordActivityPreference,activityPreferenceScore,furnitureSatisfiesRequirement,hasAutonomyFurniture,autonomousFurnitureOptions,chooseAutonomousActivity,scheduledFurnitureIsValid,resolveScheduledActivity}=scheduleEngine;
-function save(){s.last=Date.now();save.lastError='';try{if(localStorage.getItem(forceNewGameKey)==='1')return true;localStorage.setItem('arday-save-v2',JSON.stringify(s));return true}catch(e){save.lastError=e?.name==='QuotaExceededError'?'存储空间不足':'存档写入失败';console.error('Arday save failed:',e);return false}}
+function save(){s.last=Date.now();save.lastError='';try{window.ArdayHouseData?.sync(s);if(localStorage.getItem(forceNewGameKey)==='1')return true;localStorage.setItem('arday-save-v2',JSON.stringify(s));return true}catch(e){save.lastError=e?.name==='QuotaExceededError'?'存储空间不足':'存档写入失败';console.error('Arday save failed:',e);return false}}
 function dailyChanceAttemptCount(at=Date.now()){const day=keyAt(at),record=s.dailyChanceAttempts||{};return record.day===day?Math.max(0,Math.floor(Number(record.count)||0)):0}
 function canMakeDailyChanceAttempt(at=Date.now()){return dailyChanceAttemptCount(at)<2}
 function consumeDailyChanceAttempt(label='概率判定',at=Date.now()){if(!canMakeDailyChanceAttempt(at)){toast('今天的申请与概率判定次数已用完（每日最多 2 次）');return false}s.dailyChanceAttempts={day:keyAt(at),count:dailyChanceAttemptCount(at)+1,lastLabel:String(label),lastAt:at};save();return true}
