@@ -1638,15 +1638,17 @@ const GOAL_REWARD_STATS=[
 function grantGoalAttributeReward(){
  const eligible=GOAL_REWARD_STATS.filter(([key])=>{
   const value=['agility','strength','intelligence','perception','willpower'].includes(key)?s.attributes?.[key]:s[key];
-  return clamp(Number(value)||0)<100;
+  const current=clamp(Number(value)||0);
+  return ['bored','hate'].includes(key)?current>0:current<100;
  });
- if(!eligible.length)return {key:'',label:'属性已满',amount:0};
+ if(!eligible.length)return {key:'',label:'属性已满',amount:0,delta:0};
  const [key,label]=eligible[Math.floor(Math.random()*eligible.length)];
+ const delta=['bored','hate'].includes(key)?-1:1;
  if(['agility','strength','intelligence','perception','willpower'].includes(key)){
-  s.attributes[key]=clamp((Number(s.attributes[key])||0)+1);
+  s.attributes[key]=clamp((Number(s.attributes[key])||0)+delta);
   s.combat=Math.round(Object.values(s.attributes).reduce((sum,value)=>sum+(Number(value)||0),0)/5);
- }else s[key]=clamp((Number(s[key])||0)+1);
- return {key,label,amount:1};
+ }else s[key]=clamp((Number(s[key])||0)+delta);
+ return {key,label,amount:1,delta};
 }
 function ardayLine(kind, fallback){
  const lines={
@@ -1725,7 +1727,7 @@ function sharedGoalCatalog(){
     s.sharedGoalHistory.unshift({id:g.id,title:g.title,completedAt:at,reward});
     s.sharedGoalHistory=s.sharedGoalHistory.slice(0,30);
     change({friend:2,fun:3,love:2});
-    addEvent('你们完成了一件共同计划','「'+g.title+'」已经完成。获得随机属性奖励：'+(reward.label?reward.label+' +'+reward.amount:'属性已满')+'。那些零碎的时间，最后真的拼成了一件事。','daily');
+    addEvent('你们完成了一件共同计划','「'+g.title+'」已经完成。获得随机属性奖励：'+(reward.label?reward.label+' '+(reward.delta<0?'-':'+')+reward.amount:'属性已满')+'。那些零碎的时间，最后真的拼成了一件事。','daily');
     remember('shared-goal','共同完成：'+g.title,3);
     say('原来一起做一件事，最后会留下这样的感觉。');
    }
