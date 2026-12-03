@@ -1,0 +1,93 @@
+const { chromium } = require("playwright");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const baseUrl = process.env.ARDAY_BASE_URL || "http://127.0.0.1:4173/";
+const outputDir = path.join(process.cwd(), "artifacts", "visual-regression");
+const viewports = [
+  { name: "desktop-1440x900", width: 1440, height: 900 },
+  { name: "laptop-1280x720", width: 1280, height: 720 },
+  { name: "tablet-landscape-1024x768", width: 1024, height: 768 },
+  { name: "ipad-mini-portrait-768x1024", width: 768, height: 1024 },
+  { name: "mobile-390x844", width: 390, height: 844 }
+];
+
+(async () => {
+  fs.mkdirSync(outputDir, { recursive: true });
+  const browser = await chromium.launch({ headless: true });
+  const failures = [];
+
+  try {
+    for (const viewport of viewports) {
+      const page = await browser.newPage({
+        viewport: { width: viewport.width, height: viewport.height },
+        deviceScaleFactor: 1
+      });
+      const pageErrors = [];
+      page.on("pageerror", error => pageErrors.push(error.message));
+
+      const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
+      if (!response || !response.ok()) {
+        failures.push(`${viewport.name}: navigation failed (${response?.status() ?? "no response"})`);
+        await page.close();
+        continue;
+      }
+
+      await page.locator(".stage").waitFor({ state: "visible", timeout: 30000 });
+      await page.waitForTimeout(2500);
+
+      const metrics = await page.evaluate(() => {
+        const footer = document.querySelector("footer.bottom");
+        const nav = [...document.querySelectorAll("footer.bottom .tool")];
+        const rect = footer?.getBoundingClientRect();
+        return {
+          viewportWidth: window.innerWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+          viewportHeight: window.innerHeight,
+          footerVisible: !!rect && rect.width > 0 && rect.height > 0 &&
+            rect.bottom <= window.innerHeight + 2 && rect.top < window.innerHeight,
+          navCount: nav.length,
+          navVisible: nav.every(button => {
+            const box = button.getBoundingClientRect();
+            return box.width > 0 && box.height > 0 &&
+              box.left >= -1 && box.right <= window.innerWidth + 1;
+          }),
+          stageVisible: (() => {
+            const box = document.querySelector(".stage")?.getBoundingClientRect();
+            return !!box && box.width > 0 && box.height > 0;
+          })()
+        };
+      });
+
+      const problems = [];
+      if (metrics.documentWidth > metrics.viewportWidth + 1 || metrics.bodyWidth > metrics.viewportWidth + 1) {
+        problems.push(`horizontal overflow: document=${metrics.documentWidth}, body=${metrics.bodyWidth}, viewport=${metrics.viewportWidth}`);
+      }
+      if (!metrics.footerVisible) problems.push("bottom navigation is outside the visible viewport");
+      if (metrics.navCount !== 6) problems.push(`expected 6 navigation entries, found ${metrics.navCount}`);
+      if (!metrics.navVisible) problems.push("one or more navigation buttons are clipped");
+      if (!metrics.stageVisible) problems.push("3D stage has no visible layout box");
+      if (pageErrors.length) problems.push(`uncaught page errors: ${pageErrors.join(" | ")}`);
+
+      await page.screenshot({
+        path: path.join(outputDir, `${viewport.name}.png`),
+        fullPage: false,
+        animations: "disabled"
+      });
+
+      if (problems.length) failures.push(`${viewport.name}: ${problems.join("; ")}`);
+      console.log(`${viewport.name}: ${problems.length ? "FAIL" : "PASS"} ${JSON.stringify(metrics)}`);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+
+  if (failures.length) {
+    console.error("\nViewport regression failures:\n" + failures.map(item => "- " + item).join("\n"));
+    process.exitCode = 1;
+  } else {
+    console.log("\nAll viewport smoke checks passed.");
+  }
+})();
