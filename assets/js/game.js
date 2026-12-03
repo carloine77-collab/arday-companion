@@ -2703,6 +2703,7 @@ function initArday3D(){
    const houseRoom=houseFloor?.rooms?.find(room=>room.id===roomId);
    const slab=houseFloor?.floorSlabs?.find(item=>item.id===houseRoom?.floorSlabId||item.roomId===roomId);
    const ceiling=houseFloor?.ceilings?.find(item=>item.id===houseRoom?.ceilingId||item.roomId===roomId);
+   const ceilingSourceSlab=ceiling?.sourceSlabId?s.house?.floors?.flatMap(floor=>floor.floorSlabs||[]).find(item=>item.id===ceiling.sourceSlabId):null;
    const wallRecord=side=>houseFloor?.walls?.find(item=>item.id===houseRoom?.wallIds?.find(id=>houseFloor.walls.find(w=>w.id===id)?.side===side))||houseFloor?.walls?.find(item=>item.roomId===roomId&&item.side===side);
    const wallRecords={back:wallRecord('back'),front:wallRecord('front'),left:wallRecord('left'),right:wallRecord('right')};
    const openings=houseFloor?.openings||[];
@@ -2716,7 +2717,7 @@ function initArday3D(){
    group.userData.backWallSegments=backWallSegments;group.userData.backWallMaterial=wallMaterial;group.userData.wallMeshes=backWallSegments;
    const leftWallGroup=new T.Group(),rightWallGroup=new T.Group(),frontWallGroup=new T.Group();group.add(leftWallGroup,rightWallGroup,frontWallGroup);
    const ceilingMaterial=M(0xe9e3d8);ceilingMaterial.transparent=true;ceilingMaterial.opacity=.22;ceilingMaterial.depthWrite=false;ceilingMaterial.side=T.DoubleSide;
-   group.userData.ceilingMesh=buildArchitecturalBox(group,ceilingRecord,ceilingMaterial,'ceiling-surface');
+   group.userData.ceilingMesh=buildArchitecturalBox(group,ceilingSourceSlab||ceilingRecord,ceilingMaterial,ceilingSourceSlab?'shared-upper-floor-slab-ceiling':'ceiling-surface');
    group.userData.ceilingMesh.visible=false;group.userData.ceilingMesh.castShadow=false;group.userData.ceilingMesh.renderOrder=8;
    group.userData.ceilingRecord=ceilingRecord;
    const sideWallMaterial=M(wallColor);sideWallMaterial.transparent=false;sideWallMaterial.opacity=1;sideWallMaterial.depthWrite=true;
@@ -2842,7 +2843,7 @@ function initArday3D(){
     const activeRoot=roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living;
     [living,bedroom,kitchen,bathroom].forEach(g=>{
      const active=g===activeRoot;
-     if(g.userData.ceilingMesh)g.userData.ceilingMesh.visible=active&&decorating&&g.userData.ceilingRecord?.renderSource!=='upper-floor-slab';
+     if(g.userData.ceilingMesh)g.userData.ceilingMesh.visible=active&&decorating;
      if(!g.userData.wallVisibilityRecords)return;
      g.updateMatrixWorld(true);
      const localCamera=g.worldToLocal(camera.position.clone());
