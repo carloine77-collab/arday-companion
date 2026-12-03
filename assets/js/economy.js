@@ -1,11 +1,12 @@
 (function(global){
  'use strict';
- function create({state,has,hasPlaced,remember,addEvent,say}){
+ function create({state,has,hasPlaced,remember,addEvent,say,grantGoalReward}){
   const s=state;
   s.personalMoney=Number.isFinite(s.personalMoney)?Math.max(0,s.personalMoney):0;
   s.personalItems=s.personalItems||[];
   s.moneyLog=s.moneyLog||[];
   s.personalGoalHistory=Array.isArray(s.personalGoalHistory)?s.personalGoalHistory:[];
+  s.goalArchive=Array.isArray(s.goalArchive)?s.goalArchive:[];
   s.personalGoals=Array.isArray(s.personalGoals)?s.personalGoals:[];
   if(!s.personalGoals.length&&s.personalGoal?.status==='active')s.personalGoals.push(s.personalGoal);
   delete s.personalGoal;
@@ -57,8 +58,12 @@
     else if(g.type===activity&&g.type!=='tidy')g.progress=(g.progress||0)+1;
     if(g.progress>=g.target){
      g.progress=g.target;g.status='completed';g.completedAt=at;
-     s.personalGoalHistory.unshift({type:g.type,title:g.title,completedAt:at});s.personalGoalHistory=s.personalGoalHistory.slice(0,12);
-     addEvent('阿尔完成了自己的计划','他完成了「'+g.title+'」。这是他自己决定并推进的一件事。','daily');
+     const reward=typeof grantGoalReward==='function'?grantGoalReward():{key:'',label:'',amount:0};
+     g.reward=reward;
+     s.goalArchive.unshift({id:g.type+'-'+at,scope:'personal',type:g.type,title:g.title,completedAt:at,reward});
+     s.goalArchive=s.goalArchive.slice(0,100);
+     s.personalGoalHistory.unshift({type:g.type,title:g.title,completedAt:at,reward});s.personalGoalHistory=s.personalGoalHistory.slice(0,30);
+     addEvent('阿尔完成了自己的计划','他完成了「'+g.title+'」，获得随机属性奖励：'+(reward.label?reward.label+' +'+reward.amount:'属性已满')+'。这是他自己决定并推进的一件事。','daily');
      remember('personal-goal','完成自己的计划：'+g.title,2);
      say('这件事总算做完了。');
     }
@@ -82,7 +87,6 @@
    s.personalMoney-=item.cost;s.personalItems.push(item.name);
    moneyRecord('personal','expense',item.cost,'购买'+item.name,at);
    remember('personal-purchase','阿尔用自己的钱买了'+item.name,1);
-   addEvent('阿尔买了件自己的东西','他用个人账户购买了'+item.name+'，没有动用共同账户。','daily');
   }
   return {moneyRecord,ensurePersonalGoal,updatePersonalGoal,reviewPersonalSpending};
  }
