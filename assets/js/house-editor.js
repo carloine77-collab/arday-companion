@@ -13,10 +13,10 @@ function roomRect(room){
 }
 function rebuildRoomGeometry(floor,room){
  const b=roomRect(room),h=finite(floor.wallHeight,4.8),t=.2;
- room.bounds={minX:b.minX+(room.origin?.[0]||0),maxX:b.maxX-(room.origin?.[0]||0),minZ:b.minZ+(room.origin?.[2]||0),maxZ:b.maxZ-(room.origin?.[2]||0)};
+ room.bounds={minX:b.minX-(room.origin?.[0]||0),maxX:b.maxX-(room.origin?.[0]||0),minZ:b.minZ-(room.origin?.[2]||0),maxZ:b.maxZ-(room.origin?.[2]||0)};
  const specs={
   back:{center:[(b.minX+b.maxX)/2,h/2,b.minZ-t/2],size:[b.maxX-b.minX,h,t]},
-  front:{center:[(b.minX+b.maxX)/2,y+h/2,b.maxZ+t/2],size:[b.maxX-b.minX,h,t]},
+  front:{center:[(b.minX+b.maxX)/2,h/2,b.maxZ+t/2],size:[b.maxX-b.minX,h,t]},
   left:{center:[b.minX-t/2,y+h/2,(b.minZ+b.maxZ)/2],size:[t,h,b.maxZ-b.minZ]},
   right:{center:[b.maxX+t/2,y+h/2,(b.minZ+b.maxZ)/2],size:[t,h,b.maxZ-b.minZ]}
  };
@@ -25,9 +25,9 @@ function rebuildRoomGeometry(floor,room){
   if(wall){wall.center=specs[side].center;wall.size=specs[side].size;wall.segmentMode='generated';wall.segments=[]}
  }
  const slab=floor.floorSlabs.find(x=>x.id===room.floorSlabId||x.roomId===room.id);
- if(slab){slab.center=[(b.minX+b.maxX)/2,y-.14,(b.minZ+b.maxZ)/2];slab.size=[b.maxX-b.minX,.28,b.maxZ-b.minZ];slab.bounds={minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ}}
+ if(slab){slab.center=[(b.minX+b.maxX)/2,-.14,(b.minZ+b.maxZ)/2];slab.size=[b.maxX-b.minX,.28,b.maxZ-b.minZ];slab.bounds={minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ}}
  const ceiling=floor.ceilings.find(x=>x.id===room.ceilingId||x.roomId===room.id);
- if(ceiling){ceiling.center=[(b.minX+b.maxX)/2,y+4.78,(b.minZ+b.maxZ)/2];ceiling.size=[b.maxX-b.minX,.12,b.maxZ-b.minZ]}
+ if(ceiling){ceiling.center=[(b.minX+b.maxX)/2,4.78,(b.minZ+b.maxZ)/2];ceiling.size=[b.maxX-b.minX,.12,b.maxZ-b.minZ]}
 }
 function validateRoom(room){
  const w=finite(room.footprint?.width),d=finite(room.footprint?.depth);
