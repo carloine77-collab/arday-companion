@@ -41,6 +41,12 @@ function getWallSegments(wall,openings=[]){
  }
  return out;
 }
+function floorStep(floor){
+ const room=floor?.rooms?.[0],slab=(floor?.floorSlabs||[]).find(item=>item.roomId===room?.id)||floor?.floorSlabs?.[0];
+ const ceiling=(floor?.ceilings||[]).find(item=>item.roomId===room?.id)||floor?.ceilings?.[0];
+ const slabThickness=Number(slab?.size?.[1])||.28,ceilingThickness=Number(ceiling?.size?.[1])||.12;
+ return Number(floor?.wallHeight||4.8)+(slabThickness+ceilingThickness)/2;
+}
 function isFloorVisible(floorId,activeFloorId,mode='play'){if(mode==='overview')return true;return floorId===activeFloorId}
 function shouldShowWall(wall,cameraLocal,margin=.04){
  const n=wallNormal(wall.side),d=[cameraLocal[0]-wall.center[0],cameraLocal[1]-wall.center[1],cameraLocal[2]-wall.center[2]];
@@ -50,7 +56,8 @@ function linkCeilingSurfaces(house){
  const floors=Array.isArray(house&&house.floors)?house.floors:[];
  for(const floor of floors)for(const ceiling of floor.ceilings||[]){
   const room=(floor.rooms||[]).find(r=>r.id===ceiling.roomId);
-  const above=floors.find(f=>f.id!==floor.id&&Math.abs(Number(f.elevation)-(Number(floor.elevation)+Number(floor.wallHeight)))<.05);
+  const expected=Number(floor.nextFloorElevation??(Number(floor.elevation)+floorStep(floor)));
+  const above=floors.find(f=>f.id!==floor.id&&Math.abs(Number(f.elevation)-expected)<.05);
   const upperRoom=above&&(above.rooms||[]).find(r=>r.id===room?.id);
   const slab=upperRoom&&(above.floorSlabs||[]).find(s=>s.id===upperRoom.floorSlabId);
   ceiling.sourceSlabId=slab?.id||null;ceiling.sourceFloorId=slab?above.id:null;
@@ -130,5 +137,5 @@ function migrate(state){
  state.house=house;
  return house;
 }
-window.ArdayHouseData={version:VERSION,roomSpecs:ROOM_SPECS.map(item=>({...item})),migrate,sync:migrate,getWallSegments,shouldShowWall,linkCeilingSurfaces,isFloorVisible};
+window.ArdayHouseData={version:VERSION,roomSpecs:ROOM_SPECS.map(item=>({...item})),migrate,sync:migrate,getWallSegments,shouldShowWall,linkCeilingSurfaces,isFloorVisible,floorStep};
 })();
