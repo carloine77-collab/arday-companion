@@ -2688,23 +2688,36 @@ function initArday3D(){
     if(object.userData.furnitureContactShadow){object.castShadow=false;object.receiveShadow=false}
    });
   }
-  function roomShell(group,wallColor,floorColor){
+  function roomShell(group,wallColor,floorColor,roomId){
    const floorMaterial=applyPainterMap(M(floorColor),roomFloorMap,.0018),wallMaterial=applyPainterMap(M(wallColor),roomWallMap,.004);
-   group.userData.floorMesh=box(group,0,-.14,0,10.8,.28,8.4,floorMaterial);
+   const houseFloor=s.house?.floors?.find(floor=>floor.id==='floor-1');
+   const houseRoom=houseFloor?.rooms?.find(room=>room.id===roomId);
+   const slab=houseFloor?.floorSlabs?.find(item=>item.roomId===roomId);
+   const ceiling=houseFloor?.ceilings?.find(item=>item.roomId===roomId);
+   const wallData=side=>houseFloor?.walls?.find(item=>item.roomId===roomId&&item.side===side);
+   const slabCenter=slab?.center||[0,-.14,0],slabSize=slab?.size||[10.8,.28,8.4];
+   const ceilingCenter=ceiling?.center||[0,4.78,0],ceilingSize=ceiling?.size||[10.8,.12,8.4];
+   const wallGeometry=(side,center,size)=>{const data=wallData(side);return {center:data?.center||center,size:data?.size||size}};
+   const backGeometry=wallGeometry('back',[0,2.35,-4.08],[10.8,4.8,.2]);
+   const frontGeometry=wallGeometry('front',[0,2.35,4.08],[10.8,4.8,.2]);
+   const leftGeometry=wallGeometry('left',[-5.3,2.35,0],[.2,4.8,8.16]);
+   const rightGeometry=wallGeometry('right',[5.3,2.35,0],[.2,4.8,8.16]);
+   group.userData.houseRoomId=houseRoom?.id||roomId;
+   group.userData.floorMesh=box(group,...slabCenter,...slabSize,floorMaterial);
    const backWallGroup=new T.Group();group.add(backWallGroup);group.userData.backWall=backWallGroup;
    // Keep the back wall continuous. Windows are complete surface-mounted
    // assemblies with their own outdoor-view panels; never cut a hole in the shell.
-   const backWallSegments=[box(backWallGroup,0,2.35,-4.08,10.8,4.8,.2,wallMaterial)];
+   const backWallSegments=[box(backWallGroup,...backGeometry.center,...backGeometry.size,wallMaterial)];
    group.userData.backWallSegments=backWallSegments;group.userData.backWallMaterial=wallMaterial;group.userData.wallMeshes=backWallSegments;
    const leftWallGroup=new T.Group(),rightWallGroup=new T.Group(),frontWallGroup=new T.Group();group.add(leftWallGroup,rightWallGroup,frontWallGroup);
-   const ceilingMaterial=M(0xe9e3d8);ceilingMaterial.transparent=true;ceilingMaterial.opacity=.22;ceilingMaterial.depthWrite=false;ceilingMaterial.side=T.DoubleSide;group.userData.ceilingMesh=box(group,0,4.78,0,10.8,.12,8.4,ceilingMaterial);group.userData.ceilingMesh.visible=false;group.userData.ceilingMesh.castShadow=false;group.userData.ceilingMesh.renderOrder=8;
+   const ceilingMaterial=M(0xe9e3d8);ceilingMaterial.transparent=true;ceilingMaterial.opacity=.22;ceilingMaterial.depthWrite=false;ceilingMaterial.side=T.DoubleSide;group.userData.ceilingMesh=box(group,...ceilingCenter,...ceilingSize,ceilingMaterial);group.userData.ceilingMesh.visible=false;group.userData.ceilingMesh.castShadow=false;group.userData.ceilingMesh.renderOrder=8;
    const sideWallMaterial=M(wallColor);sideWallMaterial.transparent=false;sideWallMaterial.opacity=1;sideWallMaterial.depthWrite=true;
    group.userData.leftWall=leftWallGroup;group.userData.rightWall=rightWallGroup;group.userData.frontWall=frontWallGroup;
    // Side walls terminate exactly at the front/back wall planes; all four
    // exterior faces now share the same room footprint without overhangs.
-   const leftWall=box(leftWallGroup,-5.3,2.35,0,.2,4.8,8.16,sideWallMaterial);leftWall.castShadow=false;
-   const rightWall=box(rightWallGroup,5.3,2.35,0,.2,4.8,8.16,sideWallMaterial.clone());rightWall.material.transparent=false;rightWall.material.depthWrite=true;rightWall.castShadow=false;
-   const frontWall=box(frontWallGroup,0,2.35,4.08,10.8,4.8,.2,sideWallMaterial.clone());frontWall.material.transparent=false;frontWall.material.depthWrite=true;frontWall.castShadow=false;
+   const leftWall=box(leftWallGroup,...leftGeometry.center,...leftGeometry.size,sideWallMaterial);leftWall.castShadow=false;
+   const rightWall=box(rightWallGroup,...rightGeometry.center,...rightGeometry.size,sideWallMaterial.clone());rightWall.material.transparent=false;rightWall.material.depthWrite=true;rightWall.castShadow=false;
+   const frontWall=box(frontWallGroup,...frontGeometry.center,...frontGeometry.size,sideWallMaterial.clone());frontWall.material.transparent=false;frontWall.material.depthWrite=true;frontWall.castShadow=false;
    group.userData.wallMeshes.push(leftWall,rightWall,frontWall);
    box(group,0,.12,-3.94,10.7,.16,.12,m.oak);
    box(group,0,.24,-3.91,10.65,.12,.12,M(0xd7b990));
@@ -2717,7 +2730,7 @@ function initArday3D(){
    // displays. Keep the floor's subtle painter texture, not floating seams.
   }
   // Three distinct interiors; only one room is visible at a time.
-  const living=new T.Group();scene.add(living);roomShell(living,0xd5d1c9,0xc4a783);
+  const living=new T.Group();scene.add(living);roomShell(living,0xd5d1c9,0xc4a783,'living');
   const livingWindow=new T.Group();livingWindow.position.set(-2.75,0,-3.88);living.add(livingWindow);addWindowSun(living,livingWindow);
   const addWindowView=(windowGroup,centerY,width=2.1,height=1.85)=>{const view=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:outdoorTexture,toneMapped:false,side:T.DoubleSide}));view.position.set(0,centerY,.012);view.renderOrder=1;view.castShadow=false;view.receiveShadow=false;view.userData.windowScenery=true;windowGroup.add(view);};
   const addOpenCasementWindow=(windowGroup,frameMaterial,style='casement')=>{
@@ -2782,12 +2795,12 @@ function initArday3D(){
   addWindowDressing(livingWindow,2.1,1.85,0xc7b7a4,2.6);
   const sofa=new T.Group(),table=new T.Group(),desk=new T.Group();living.add(sofa,table,desk);
   // Bedroom shell is intentionally empty; all movable furnishings are shop items.
-  const bedroom=new T.Group();scene.add(bedroom);roomShell(bedroom,0xd0d1d0,0xb99b83);
+  const bedroom=new T.Group();scene.add(bedroom);roomShell(bedroom,0xd0d1d0,0xb99b83,'bedroom');
   const bedroomWindow=new T.Group();bedroomWindow.position.set(-2.8,0,-3.88);bedroom.add(bedroomWindow);addWindowSun(bedroom,bedroomWindow);
   addWindowView(bedroomWindow,2.6);addOpenCasementWindow(bedroomWindow,M(0x8a6e68),'shoji');
   addWindowDressing(bedroomWindow,2.1,1.85,0xb9a9a0,2.6);
   // Kitchen shell keeps its tiled backsplash; cabinets and appliances are purchased separately.
-  const kitchen=new T.Group();scene.add(kitchen);roomShell(kitchen,0xd8d5ce,0xc0a487);
+  const kitchen=new T.Group();scene.add(kitchen);roomShell(kitchen,0xd8d5ce,0xc0a487,'kitchen');
   const kitchenWindow=new T.Group();kitchenWindow.position.set(-2.8,0,-3.87);kitchen.add(kitchenWindow);addWindowSun(kitchen,kitchenWindow);
   addWindowView(kitchenWindow,2.6);addOpenCasementWindow(kitchenWindow,M(0x9a7655),'sliding');
   addWindowDressing(kitchenWindow,2.1,1.85,0xd0c4b1,2.6);
@@ -2797,7 +2810,7 @@ function initArday3D(){
   const hallScene=window.ArdayHallScene?.create(T,scene,M,box,{lowPower:isTouchDevice});if(!hallScene)throw new Error('Public hall scene failed to initialize');
   const hall=hallScene.group;hall.visible=false;
   // Tiled bathroom shell; no sanitary fixtures are pre-installed.
-  const bathroom=new T.Group();scene.add(bathroom);roomShell(bathroom,0xd7d8d4,0xb8b6aa);
+  const bathroom=new T.Group();scene.add(bathroom);roomShell(bathroom,0xd7d8d4,0xb8b6aa,'bathroom');
   const bathroomTile=M(0xd9d7cf,.96);
   for(let x=-5.12;x<=5.12;x+=.34){box(bathroom,x,.66,-3.965,.31,1.18,.025,bathroomTile);box(bathroom,x,.66,3.965,.31,1.18,.025,bathroomTile)}
   for(let z=-3.8;z<=3.81;z+=.34){box(bathroom,-5.165,.66,z,.025,1.18,.31,bathroomTile);box(bathroom,5.165,.66,z,.025,1.18,.31,bathroomTile)}
