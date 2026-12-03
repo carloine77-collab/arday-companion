@@ -17,8 +17,8 @@ function rebuildRoomGeometry(floor,room){
  const specs={
   back:{center:[(b.minX+b.maxX)/2,h/2,b.minZ-t/2],size:[b.maxX-b.minX,h,t]},
   front:{center:[(b.minX+b.maxX)/2,h/2,b.maxZ+t/2],size:[b.maxX-b.minX,h,t]},
-  left:{center:[b.minX-t/2,y+h/2,(b.minZ+b.maxZ)/2],size:[t,h,b.maxZ-b.minZ]},
-  right:{center:[b.maxX+t/2,y+h/2,(b.minZ+b.maxZ)/2],size:[t,h,b.maxZ-b.minZ]}
+  left:{center:[b.minX-t/2,h/2,(b.minZ+b.maxZ)/2],size:[t,h,b.maxZ-b.minZ]},
+  right:{center:[b.maxX+t/2,h/2,(b.minZ+b.maxZ)/2],size:[t,h,b.maxZ-b.minZ]}
  };
  for(const side of sides){
   const wall=floor.walls.find(w=>w.roomId===room.id&&w.side===side);
