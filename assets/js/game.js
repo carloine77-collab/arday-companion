@@ -1412,7 +1412,7 @@ function processActivityAt(value){
    writeArdayLetter(d.getTime(),'meal-missed',{misses:Math.max(0,Number(s.mealPrepMisses)||0)});
    if(s.lastMealPromptDay!==key){
     const misses=Math.max(0,Number(s.mealPrepMisses)||0);
-    say(misses>=3?'你已经好几顿没给我做饭了。是最近太忙，还是不想再给我准备了？':'今天怎么没给我准备饭？是忘了，还是有什么原因？');
+    say('今天没等到饭呢。你是不是忙忘了？我有点饿了，回来给我补一顿，好不好？');
     s.lastMealPromptDay=key;
    }
   }
@@ -1431,18 +1431,16 @@ function processActivityAt(value){
   if(activity==='combatTraining')grantCombatTrainingAttribute(d.getTime());
   if(activity==='walk')discoverSpecialCommission(d.getTime());
   if(ev?.kind==='autonomous'){
-   const notes={laundry:'阿尔把一轮衣物洗好了。',exercise:'阿尔自己锻炼了一会儿。',playPiano:'阿尔在钢琴前坐了一阵。',walk:'阿尔出门散了会儿步。',read:'阿尔读了一会儿书。',music:'阿尔听了一阵音乐。',listenRecords:'阿尔听了一阵唱片。'};
-   if(notes[activity])addEvent('阿尔的日常记录',notes[activity],'autonomous');
-   const letterTriggers={read:'read',music:'music',listenRecords:'music',laundry:'laundry',walk:'walk',tidy:'tidy',playPiano:'music'};
+   const letterTriggers={read:'read',music:'music',listenRecords:'listenRecords',laundry:'laundry',walk:'walk',tidy:'tidy',exercise:'exercise',playPiano:'playPiano',computerPlay:'computerPlay',watchTV:'watchTV',browseWeb:'browseWeb',program:'program',write:'write',chat:'chat',rest:'rest',cook:'cook'};
    const trigger=letterTriggers[activity];
    const dayStart=new Date(d.getTime());dayStart.setHours(0,0,0,0);
    const todaysLetters=s.events.filter(item=>item.category==='letter'&&Number(item.created||0)>=dayStart.getTime()).length;
    const sessionKey=key+'-'+(ev?.start??hour)+'-'+activity;
    s.ardayLetterSessionHistory=Array.isArray(s.ardayLetterSessionHistory)?s.ardayLetterSessionHistory:[];
-   if(trigger&&todaysLetters<2&&!s.ardayLetterSessionHistory.includes(sessionKey)&&Math.random()<.28){
+   if(trigger&&todaysLetters<3&&!s.ardayLetterSessionHistory.includes(sessionKey)){
     writeArdayLetter(d.getTime(),trigger);
     s.ardayLetterSessionHistory.unshift(sessionKey);
-    s.ardayLetterSessionHistory=s.ardayLetterSessionHistory.slice(0,40);
+    s.ardayLetterSessionHistory=s.ardayLetterSessionHistory.slice(0,80);
    }
   }
   if(ev?.withPlayer){
@@ -1588,7 +1586,7 @@ function busyBubble(){say('等Arday回家后和他商量吧。')}
 function perform(action,force=false,options={}){if(options.source==='furniture'||options.source==='window')return beginImmediateInteraction(action,options);return false}
 // The old sceneSwitch control was removed from the interface; kitchen access is contextual now.
 
-const {moneyRecord,ensurePersonalGoal,updatePersonalGoal,reviewPersonalSpending}=window.ArdayEconomy.create({state:s,has,hasPlaced,remember,addEvent,say});
+const {moneyRecord,ensurePersonalGoal,updatePersonalGoal,reviewPersonalSpending}=window.ArdayEconomy.create({state:s,has,hasPlaced,remember,addEvent,say,grantGoalReward:grantGoalAttributeReward});
 const originalPurchase=purchase;
 purchase=function(id,label,cost){
  const before=s.money;originalPurchase(id,label,cost);
@@ -1621,9 +1619,28 @@ s.sharedGoals=Array.isArray(s.sharedGoals)?s.sharedGoals:[];
  s.sharedGoals=s.sharedGoals.filter(g=>g&&g.status==='active'&&g.id!=='outing').slice(0,2);
  delete s.sharedGoal;
  s.sharedGoalHistory=(Array.isArray(s.sharedGoalHistory)?s.sharedGoalHistory:[]).filter(g=>g?.id!=='outing');
+ s.goalArchive=Array.isArray(s.goalArchive)?s.goalArchive:[];
  s.lastRandomEventAt=Number(s.lastRandomEventAt||0);
  s.lastSharedProposalAt=Number(s.lastSharedProposalAt||0);s.lastSharedProposalAt=Number(s.lastSharedProposalAt||0);
 
+const GOAL_REWARD_STATS=[
+ ['energy','精力'],['hunger','食欲'],['clean','卫生'],['fun','娱乐'],
+ ['friend','友谊'],['bored','厌倦'],['hate','恨意'],['love','爱意'],
+ ['agility','敏捷'],['strength','力量'],['intelligence','智力'],['perception','感知'],['willpower','意志']
+];
+function grantGoalAttributeReward(){
+ const eligible=GOAL_REWARD_STATS.filter(([key])=>{
+  const value=['agility','strength','intelligence','perception','willpower'].includes(key)?s.attributes?.[key]:s[key];
+  return clamp(Number(value)||0)<100;
+ });
+ if(!eligible.length)return {key:'',label:'属性已满',amount:0};
+ const [key,label]=eligible[Math.floor(Math.random()*eligible.length)];
+ if(['agility','strength','intelligence','perception','willpower'].includes(key)){
+  s.attributes[key]=clamp((Number(s.attributes[key])||0)+1);
+  s.combat=Math.round(Object.values(s.attributes).reduce((sum,value)=>sum+(Number(value)||0),0)/5);
+ }else s[key]=clamp((Number(s[key])||0)+1);
+ return {key,label,amount:1};
+}
 function ardayLine(kind, fallback){
  const lines={
   proposal:[
@@ -1695,10 +1712,13 @@ function sharedGoalCatalog(){
    g.progress=Math.min(g.target,(g.progress||0)+1);g.updatedAt=at;
    if(g.progress>=g.target){
     g.status='completed';g.completedAt=at;
-    s.sharedGoalHistory.unshift({id:g.id,title:g.title,completedAt:at});
-    s.sharedGoalHistory=s.sharedGoalHistory.slice(0,10);
+    const reward=grantGoalAttributeReward();
+    const archived={id:g.id,scope:'shared',title:g.title,completedAt:at,reward};
+    s.goalArchive.unshift(archived);s.goalArchive=s.goalArchive.slice(0,100);
+    s.sharedGoalHistory.unshift({id:g.id,title:g.title,completedAt:at,reward});
+    s.sharedGoalHistory=s.sharedGoalHistory.slice(0,30);
     change({friend:2,fun:3,love:2});
-    addEvent('你们完成了一件共同计划','「'+g.title+'」已经完成。那些零碎的时间，最后真的拼成了一件事。','daily');
+    addEvent('你们完成了一件共同计划','「'+g.title+'」已经完成。获得随机属性奖励：'+(reward.label?reward.label+' +'+reward.amount:'属性已满')+'。那些零碎的时间，最后真的拼成了一件事。','daily');
     remember('shared-goal','共同完成：'+g.title,3);
     say('原来一起做一件事，最后会留下这样的感觉。');
    }
@@ -2442,8 +2462,8 @@ function showExchange(activeType='all'){
 }
 function showGoals(tab='personal'){
   ensurePersonalGoal();
-  const active=['commission','special','personal','shared'].includes(tab)?tab:'personal';
-  const nav=['commission','special'].includes(active)?'<nav class="commission-tabs goal-tabs"><button data-goal-tab="commission" class="'+(active==='commission'?'active':'')+'">日常委托</button><button data-goal-tab="special" class="'+(active==='special'?'active':'')+'">特殊委托</button></nav>':'<nav class="commission-tabs goal-tabs"><button data-goal-tab="personal" class="'+(active==='personal'?'active':'')+'">个人目标 <i>'+s.personalGoals.length+'/2</i></button><button data-goal-tab="shared" class="'+(active==='shared'?'active':'')+'">共同目标 <i>'+s.sharedGoals.length+'/2</i></button></nav>';
+  const active=['commission','special','personal','shared','archive'].includes(tab)?tab:'personal';
+  const nav=['commission','special'].includes(active)?'<nav class="commission-tabs goal-tabs"><button data-goal-tab="commission" class="'+(active==='commission'?'active':'')+'">日常委托</button><button data-goal-tab="special" class="'+(active==='special'?'active':'')+'">特殊委托</button></nav>':'<nav class="commission-tabs goal-tabs"><button data-goal-tab="personal" class="'+(active==='personal'?'active':'')+'">个人目标 <i>'+s.personalGoals.length+'/2</i></button><button data-goal-tab="shared" class="'+(active==='shared'?'active':'')+'">共同目标 <i>'+s.sharedGoals.length+'/2</i></button><button data-goal-tab="archive" class="'+(active==='archive'?'active':'')+'">目标归档 <i>'+s.goalArchive.length+'</i></button></nav>';
   $('drawer').classList.remove('exchange-drawer','shop-drawer','profile-expanded','furniture-drawer');$('drawerTitle').textContent=['commission','special'].includes(active)?'委托':'目标';$('choices').className='choices commission-view';
   let content='';
   if(active==='commission'){
@@ -2467,13 +2487,21 @@ function showGoals(tab='personal'){
     return '<article class="goal-card goal-personal"><div class="goal-card-art"><span>'+(g.icon||'◇')+'</span><i>0'+(index+1)+'</i></div><div class="goal-card-main"><small>PERSONAL / IN PROGRESS</small><h3>'+g.title+'</h3><p class="goal-condition"><b>完成条件</b'+(g.condition||'按照目标进度完成对应活动。')+'</p><div class="goal-progress-track"><i style="width:'+pct+'%"></i></div><div class="goal-progress-label"><strong>'+progress+' / '+g.target+'</strong><span>'+g.unit+'</span></div></div></article>';
    }).join('');
    content='<section class="goal-board-head"><span>ARDAY / PERSONAL LOG</span><strong>个人目标</strong><small>'+s.personalGoals.length+' / 2 项进行中</small></section><div class="goal-card-list">'+(cards||'<div class="goal-empty">暂时没有可用目标</div>')+'</div>';
-  }else{
+  }else if(active==='shared'){
    const cards=s.sharedGoals.map((g,index)=>{
     const progress=Math.min(g.target,Math.max(0,Number(g.progress)||0)),pct=Math.round(progress/g.target*100);
     return '<article class="goal-card goal-shared"><div class="goal-card-art"><span>'+(g.icon||'⌁')+'</span><i>0'+(index+1)+'</i></div><div class="goal-card-main"><small>TOGETHER / ACCEPTED</small><h3>'+g.title+'</h3><p class="goal-condition"><b>完成条件</b'+(g.condition||'按照目标进度完成对应活动。')+'</p><div class="goal-progress-track"><i style="width:'+pct+'%"></i></div><div class="goal-progress-label"><strong>'+progress+' / '+g.target+'</strong><span>'+g.unit+'</span></div></div></article>';
    }).join('');
    const pending=s.events.filter(e=>e.status==='open'&&e.type==='shared-goal-proposal').length;
    content='<section class="goal-board-head goal-board-shared"><span>ARDAY / TOGETHER</span><strong>共同目标</strong><small>'+s.sharedGoals.length+' / 2 项已同意'+(pending?' · '+pending+' 封待回复邀约':'')+'</small></section><div class="goal-card-list">'+(cards||'<div class="goal-empty">尚无共同目标</div>')+'</div>';
+  }else{
+   const cards=s.goalArchive.map((g,index)=>{
+    const reward=g.reward||{};const scope=g.scope==='shared'?'共同目标':'个人目标';
+    const rewardText=reward.label?reward.label+(reward.amount?' +'+reward.amount:''):'历史记录未保存奖励';
+    const date=g.completedAt?new Date(g.completedAt).toLocaleDateString('zh-CN'):'—';
+    return '<article class="goal-card '+(g.scope==='shared'?'goal-shared':'goal-personal')+'"><div class="goal-card-art"><span>✓</span><i>'+String(index+1).padStart(2,'0')+'</i></div><div class="goal-card-main"><small>COMPLETED / '+scope+'</small><h3>'+g.title+'</h3><p class="goal-condition"><b>完成时间</b>'+date+'</p><div class="goal-progress-label"><strong>奖励</strong><span>'+rewardText+'</span></div></div></article>';
+   }).join('');
+   content='<section class="goal-board-head"><span>ARDAY / GOAL ARCHIVE</span><strong>目标归档</strong><small>'+s.goalArchive.length+' 项已完成</small></section><div class="goal-card-list">'+(cards||'<div class="goal-empty">还没有完成的目标</div>')+'</div>';
   }
   $('choices').innerHTML=nav+content;
   $('choices').querySelectorAll('[data-goal-tab]').forEach(button=>button.onclick=()=>showGoals(button.dataset.goalTab));
