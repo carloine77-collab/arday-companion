@@ -2368,14 +2368,14 @@ function showGoals(tab='personal'){return goalView.show(tab)}
 
 /* Three.js room system. Simulation state remains authoritative. */
 let activeCameraGesture='pan';
-let arday3D=null,arday3DLoading=false,arday3DFallbackTried=false;
+let arday3D=null,arday3DLoading=false,arday3DFallbackTried=false,arday3DError='';
 function initArday3D(){
  let host=null;
  if(!window.THREE){
   if(!arday3DLoading){
    arday3DLoading=true;
    const load=(url,onfail)=>{const tag=document.createElement('script');tag.src=url;tag.onload=()=>{arday3DLoading=false;initArday3D();updateArday3D()};tag.onerror=()=>{tag.remove();onfail()};document.head.appendChild(tag)};
-   load('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',()=>{if(arday3DFallbackTried)return;arday3DFallbackTried=true;load('https://unpkg.com/three@0.128.0/build/three.min.js',()=>{arday3DLoading=false;const stage=$('stage');let status=stage.querySelector('.three-status');if(!status){status=document.createElement('div');status.className='three-status';stage.appendChild(status)}status.textContent='3D 引擎加载失败：请检查网络或 CDN 连接';console.error('Arday Three.js CDN load failed: jsDelivr and unpkg');window.ArdaySceneFallback?.show(stage)})});
+   load('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',()=>{if(arday3DFallbackTried)return;arday3DFallbackTried=true;load('https://unpkg.com/three@0.128.0/build/three.min.js',()=>{arday3DLoading=false;const stage=$('stage');let status=stage.querySelector('.three-status');if(!status){status=document.createElement('div');status.className='three-status';stage.appendChild(status)}arday3DError='3D 引擎加载失败：jsDelivr 与 unpkg 均无法连接';status.textContent=arday3DError;console.error('Arday Three.js CDN load failed: jsDelivr and unpkg');window.ArdaySceneFallback?.show(stage)})});
   }return false;
  }
  const stage=$('stage');
@@ -4010,7 +4010,7 @@ if(moving)phase+=dt*9;
   stage.classList.remove('three-ready');
   let status=stage.querySelector('.three-status');
   if(!status){status=document.createElement('div');status.className='three-status';stage.appendChild(status)}
-  status.textContent='3D 初始化失败：'+String(e?.message||e||'未知错误').slice(0,120);window.ArdaySceneFallback?.show(stage);
+  arday3DError='3D 初始化失败：'+String(e?.message||e||'未知错误').slice(0,120);status.textContent=arday3DError;window.ArdaySceneFallback?.show(stage);
   return false;
  }
 }
@@ -4019,7 +4019,7 @@ function updateArday3D(activity=s.activeInteraction?.activity||s.currentActivity
  if(arday3D){arday3D.setRoom(mode);if(s.introWakePending){s.introWakePending=false;arday3D.updateActivity('wake',null,'living',null)}else arday3D.updateActivity(activity,anchor,room,furnitureId)}
  else{
   const status=stage.querySelector('.three-status');
-  if(status)status.textContent='3D 场景尚未就绪，当前活动将在场景恢复后显示。';
+  if(status)status.textContent=arday3DError||(arday3DLoading?'3D 引擎加载中…':'3D 场景尚未就绪，正在等待场景初始化。');
  }
  const label=$('roomLabel');if(label){label.dataset.room=mode;label.textContent=mode==='hall'?'公共大厅':mode==='bedroom'?'卧室':mode==='kitchen'?'厨房':mode==='bathroom'?'卫生间':'客厅';}
 }
