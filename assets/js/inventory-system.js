@@ -25,7 +25,7 @@
       const entity=state.inventory[index];if(!entity)return;const original=inventoryOriginalPrice(entity);if(original<=0){toast('该物品暂时无法回收');return}
       const refund=Math.round(original*.3),name=entity.name,isDungeonItem=entity.kind==='dungeon-item';state.inventory.splice(index,1);
       if(isDungeonItem||entity.exchangeCurrency==='points')state.points=(Number(state.points)||0)+refund;else{state.money=(Number(state.money)||0)+refund;moneyRecord('shared','income',refund,'背包回收：'+name)}
-      const persisted=save();render();openTab('物品',true);if(feedback&&before)feedback.success('回收',before,persisted,name);else toast('已回收：'+name);
+      const persisted=save();render();openTab('物品',true);if(feedback&&before)feedback.success('回收',before,persisted);else toast('已回收：'+name);
     }
     function recyclePantryIngredient(key){
       const before=feedback?.capture?.();
@@ -39,22 +39,22 @@
       const starterFurnitureFree=!!(isStarterFurniture&&state.starterFurnitureSelections&&starterFurnitureCount<2);
       const actualCost=starterFurnitureFree?0:(Number(cost)||0);
       if(state.money<actualCost){toast('¥不足');return}
-      if(id.startsWith('buy-wallpaper-')||id.startsWith('buy-floor-')){const scene=getScene();if(!scene?.applyRoomFinish){toast('房间装修系统尚未就绪');return}const room=scene.applyRoomFinish(id);if(!room){toast('请先进入需要装修的房间');return}state.money-=actualCost;const roomLabel={living:'客厅',bedroom:'卧室',kitchen:'厨房',bathroom:'浴室'}[room]||'当前房间';const surface=id.startsWith('buy-wallpaper-')?'墙面':'地面';addEvent('你更换了房间饰面',roomLabel+'的'+surface+'已更换为'+label+'，其他房间保持原样。','player-action');remember('purchase','房间装修：'+roomLabel+' / '+label,2);saySystem('已经把'+roomLabel+'的'+surface+'换好了。');const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('装修完成',feedbackBefore,persisted,roomLabel+surface+label);else toast(roomLabel+surface+'装修完成：'+label);openTab('商店',true);return}
+      if(id.startsWith('buy-wallpaper-')||id.startsWith('buy-floor-')){const scene=getScene();if(!scene?.applyRoomFinish){toast('房间装修系统尚未就绪');return}const room=scene.applyRoomFinish(id);if(!room){toast('请先进入需要装修的房间');return}state.money-=actualCost;const roomLabel={living:'客厅',bedroom:'卧室',kitchen:'厨房',bathroom:'浴室'}[room]||'当前房间';const surface=id.startsWith('buy-wallpaper-')?'墙面':'地面';addEvent('你更换了房间饰面',roomLabel+'的'+surface+'已更换为'+label+'，其他房间保持原样。','player-action');remember('purchase','房间装修：'+roomLabel+' / '+label,2);saySystem('已经把'+roomLabel+'的'+surface+'换好了。');const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('装修完成',feedbackBefore,persisted,roomLabel+surface);else toast(roomLabel+surface+'装修完成：'+label);openTab('商店',true);return}
       if(id.startsWith('buy-recipe-')){
         const recipeId=id.slice('buy-recipe-'.length);
         if(!recipes[recipeId]){toast('菜谱信息不存在');return}
         if((state.unlockedRecipes||[]).includes(recipeId)){toast('这本菜谱已经收藏');return}
         state.money-=cost;state.unlockedRecipes=state.unlockedRecipes||[];state.unlockedRecipes.push(recipeId);
         addEvent('你购入了一本菜谱',label+'已加入家庭藏书。','player-action');
-        remember('purchase','购入菜谱：'+label,2);const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('菜谱已收藏',feedbackBefore,persisted,recipes[recipeId].name);else toast('已解锁：'+recipes[recipeId].name);openTab('商店',true);return;
+        remember('purchase','购入菜谱：'+label,2);const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('菜谱已收藏',feedbackBefore,persisted);else toast('已解锁：'+recipes[recipeId].name);openTab('商店',true);return;
       }
       if(id.startsWith('buy-furniture-')||id.startsWith('buy-bedroom-')||id.startsWith('buy-kitchen-')||id.startsWith('buy-floor-lamp-')){
         const furnitureName=furnitureNameById[id];if(!furnitureName){toast('商品信息不存在');return}
         state.money-=actualCost;if(starterFurnitureFree)state.starterFurnitureSelections[starterFurnitureGroup]=starterFurnitureCount+1;const acquired=addInventoryItem(furnitureName,'furniture');acquired.originalPrice=starterFurnitureFree?0:(Number(cost)||0);addEvent('你购入了一件家具',starterFurnitureFree?label+'使用新手福利免费获得，已放入物品栏。':label+'已放入物品栏。','player-action');
-        remember('purchase',label,2);const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('家具已购入',feedbackBefore,persisted,starterFurnitureFree?'新手福利免费获得':label);else toast(starterFurnitureFree?'新手福利：本分类首次购买免费':'购入：'+label);return;
+        remember('purchase',label,2);const persisted=save();render();if(feedback&&feedbackBefore)feedback.success(starterFurnitureFree?'免费获得':'家具已购入',feedbackBefore,persisted);else toast(starterFurnitureFree?'新手福利：本分类首次购买免费':'购入：'+label);return;
       }
       state.money-=cost;
-      addEvent('你添置了生活用品',label+'已收入物品栏。','player-action');saySystem('买下了'+label+'。这会给我们的生活带来一点变化。');remember('purchase',label,2);const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('购入成功',feedbackBefore,persisted,label);else toast('购入：'+label);openTab('商店',true);
+      addEvent('你添置了生活用品',label+'已收入物品栏。','player-action');saySystem('买下了'+label+'。这会给我们的生活带来一点变化。');remember('purchase',label,2);const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('购入成功',feedbackBefore,persisted);else toast('购入：'+label);openTab('商店',true);
     }
     return Object.freeze({addInventoryItem,addItem,expireCookedMeals,inventoryOriginalPrice,recycleInventoryItem,recyclePantryIngredient,purchase,ingredientUnitPrices});
   }
