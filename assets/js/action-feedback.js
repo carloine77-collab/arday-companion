@@ -1,5 +1,6 @@
 (()=>{
   function create({state,toast}){
+    const pantryNames={rice:'大米',egg:'鸡蛋',vegetable:'蔬菜',tomato:'番茄',oil:'食用油',flour:'面粉',potato:'土豆',beef:'牛肉',noodles:'面条',mushroom:'蘑菇',tofu:'豆腐',bread:'面包',milk:'牛奶',cheese:'奶酪',onion:'洋葱',carrot:'胡萝卜',garlic:'大蒜',chicken:'鸡肉',corn:'玉米',strawberry:'草莓',butter:'黄油'};
     const number=value=>Number.isFinite(Number(value))?Number(value):0;
     const copyCounts=items=>(items||[]).reduce((map,item)=>{const name=String(item?.name||'物品');map[name]=(map[name]||0)+1;return map},{});
     function capture(){
@@ -22,7 +23,7 @@
       }
       for(const key of new Set([...Object.keys(before?.pantry||{}),...Object.keys(after.pantry)])){
         const change=number(after.pantry[key])-number(before?.pantry?.[key]);
-        if(change)parts.push((window.ArdayIngredientNames?.[key]||key)+(change>0?'×'+change:'−'+Math.abs(change)));
+        if(change)parts.push((pantryNames[key]||key)+(change>0?'×'+change:'−'+Math.abs(change)));
       }
       const names={agility:'敏捷',strength:'力量',intelligence:'智力',perception:'感知',willpower:'意志',energy:'精力',hunger:'食欲',clean:'卫生',fun:'娱乐',friend:'友谊',love:'爱意'};
       for(const key of Object.keys(names)){
