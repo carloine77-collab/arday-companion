@@ -69,11 +69,17 @@ const viewports = [
             const style = getComputedStyle(group);
             return {name:group.className,display:style.display,direction:style.flexDirection,width:group.getBoundingClientRect().width};
           }),
-          statRows: [...document.querySelectorAll(".stats > .stat-group > .stat, .stats > .combat-group .combat-attribute")].map(stat => {
+          statRows: [...document.querySelectorAll(".stats > .stat-group > .stat")].map(stat => {
+            const style=getComputedStyle(stat);
             const label=stat.querySelector("label"),value=stat.querySelector("b"),meter=stat.querySelector(".meter");
             const a=label?.getBoundingClientRect(),b=value?.getBoundingClientRect(),m=meter?.getBoundingClientRect();
-            return {labelBottom:a?.bottom,valueTop:b?.top,meterTop:m?.top,meterWidth:m?.width,boxWidth:stat.getBoundingClientRect().width};
-          })
+            return {columns:style.gridTemplateColumns,labelTop:a?.top,valueTop:b?.top,meterTop:m?.top,meterWidth:m?.width,boxWidth:stat.getBoundingClientRect().width};
+          }),
+          combatLayout: (() => {
+            const group=document.querySelector(".combat-group");
+            const attrs=document.querySelector(".combat-attributes");
+            return {groupDisplay:getComputedStyle(group).display,groupDirection:getComputedStyle(group).flexDirection,attributesDisplay:getComputedStyle(attrs).display,attributesDirection:getComputedStyle(attrs).flexDirection};
+          })()
         };
       });
 
@@ -90,16 +96,18 @@ const viewports = [
       if (viewport.name.startsWith("ipad-mini-portrait-")) {
         if (metrics.statsRect.left >= metrics.stageRect.left) problems.push("iPad portrait status rail is not left of the room");
         if (metrics.stageRect.width <= metrics.statsRect.width * 2) problems.push("iPad portrait room is not substantially wider than the status rail");
-        if (metrics.statsRect.width < 140 || metrics.statsRect.width > 165) problems.push(`iPad portrait status rail width is outside 140–165px: ${metrics.statsRect.width}`);
+        if (metrics.statsRect.width < 216 || metrics.statsRect.width > 240) problems.push(`iPad portrait status rail width is outside 216–240px: ${metrics.statsRect.width}`);
         if (metrics.stageRect.height < 500) problems.push(`iPad portrait room is unexpectedly short: ${metrics.stageRect.height}px`);
-        if (metrics.sidebarGroups.length !== 4) problems.push(`expected 4 vertical sidebar groups, found ${metrics.sidebarGroups.length}`);
+        if (metrics.sidebarGroups.length !== 4) problems.push(`expected 4 sidebar groups, found ${metrics.sidebarGroups.length}`);
         for (const group of metrics.sidebarGroups) {
-          if (group.display !== "flex" || group.direction !== "column") problems.push(`sidebar group ${group.name} is not a vertical flex column: ${group.display}/${group.direction}`);
+          if (group.display !== "flex" || group.direction !== "column") problems.push(`sidebar group ${group.name} is not a vertical section: ${group.display}/${group.direction}`);
         }
         for (const row of metrics.statRows) {
-          if (row.meterTop == null || row.meterTop <= row.labelBottom - 1) problems.push("a sidebar attribute meter is not placed below its label/value row");
-          if (row.meterWidth < 50) problems.push(`sidebar attribute meter is too narrow: ${row.meterWidth}px`);
+          if (row.labelTop == null || row.valueTop == null || row.meterTop == null) problems.push("a status row is missing its label, value, or meter");
+          else if (Math.abs(row.labelTop - row.valueTop) > 8 || Math.abs(row.labelTop - row.meterTop) > 8) problems.push("a status row no longer keeps label, value, and horizontal meter on one line");
+          if (row.meterWidth < 45) problems.push(`horizontal status meter is too narrow: ${row.meterWidth}px`);
         }
+        if (metrics.combatLayout.groupDisplay !== "flex" || metrics.combatLayout.groupDirection !== "column" || metrics.combatLayout.attributesDisplay !== "flex" || metrics.combatLayout.attributesDirection !== "column") problems.push("combat section is not vertically stacked like the original sidebar");
       }
       if (viewport.name === "ipad-mini-landscape-1133x744" && metrics.stageRect.width < 600) problems.push(`iPad landscape room is too narrow: ${metrics.stageRect.width}px`);
       if (pageErrors.length) problems.push(`uncaught page errors: ${pageErrors.join(" | ")}`);
