@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v410-action-feedback6";
+const CACHE_NAME = "arday-shell-v411-action-feedback7";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -18,7 +18,7 @@ const APP_SHELL = [
   "./assets/js/furniture-catalog.js?v=20261129-functional-furniture1",
   "./assets/js/game-data/dungeon-data.js?v=20261121-long-progression1",
   "./assets/js/commission-data.js?v=20261129-special-task-expansion1",
-  "./assets/js/commission-system.js?v=20261129-special-discovery-day-fix1",
+  "./assets/js/commission-system.js?v=20261204-action-feedback4",
   "./assets/js/game-data/career-data.js?v=20261123-infinite-org-team1",
   "./assets/js/schedule-engine.js?v=20261130-guild-training1",
   "./assets/js/food-models.js?v=20261122-food-models2",
@@ -41,15 +41,15 @@ const APP_SHELL = [
   "./assets/js/hall/hall-scene.js?v=20261122-exchange-label2",
   "./assets/js/dungeon-board.js?v=20261121-global-balance4",
   "./assets/js/game-data/exchange-data.js?v=20261122-exchange-terminal1",
-  "./assets/js/action-feedback.js?v=20261204-action-feedback3",
-  "./assets/js/inventory-system.js?v=20261204-action-feedback3",
+  "./assets/js/action-feedback.js?v=20261204-action-feedback4",
+  "./assets/js/inventory-system.js?v=20261204-action-feedback4",
   "./assets/js/mailbox-view.js?v=20261204-feature-modules1",
   "./assets/js/career-rules.js?v=20261204-feature-modules1",
-  "./assets/js/exchange-system.js?v=20261204-action-feedback3",
-  "./assets/js/organization-system.js?v=20261204-action-feedback3",
-  "./assets/js/goal-view.js?v=20261204-action-feedback3",
+  "./assets/js/exchange-system.js?v=20261204-action-feedback4",
+  "./assets/js/organization-system.js?v=20261204-action-feedback4",
+  "./assets/js/goal-view.js?v=20261204-action-feedback4",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261204-action-feedback3",
+  "./assets/js/game.js?v=20261204-action-feedback4",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
