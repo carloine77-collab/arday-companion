@@ -1102,3 +1102,8 @@ header.top{position:relative}
  .settings-fullscreen .slot-content{grid-column:2!important}
  .settings-fullscreen .slot-actions{grid-column:2!important;justify-content:flex-start!important}
 }
+
+/* Override the legacy details[open] selectors: settings modules are now sections. */
+#drawer.settings-fullscreen .settings-module>.settings-module-content{display:grid!important}
+#drawer.settings-fullscreen .settings-module.is-collapsed>.settings-module-content{visibility:hidden!important;pointer-events:none!important}
+#drawer.settings-fullscreen .settings-module:not(.is-collapsed)>.settings-module-content{visibility:visible!important;pointer-events:auto!important}
