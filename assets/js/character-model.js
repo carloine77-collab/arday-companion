@@ -183,37 +183,53 @@
       // Tailoring is painted into the garment surface itself: vertex colors keep
       // every seam and panel on the same skinned topology, with no rigid overlays.
       const garmentColors=new Float32Array(garmentPositions.length);
-      const shirtBase=new T.Color(0xeee4d6),shirtPanel=new T.Color(0xe4d5c0),shirtSeam=new T.Color(0xb69d7e),shirtShadow=new T.Color(0xd1bea4);
-      const trouserBase=new T.Color(0x55515a),trouserPanel=new T.Color(0x625b60),trouserSeam=new T.Color(0x302f36),trouserHighlight=new T.Color(0x777078);
+      // The surface grid is sampled at 0.015 units. All garment marks below are
+      // deliberately wider than one sample so they survive vertex interpolation.
+      const shirtBase=new T.Color(0xeee4d6),shirtPanel=new T.Color(0xd7c7ad);
+      const shirtYoke=new T.Color(0xc7b18e),shirtTrim=new T.Color(0x8e7157);
+      const shirtShadow=new T.Color(0xbba58a),shirtAccent=new T.Color(0x9b6c56);
+      const trouserBase=new T.Color(0x55515a),trouserPanel=new T.Color(0x777078);
+      const trouserInset=new T.Color(0x393941),trouserTrim=new T.Color(0xb08e68);
+      const trouserHighlight=new T.Color(0x99909a);
       const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
-      const paint=(base,target,amount)=>base.clone().lerp(target,Math.max(0,Math.min(1,amount)));
+      const band=(distance,width,soft=.006)=>1-smooth(width,width+soft,Math.abs(distance));
+      const mix=(base,target,amount)=>base.clone().lerp(target,Math.max(0,Math.min(1,amount)));
       for(let i=0;i<garmentPositions.length;i+=3){
-        const x=garmentPositions[i],y=garmentPositions[i+1],z=garmentPositions[i+2],front=smooth(.025,.085,z);
+        const x=garmentPositions[i],y=garmentPositions[i+1],z=garmentPositions[i+2];
+        const ax=Math.abs(x),front=smooth(.015,.075,z),back=smooth(.015,.075,-z);
+        const visibleFace=Math.max(front,back);
         let color;
-        if((y>=.70&&y<1.24)||(Math.abs(x)>.29&&y>.60&&y<1.24)){
-          const placket=(1-smooth(.006,.016,Math.abs(x)))*smooth(.83,.89,y)*(1-smooth(1.13,1.17,y))*front;
-          const collarY=Math.abs(y-(1.205-.34*Math.abs(x)));
-          const collar=(1-smooth(.008,.019,collarY))*(1-smooth(.17,.23,Math.abs(x)))*front*smooth(.14,.23,y);
-          const pocketEdge=Math.min(Math.abs(Math.abs(x)-.125),Math.abs(y-.985),Math.abs(y-.915),Math.abs(Math.abs(x)-.158));
-          const pocket=(1-smooth(.005,.014,pocketEdge))*smooth(.09,.14,Math.abs(x)-.07)*front*smooth(.88,.92,y)*(1-smooth(1.0,1.035,y));
-          const shoulderSeam=(1-smooth(.006,.014,Math.abs(y-(1.105-.20*Math.abs(x)))))*front*smooth(.30,.38,Math.abs(x));
-          const sidePanel=smooth(.205,.235,Math.abs(x))*(1-smooth(.27,.295,Math.abs(x)));
-          const weave=(Math.sin(x*410+y*270)*Math.sin(z*350-y*190)+1)*.012;
-          color=paint(shirtBase,shirtPanel,sidePanel*.48+weave);
-          color.lerp(shirtShadow,Math.max(placket*.36,pocket*.25));
-          color.lerp(shirtSeam,Math.max(collar*.72,shoulderSeam*.62));
-          if(pocket>.35)color.lerp(shirtPanel,.24);
+        if((y>=.70&&y<1.24)||(ax>.29&&y>.60&&y<1.24)){
+          const torso=y>=.70&&y<1.24;
+          const sidePanel=smooth(.19,.22,ax)*(1-smooth(.29,.32,ax));
+          const yokeLine=band(y-(1.105-.16*ax),.014)*visibleFace*smooth(.29,.36,ax);
+          const collarLine=band(y-(1.205-.34*ax),.018)*front*(1-smooth(.18,.24,ax));
+          const placket=band(x,.018)*front*smooth(.80,.86,y)*(1-smooth(1.13,1.18,y));
+          const pocketX=band(ax-.135,.018),pocketTop=band(y-.985,.014),pocketBottom=band(y-.915,.014);
+          const pocketSide=band(ax-.164,.014);
+          const pocket=Math.max(Math.min(pocketX,pocketTop),Math.min(pocketX,pocketBottom),Math.min(pocketSide,smooth(.91,.94,y)*(1-smooth(.99,1.02,y))))*front;
+          const sleeveCuff=band(y-.735,.018)*visibleFace*(1-smooth(.29,.34,ax));
+          color=mix(shirtBase,shirtPanel,sidePanel*.78);
+          color.lerp(shirtYoke,Math.max(yokeLine*.9,smooth(1.055,1.075,y)*(1-smooth(1.13,1.15,y))*.48));
+          color.lerp(shirtShadow,Math.max(placket*.62,pocket*.45));
+          color.lerp(shirtTrim,Math.max(collarLine*.95,yokeLine*.52,sleeveCuff*.65));
+          color.lerp(shirtAccent,pocket*.42);
+          if(!torso)color.lerp(shirtPanel,smooth(.70,.75,y)*.18);
         }else{
-          const waistband=(1-smooth(.008,.022,Math.abs(y-.665)))*smooth(.22,.25,y);
-          const fly=(1-smooth(.006,.014,Math.abs(x-.018)))*smooth(.43,.47,y)*(1-smooth(.64,.67,y))*front;
-          const crease=(1-smooth(.006,.016,Math.abs(Math.abs(x)-.075)))*smooth(.29,.34,y)*(1-smooth(.59,.63,y))*front;
-          const pocketLine=(1-smooth(.006,.015,Math.abs(y-(.625-.20*(Math.abs(x)-.09)))))*smooth(.085,.105,Math.abs(x))*(1-smooth(.17,.20,Math.abs(x)))*front;
-          const sideStripe=(1-smooth(.007,.018,Math.abs(Math.abs(x)-.235)))*smooth(.28,.33,y)*(1-smooth(.62,.65,y));
-          const panel=smooth(.12,.19,Math.abs(x))*(1-smooth(.24,.28,Math.abs(x)));
-          const weave=(Math.sin(x*370+y*310)*Math.sin(z*330+y*170)+1)*.009;
-          color=paint(trouserBase,trouserPanel,panel*.35+weave);
-          color.lerp(trouserSeam,Math.max(waistband*.8,fly*.58,pocketLine*.72,sideStripe*.5));
-          color.lerp(trouserHighlight,crease*.28);
+          const waistband=band(y-.665,.025)*smooth(.20,.25,y);
+          const fly=band(x-.018,.018)*front*smooth(.43,.47,y)*(1-smooth(.63,.67,y));
+          const outerSeam=band(ax-.245,.018)*smooth(.27,.32,y)*(1-smooth(.62,.66,y));
+          const innerSeam=band(ax-.075,.018)*front*smooth(.28,.34,y)*(1-smooth(.60,.64,y));
+          const pocketTop=band(y-.625,.018),pocketAngle=band(y-(.585-.28*(ax-.10)),.018);
+          const pocketSide=band(ax-.175,.018);
+          const pocket=Math.max(Math.min(pocketTop,pocketSide),Math.min(pocketAngle,pocketSide))*front*smooth(.09,.12,ax);
+          const kneeBand=band(y-.365,.026)*visibleFace*(1-smooth(.16,.20,ax));
+          const kneePanel=smooth(.09,.12,ax)*(1-smooth(.20,.24,ax))*smooth(.32,.35,y)*(1-smooth(.40,.43,y));
+          const crease=band(ax-.105,.018)*front*smooth(.30,.34,y)*(1-smooth(.59,.63,y));
+          color=mix(trouserBase,trouserPanel,smooth(.105,.16,ax)*(1-smooth(.24,.28,ax))*.82);
+          color.lerp(trouserInset,Math.max(fly*.9,innerSeam*.72,pocket*.52));
+          color.lerp(trouserTrim,Math.max(waistband*.9,outerSeam*.7,kneeBand*.72));
+          color.lerp(trouserHighlight,Math.max(crease*.62,kneePanel*.46));
         }
         garmentColors[i]=color.r;garmentColors[i+1]=color.g;garmentColors[i+2]=color.b;
       }
