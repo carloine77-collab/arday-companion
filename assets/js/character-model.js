@@ -368,11 +368,11 @@
          makeGarmentPatch("shoe-collar-padding-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)>.17&&y>.172&&y<.205&&z<-.045,garmentPatchMaterials.shoeCollar,.014);
          // Four crossed lace rows, rather than flat horizontal bars.
          for(const laceY of [.139,.154,.169,.184]){
-           makeGarmentPatch("shoe-lace-cross-a-"+side+"-"+laceY,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.034&&Math.abs(y-(laceY+(x-side*.15)*.62))<.0035&&z>.158&&z<.225,garmentPatchMaterials.shoeLace,.023);
-           makeGarmentPatch("shoe-lace-cross-b-"+side+"-"+laceY,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.034&&Math.abs(y-(laceY-(x-side*.15)*.62))<.0035&&z>.158&&z<.225,garmentPatchMaterials.shoeLace,.023);
-           for(const eyeletSide of [-1,1])makeGarmentPatch("shoe-eyelet-"+side+"-"+laceY+"-"+eyeletSide,shoeSurface,(x,y,z)=>Math.hypot(x-(side*.15+eyeletSide*.032),y-laceY)<.0045&&z>.16&&z<.23,garmentPatchMaterials.shoeEyelet,.025);
+           makeGarmentPatch("shoe-lace-cross-a-"+side+"-"+laceY,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.034&&Math.abs(y-(laceY+(x-side*.15)*.62))<.008&&z>.158&&z<.225,garmentPatchMaterials.shoeLace,.023);
+           makeGarmentPatch("shoe-lace-cross-b-"+side+"-"+laceY,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.034&&Math.abs(y-(laceY-(x-side*.15)*.62))<.008&&z>.158&&z<.225,garmentPatchMaterials.shoeLace,.023);
+           for(const eyeletSide of [-1,1])makeGarmentPatch("shoe-eyelet-"+side+"-"+laceY+"-"+eyeletSide,shoeSurface,(x,y,z)=>Math.hypot(x-(side*.15+eyeletSide*.032),y-laceY)<.008&&z>.16&&z<.23,garmentPatchMaterials.shoeEyelet,.025);
          }
-         makeGarmentPatch("shoe-quarter-stitch-"+side,shoeSurface,(x,y,z)=>Math.abs(Math.abs(x-side*.15)-.232)<.003&&y>.105&&y<.155&&z>-.04&&z<.105,garmentPatchMaterials.stitch,.018);
+         makeGarmentPatch("shoe-quarter-stitch-"+side,shoeSurface,(x,y,z)=>Math.abs(Math.abs(x-side*.15)-.232)<.007&&y>.105&&y<.155&&z>-.04&&z<.105,garmentPatchMaterials.stitch,.018);
        }
        const mesh=(parent,g,m,name)=>{madeGeometries.add(g);const o=new T.Mesh(g,m);o.name=name||"";o.castShadow=false;o.receiveShadow=false;parent.add(o);return o};
       const ellipsoid=(parent,x,y,z,sx,sy,sz,material,name)=>{
