@@ -1303,11 +1303,12 @@ function applyActivityEffectsWithFeedback(effects){
 function maybeScheduleMoneyGiftLetter(at=Date.now()){
  const day=keyAt(at);
  if(s.moneyGiftLetterDay===day)return;
- s.moneyGiftLetterDay=day;
- s.pendingMoneyGiftLetter=null;
  if(s.introStage&&s.introStage!=='complete')return;
  if(s.introStage==='complete'&&!s.introFriendshipAwarded)return;
- if((Number(s.personalMoney)||0)<30||Math.random()>=.18)return;
+ if((Number(s.personalMoney)||0)<30)return;
+ s.moneyGiftLetterDay=day;
+ s.pendingMoneyGiftLetter=null;
+ if(Math.random()>=.18)return;
  const date=new Date(at),hour=9+Math.floor(Math.random()*13),minute=Math.floor(Math.random()*60);
  const due=new Date(date.getFullYear(),date.getMonth(),date.getDate(),hour,minute,0,0).getTime();
  s.pendingMoneyGiftLetter={day,dueAt:due};
