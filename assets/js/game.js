@@ -2803,8 +2803,10 @@ function initArday3D(){
   [living,bedroom,kitchen,bathroom].forEach(classifyStaticRoomShadows);
   kitchen.visible=false;bedroom.visible=false;bathroom.visible=false;
   // Chibi life-sim character: sculpted organic surfaces with the existing animation pivots.
-  const characterModel=window.ArdayCharacterModel?.create(T,scene,stylizeCharacterMaterial);
-  if(!characterModel)throw new Error('Arday character model failed to initialize');
+  if(typeof window.ArdayCharacterModel?.create!=="function")throw new Error("Character model script did not load or failed to parse");
+  window.ArdayCharacterModelError=null;
+  const characterModel=window.ArdayCharacterModel.create(T,scene,stylizeCharacterMaterial);
+  if(!characterModel){const detail=window.ArdayCharacterModelError?.message;throw new Error(detail?"Character model build failed: "+detail:"Character model create() returned null without an exception report");}
   const {person,rig,body,pelvis,spine,spineUpper,head,eyeGroups,arms,legs,bones,shadow}=characterModel;
   const positions={sofa:[-2.55,0,.32],table:[2.4,0,1],window:[-2.3,0,-1.5],outside:[3.8,0,2],rug:[0,0,1.5],shelf:[3.8,0,-2.3],desk:[3.1,0,-1.3],center:[0,0,1.7],kitchen:[.65,0,-.05],bed:[-.55,.86,-1.07]};
   let target=new T.Vector3(0,0,1.7),pose='idle',phase=0,last=performance.now(),lastDraw=0,lastHotspotUpdate=0;
