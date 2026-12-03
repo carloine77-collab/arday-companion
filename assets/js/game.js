@@ -449,6 +449,26 @@ function eventChoicesLegacy(e){
  paper.append(meta,heading,body,signature);
  const actions=document.createElement('div');actions.className='note-detail-actions';
  const back=document.createElement('button');back.type='button';back.className='note-back';back.textContent='返回信箱';back.onclick=renderEvents;
+ if(e.moneyGiftAttachment){
+  const attachment=e.moneyGiftAttachment,amount=Math.max(0,Math.floor(Number(attachment.amount)||0));
+  const gift=document.createElement('section');gift.className='mail-reward-contents';
+  const caption=document.createElement('div');caption.className='mail-reward-heading';caption.textContent='A LITTLE SOMETHING · 给你的零用钱';
+  const row=document.createElement('div');row.className='mail-reward-row';
+  row.innerHTML='<span class="mail-reward-icon">¥</span><span><b>阿尔给你的钱</b><small>领取后存入共同账户，想吃什么就买一点</small></span><strong>¥'+amount.toLocaleString('zh-CN')+'</strong>';
+  gift.append(caption,row);paper.insertBefore(gift,signature);
+  if(attachment.claimed){
+   const claimed=document.createElement('div');claimed.className='mail-reward-claimed';claimed.textContent='已收下这份心意';paper.appendChild(claimed);
+  }else{
+   const claim=document.createElement('button');claim.type='button';claim.className='note-claim';claim.textContent='收下 ¥'+amount;
+   claim.onclick=()=>{
+    if(attachment.claimed)return;
+    attachment.claimed=true;s.money=(Number(s.money)||0)+amount;
+    moneyRecord('shared','income',amount,'阿尔来信附赠');
+    completeEvent(e,'收下信件附赠');save();render();eventChoicesLegacy(e);
+   };
+   actions.appendChild(claim);
+  }
+ }
  if(e.rewardBundle){
   const bundle=e.rewardBundle,rewards=document.createElement('section');rewards.className='mail-reward-contents';
   const caption=document.createElement('div');caption.className='mail-reward-heading';caption.textContent='SUPPLY DROP · 新手补给';rewards.appendChild(caption);
@@ -458,7 +478,7 @@ function eventChoicesLegacy(e){
   if(e.rewardClaimed){const claimed=document.createElement('div');claimed.className='mail-reward-claimed';claimed.textContent='礼包已领取';paper.appendChild(claimed)}
   else{const claim=document.createElement('button');claim.type='button';claim.className='note-claim';claim.textContent='领取新手礼包';claim.onclick=()=>{if(e.rewardClaimed)return;const count=Math.max(0,Math.min(10,Math.floor(Number(bundle.firstAid)||0)));for(let i=0;i<count;i++){const item=addInventoryItem('急救包','consumable');item.itemId='first-aid-kit'}const cashAmount=Math.max(0,Math.floor(Number(bundle.money)||0));s.money=(Number(s.money)||0)+cashAmount;if(cashAmount&&typeof moneyRecord==='function')moneyRecord('shared','income',cashAmount,'新手礼包');e.rewardClaimed=true;e.rewardClaimedAt=Date.now();save();render();eventChoicesLegacy(e)};actions.appendChild(claim)}
  }
- const ack=document.createElement('button');ack.type='button';ack.className='note-ack';ack.textContent='收好这张纸条';ack.onclick=()=>{completeEvent(e,'已阅');save();renderEvents()};
+ const ack=document.createElement('button');ack.type='button';ack.className='note-ack';ack.textContent=e.moneyGiftAttachment&&!e.moneyGiftAttachment.claimed?'暂时收起':'收好这张纸条';ack.onclick=()=>{if(e.moneyGiftAttachment&&!e.moneyGiftAttachment.claimed){renderEvents();return}completeEvent(e,'已阅');save();renderEvents()};
  actions.prepend(back);actions.appendChild(ack);$('choices').replaceChildren(paper,actions);$('drawer').classList.add('open');
 }
 const mailboxView=window.ArdayMailboxView.create({state:s,$,save,refreshTopActions,eventChoices,confirmGameAction,toast});
@@ -1280,9 +1300,43 @@ function applyActivityEffectsWithFeedback(effects){
  const gains={};for(const key of Object.keys(before)){const delta=(Number(s[key])||0)-before[key];if(delta>0)gains[key]=delta;}
  if(Object.keys(gains).length)arday3D?.showStatGain?.(gains);
 }
+function maybeScheduleMoneyGiftLetter(at=Date.now()){
+ const day=keyAt(at);
+ if(s.moneyGiftLetterDay===day)return;
+ s.moneyGiftLetterDay=day;
+ s.pendingMoneyGiftLetter=null;
+ if(s.introStage&&s.introStage!=='complete')return;
+ if(s.introStage==='complete'&&!s.introFriendshipAwarded)return;
+ if((Number(s.personalMoney)||0)<30||Math.random()>=.18)return;
+ const date=new Date(at),hour=9+Math.floor(Math.random()*13),minute=Math.floor(Math.random()*60);
+ const due=new Date(date.getFullYear(),date.getMonth(),date.getDate(),hour,minute,0,0).getTime();
+ s.pendingMoneyGiftLetter={day,dueAt:due};
+}
+function deliverMoneyGiftLetter(at=Date.now()){
+ const pending=s.pendingMoneyGiftLetter;
+ if(!pending||Number(pending.dueAt)>at)return false;
+ s.pendingMoneyGiftLetter=null;
+ const balance=Math.max(0,Math.floor(Number(s.personalMoney)||0));
+ if(balance<5)return false;
+ const amount=Math.min(balance,100,Math.max(5,Math.floor(balance*(.08+Math.random()*.10))));
+ const library=window.ArdayLetterCopy;
+ const letter=library?.generateMoneyGift?.({random:Math.random,amount});
+ if(!letter)return false;
+ s.personalMoney=balance-amount;
+ moneyRecord('personal','expense',amount,'给你的信件附赠',at);
+ const e=addEvent(letter.title,letter.detail,'arday-letter');
+ if(!e){s.personalMoney+=amount;moneyRecord('personal','income',amount,'信件未成功送达，退回附赠',at);return false;}
+ e.created=at;e.letterId=letter.id;e.letterTopic='money-gift';
+ e.moneyGiftAttachment={amount,claimed:false};
+ s.lastMoneyGiftLetterAt=at;
+ s.ardayLetterHistory=Array.isArray(s.ardayLetterHistory)?s.ardayLetterHistory:[];
+ s.ardayLetterHistory.unshift(letter.id);s.ardayLetterHistory=s.ardayLetterHistory.slice(0,12);
+ return true;
+}
 function processActivityAt(value,options={}){
  const offlineReplay=!!options.offlineReplay;
  const d=new Date(value),hour=d.getHours(),key=ensureScheduleAt(d),hourKey=key+'-'+hour;
+ maybeScheduleMoneyGiftLetter(d.getTime());deliverMoneyGiftLetter(d.getTime());
  if(s.lastUnifiedHourKey===hourKey)return false;
  // An immediate interaction may never leak into the next scheduled hour.
  if(s.activeInteraction)s.activeInteraction=null;
@@ -1634,7 +1688,7 @@ function sharedGoalCatalog(){
     s.goalArchive.unshift(archived);s.goalArchive=s.goalArchive.slice(0,100);
     s.sharedGoalHistory.unshift({id:g.id,title:g.title,completedAt:at,reward});
     s.sharedGoalHistory=s.sharedGoalHistory.slice(0,30);
-    change({friend:2,fun:3,love:2});
+    change({friend:2,fun:3,love:1});
     addEvent('你们完成了一件共同计划','「'+g.title+'」已经完成。获得随机属性奖励：'+(reward.label?reward.label+' '+(reward.delta<0?'-':'+')+reward.amount:'属性已满')+'。那些零碎的时间，最后真的拼成了一件事。','daily');
     remember('shared-goal','共同完成：'+g.title,3);
     say('原来一起做一件事，最后会留下这样的感觉。');
