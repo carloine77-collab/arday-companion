@@ -2136,7 +2136,7 @@ function renderEntertainmentHome(){
 }
 function runEntertainmentSpin(){
  const today=entertainmentDay();if(s.entertainmentDailySpinDay===today){toast('今天已经抽取过了');return}
- const prizes=[6,12,30,68,128,328,628],weights=[400,270,160,90,55,22,3];let roll=Math.random()*weights.reduce((a,b)=>a+b,0),index=0;
+ const prizes=[6,12,30,68,128,328,628],weights=[14,14,14,14,14,15,15];let roll=Math.random()*weights.reduce((a,b)=>a+b,0),index=0;
  while(index<6&&roll>=weights[index]){roll-=weights[index];index++}
  const prize=prizes[index];s.entertainmentDailySpinDay=today;s.money=(Number(s.money)||0)+prize;save();
  const choices=$('choices');choices.innerHTML=entertainmentPoster('幸运抽取','DAILY PRIZE','<div class="entertainment-prize-poster"><span>¥</span><strong>6　12　30</strong><b>68　128</b><small>328　/　628</small></div>')+'<section class="entertainment-draw"><div class="entertainment-prize-grid">'+prizes.map((v,i)=>'<div class="entertainment-prize-tile" data-prize-index="'+i+'"><small>NO. '+String(i+1).padStart(2,'0')+'</small><strong>'+v+'</strong><span>¥</span></div>').join('')+'</div><div class="entertainment-draw-result" aria-live="polite">抽取中</div></section>';
