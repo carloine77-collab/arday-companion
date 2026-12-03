@@ -3718,11 +3718,11 @@ if(moving)phase+=dt*9;
    
     }
     if(activeActivity==='idle'&&!moving&&pose==='idle'){
-      const breath=Math.sin(t*.0017);
-      spine.rotation.x=breath*.012;spineUpper.rotation.x=Math.sin(t*.0017-.35)*.018;
-      head.rotation.x=Math.sin(t*.0011-.8)*.012;
-      arms[0].shoulder.rotation.x=Math.sin(t*.0015)*.012;
-      arms[1].shoulder.rotation.x=-Math.sin(t*.0015)*.012;
+      // Keep the standing idle root and skeleton on a stable ground-level rest pose.
+      rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1,1);
+      body.position.set(0,0,0);body.rotation.set(0,0,0);
+      bones.forEach(bone=>bone.rotation.set(0,0,0));
+      legs.forEach(leg=>{leg.hip.position.y=.13});
      }
      if(activeActivity==='sleep'&&pose==='sleep'&&!moving)eyeGroups.forEach(g=>{g.scale.y=.055});
    if(t>lastBlink&&activeActivity!=='sleep'){eyeGroups.forEach(g=>{g.scale.y=.12});setTimeout(()=>{if(activeActivity!=='sleep')eyeGroups.forEach(g=>{g.scale.y=1})},90);lastBlink=t+2400+Math.random()*2600;}
