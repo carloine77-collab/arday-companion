@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v428-house-geometry3";
+const CACHE_NAME = "arday-shell-v429-house-geometry4";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -50,7 +50,7 @@ const APP_SHELL = [
   "./assets/js/goal-view.js?v=20261204-action-feedback4",
   "./assets/js/house-data.js?v=20261204-house-geometry2",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261204-house-geometry3",
+  "./assets/js/game.js?v=20261204-house-geometry4",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
