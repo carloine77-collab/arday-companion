@@ -2604,7 +2604,7 @@ function initArday3D(){
   const {person,rig,body,pelvis,spine,spineUpper,head,eyeGroups,arms,legs,bones,shadow}=characterModel;
   const positions={sofa:[-2.55,0,.32],table:[2.4,0,1],window:[-2.3,0,-1.5],outside:[3.8,0,2],rug:[0,0,1.5],shelf:[3.8,0,-2.3],desk:[3.1,0,-1.3],center:[0,0,1.7],kitchen:[.65,0,-.05],bed:[-.55,.86,-1.07]};
   let target=new T.Vector3(0,0,1.7),pose='idle',phase=0,last=performance.now(),lastDraw=0,lastHotspotUpdate=0;
-  let activeActivity='idle',activityFacing=person.rotation.y,idleNextMove=performance.now()+900,idleWalkStartedAt=0,idleNextGesture=performance.now()+4200,idleGestureUntil=0,basePose='idle',walkRoute=[],walkIndex=0,walkPauseUntil=0,lastBlink=performance.now()+2600,wakeStartedAt=0,wakeLookAt=0,seatedHeight=0;
+  let activeActivity='idle',activityFacing=person.rotation.y,idleNextMove=performance.now()+900,idleWalkStartedAt=0,idleNextGesture=performance.now()+4200,idleGestureUntil=0,basePose='idle',walkRoute=[],walkIndex=0,walkPauseUntil=0,lastBlink=performance.now()+2600,wakeStartedAt=0,wakeLookAt=0,seatedHeight=0,activityTargetY=0,activityScaleY=1,wakeExitTarget=null,wakeExitLanding=false;
   let roomMode='living',theta=.68,phi=1.08,radius=13.4,targetTheta=.68,targetPhi=1.08,targetRadius=13.4,cameraTarget=new T.Vector3(0,1,0),hallCameraOffset=new T.Vector3();
   function applyCamera(){targetPhi=Math.max(roomMode==='hall'?.78:.48,Math.min(roomMode==='hall'?1.48:1.42,targetPhi));targetRadius=roomMode==='hall'?Math.max(28,Math.min(175,targetRadius)):Math.max(7.2,Math.min(21,targetRadius))}
   function syncCamera(dt=1){const ease=1-Math.exp(-dt*13);theta+=(targetTheta-theta)*ease;phi+=(targetPhi-phi)*ease;radius+=(targetRadius-radius)*ease;camera.position.set(cameraTarget.x+radius*Math.sin(phi)*Math.sin(theta),cameraTarget.y+radius*Math.cos(phi),cameraTarget.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(cameraTarget);
@@ -3200,10 +3200,10 @@ function persistFurniture(item){
   }
   function updateActivity(a,anchorOverride,roomOverride,furnitureIdOverride){
    const act=normalizeActivity(a),meta=activityMeta[act]||{location:'center',pose:act==='idle'?'idle':'wave',anchor:'default'};
-   activeActivity=act;
+   activeActivity=act;wakeExitTarget=null;wakeExitLanding=false;
    if(roomMode==='hall'){person.visible=true;pose='idle';basePose='idle';walkRoute=[];walkIndex=0;walkPauseUntil=0;rig.rotation.set(0,0,0);rig.position.set(0,0,0);eyeGroups.forEach(g=>g.scale.y=1);return;}
    const requestedCharacterRoom=privateRoomKeys.includes(roomOverride)?roomOverride:null;const characterRoom=requestedCharacterRoom&&s.roomUnlocks?.[requestedCharacterRoom]?requestedCharacterRoom:(act==='sleep'&&s.roomUnlocks?.bedroom?'bedroom':'living');person.visible=characterRoom===roomMode;
-   const anchor=anchorOverride||meta.anchor||'default';let p=positions[meta.location]||positions.center,faceAngle=person.rotation.y,poseOverride=null,sleepingOnLoftBed=false,seatFurniture=null;
+   const anchor=anchorOverride||meta.anchor||'default';let p=positions[meta.location]||positions.center,faceAngle=person.rotation.y,poseOverride=null,sleepingOnLoftBed=false,seatFurniture=null,wakeExitPosition=null;
    const furniture=(predicate,room=characterRoom)=>furnitureRegistry.filter(it=>it.room===room&&predicate(it));
    const nearest=(items,origin)=>items.sort((a,b)=>Math.hypot(a.group.position.x-origin.x,a.group.position.z-origin.z)-Math.hypot(b.group.position.x-origin.x,b.group.position.z-origin.z))[0];
    const nearestSeat=(origin,room=characterRoom,maxDistance=2.6)=>{
@@ -3256,11 +3256,13 @@ function persistFurniture(item){
       // The loft mattress is elevated; its long axis follows local X rather than local Z.
       const offset=new T.Vector3(.88,2.68,0).applyAxisAngle(new T.Vector3(0,1,0),bed.group.rotation.y);
       p=[bed.group.position.x+offset.x,bed.group.position.y+offset.y,bed.group.position.z+offset.z];faceAngle=bed.group.rotation.y+Math.PI/2;
+
      }else{
       const half=(Number(bed.depth)||3.42)/2,headBack=2.585,clearance=.16,z=Math.min(half-.2,Math.max(.98,headBack-half+clearance)),mattressY=Math.max(.35,Math.min(1.35,resolveSeatSurfaceY(bed,.92)-bed.group.position.y+.035)),offset=new T.Vector3(0,mattressY,z).applyAxisAngle(new T.Vector3(0,1,0),bed.group.rotation.y);
       p=[bed.group.position.x+offset.x,bed.group.position.y+offset.y,bed.group.position.z+offset.z];faceAngle=bed.group.rotation.y;
+      const exitOffset=new T.Vector3(0,0,half+.62).applyAxisAngle(new T.Vector3(0,1,0),bed.group.rotation.y);wakeExitPosition=[bed.group.position.x+exitOffset.x,0,bed.group.position.z+exitOffset.z];
      }
-    }else if(act==='sleep'){p=[0,.08,1.35];faceAngle=0}
+    }else if(act==='sleep'){p=[0,.08,1.35];faceAngle=0;wakeExitPosition=[p[0],0,p[2]+.72]}
    }else if(['sink','piano','washingMachine','stove','shower','bathtub','toilet'].includes(anchor)){
     const kind=anchor;
     const item=furnitureIdOverride?furniture(it=>it.id===furnitureIdOverride&&furnitureKindForPlaced({name:it.name})===kind)[0]:nearest(furniture(it=>furnitureKindForPlaced({name:it.name})===kind,characterRoom),person.position);
@@ -3284,14 +3286,16 @@ function persistFurniture(item){
     const item=furnitureIdOverride?furniture(it=>it.id===furnitureIdOverride&&furnitureKindForPlaced({name:it.name})==='window')[0]:nearest(furniture(it=>furnitureKindForPlaced({name:it.name})==='window',characterRoom),person.position);
     if(item)standInFront(item,.72);else{p=[...positions.window];faceAngle=Math.PI}
    }
-   if(act==='wake'){person.position.set(...p);target.set(...p);wakeStartedAt=performance.now();wakeLookAt=wakeStartedAt+1550} else target.set(...p);pose=act==='idle'?'idle':(act==='wake'?'wake':(poseOverride||meta.pose||'wave'));activityFacing=faceAngle;if(['sofa','desk','shelf','table','chair','cushion','bouquet','bed','loftDesk','sink','piano','washingMachine','treadmill','dumbbellRack','combatTrainingRig','gameConsole','wallArt','window'].includes(anchor))person.rotation.y=faceAngle;
-   basePose=pose;seatedHeight=pose==='sit'?Math.max(.12,Math.min(1.05,resolveSeatSurfaceY(seatFurniture))):0;walkRoute=[];walkIndex=0;walkPauseUntil=0;
-   if(act==='walk'){walkRoute=['outside','window','rug','sofa','center'].map(k=>positions[k]);walkIndex=0;target.set(...walkRoute[0]);pose='walk'}
+   const requestedPose=act==='idle'?'idle':(act==='wake'?'wake':(poseOverride||meta.pose||'wave'));
+   if(act==='wake'){person.position.set(...p);target.set(...p);wakeStartedAt=performance.now();wakeLookAt=wakeStartedAt+1550;wakeExitTarget=sleepingOnLoftBed?null:(wakeExitPosition||[p[0],0,p[2]+.72])}else target.set(...p);
+   pose=requestedPose;activityFacing=faceAngle;if(['sofa','desk','shelf','table','chair','cushion','bouquet','bed','loftDesk','sink','piano','washingMachine','treadmill','dumbbellRack','combatTrainingRig','gameConsole','wallArt','window'].includes(anchor))person.rotation.y=faceAngle;
+   basePose=requestedPose;seatedHeight=requestedPose==='sit'?Math.max(.12,Math.min(1.05,resolveSeatSurfaceY(seatFurniture))):0;
+   activityTargetY=['sleep','bedRead','bedRest'].includes(requestedPose)?p[1]:0;activityScaleY=requestedPose==='sleep'&&sleepingOnLoftBed?.76:1;
+   walkRoute=[];walkIndex=0;walkPauseUntil=0;
+   if(act==='walk'){walkRoute=['outside','window','rug','sofa','center'].map(k=>positions[k]);walkIndex=0;target.set(...walkRoute[0]);pose='walk';basePose='walk'}
    if(act==='idle'){
-    // Idle is a true neutral state: keep the outer root on the floor and do not
-    // inherit the generic wave pose used by unspecified non-idle activities.
-    person.position.y=0;target.y=0;
-    // Enter a canonical rest pose once; idle frames do not animate the rig.
+    // Idle begins in a canonical neutral pose; the frame loop adds only subtle breathing.
+    person.position.y=0;target.y=0;activityTargetY=0;activityScaleY=1;
     rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1,1);
     body.position.set(0,0,0);body.rotation.set(0,0,0);
     pelvis.rotation.set(0,0,0);spine.rotation.set(0,0,0);spineUpper.rotation.set(0,0,0);head.rotation.set(0,0,0);
@@ -3299,8 +3303,13 @@ function persistFurniture(item){
     arms.forEach(a=>{a.shoulder.rotation.set(0,0,0);a.elbow.rotation.set(0,0,0);a.wrist.rotation.set(0,0,0);a.palm.rotation.set(0,0,0);a.fingers.forEach(f=>{f.base.rotation.set(0,0,0);f.tip.rotation.set(0,0,0)})});
     eyeGroups.forEach(g=>{g.scale.y=1});
     idleNextMove=Infinity;idleNextGesture=Infinity;idleGestureUntil=0;target.copy(person.position);
-}
-   rig.rotation.set(act==='wake'?-Math.PI/2:0,0,0);rig.position.set(0,rig.position.y,0);rig.scale.set(1,sleepingOnLoftBed?.76:1,1);eyeGroups.forEach(g=>{g.scale.y=act==='sleep'?.055:1});if(act==='sleep'||act==='wake'||(anchor==='bed'&&['read','rest'].includes(act)))rig.rotation.set(-Math.PI/2,0,0);
+   }
+   const approachDistance=Math.hypot(target.x-person.position.x,target.z-person.position.z);
+   if(!['idle','wake','walk'].includes(act)&&approachDistance>.42){pose='walk';target.y=0}
+   rig.rotation.y=0;rig.rotation.z=0;rig.position.x=0;rig.position.z=0;
+   if(act==='wake')rig.rotation.x=-Math.PI/2;
+   rig.scale.set(1,pose==='walk'?1:activityScaleY,1);
+   eyeGroups.forEach(g=>{g.scale.y=requestedPose==='sleep'&&pose!=='walk'?.055:1});
    body.position.y=pose==='sit'?-.48:0;legs.forEach(l=>{l.hip.position.y=pose==='sit'?-.17:.13;l.hip.rotation.x=pose==='sit'?-.84:0;l.knee.rotation.x=pose==='sit'?1.02:0});
    arms.forEach((arm,i)=>{arm.shoulder.rotation.z=(pose==='wave'&&i===1)?-.85:(pose==='sit'?.15:0);arm.elbow.rotation.x=pose==='sit'?-.84:pose==='sleep'?-.98:0});
   }
@@ -3575,10 +3584,14 @@ function persistFurniture(item){
     const dx=target.x-hallScene.center.x,dz=target.z-hallScene.center.z,len=Math.hypot(dx,dz);if(len>hallScene.radius){const k=hallScene.radius/len;target.x=hallScene.center.x+dx*k;target.z=hallScene.center.z+dz*k;}
     const follow=1-Math.exp(-dt*3);cameraTarget.x+=(person.position.x+hallCameraOffset.x-cameraTarget.x)*follow;cameraTarget.z+=(person.position.z+hallCameraOffset.z-cameraTarget.z)*follow;
    }
-   let delta=target.clone().sub(person.position),distance=delta.length(),moving=distance>.075;
-   if(moving){const step=Math.min(distance,(roomMode==='hall'?2.35:pose==='idleWalk'?1.7:1.55)*dt);person.position.add(delta.normalize().multiplyScalar(step));
+   let delta=new T.Vector3(target.x-person.position.x,0,target.z-person.position.z),distance=delta.length(),moving=distance>.075;
+   if(moving){const step=Math.min(distance,(roomMode==='hall'?2.35:pose==='idleWalk'?1.7:1.55)*dt);person.position.add(delta.clone().normalize().multiplyScalar(step));
     if(roomMode==='hall'){const dx=person.position.x-hallScene.center.x,dz=person.position.z-hallScene.center.z,len=Math.hypot(dx,dz);if(len>hallScene.radius){person.position.x=hallScene.center.x+dx/len*hallScene.radius;person.position.z=hallScene.center.z+dz/len*hallScene.radius;target.copy(person.position);}}
    }
+   person.position.y+=(target.y-person.position.y)*(1-Math.exp(-dt*5));
+   if(pose==='walk'&&activeActivity!=='walk'&&distance<.42){pose=basePose;target.y=activityTargetY;}
+   if(pose!=='wake'){const desiredRigX=['sleep','bedRead','bedRest'].includes(pose)?-Math.PI/2:0;rig.rotation.x+=(desiredRigX-rig.rotation.x)*(1-Math.exp(-dt*(moving?4.5:6)));}
+   rig.scale.y+=((pose==='walk'?1:activityScaleY)-rig.scale.y)*(1-Math.exp(-dt*5));
    if(pose==='walk'&&activeActivity==='walk'){if(moving)walkPauseUntil=0;else if(!walkPauseUntil)walkPauseUntil=t+650;else if(t>=walkPauseUntil){walkIndex=(walkIndex+1)%walkRoute.length;target.set(...walkRoute[walkIndex]);walkPauseUntil=0;}}
    const roamAllowed=false;
    if(roamAllowed&&pose!=='idleWalk'&&pose!=='wave'&&!moving&&t>idleNextMove){
@@ -3595,8 +3608,8 @@ function persistFurniture(item){
     if(Math.hypot(pick[0]-person.position.x,pick[2]-person.position.z)<1.25)pick=positions.outside;
     target.set(...pick);pose='idleWalk';idleWalkStartedAt=t;
    }
-   if(pose==='idleWalk'&&!moving&&distance<.075&&t>idleWalkStartedAt+350){pose=basePose;idleNextMove=t+1800+Math.random()*2600;}
-   // The entire character transform graph is immutable during true idle.
+   if(pose==='idleWalk'&&!moving&&distance<.075&&t>idleWalkStartedAt+350){if(wakeExitLanding){wakeExitLanding=false;pose='idle';target.y=0;}else{pose=basePose;idleNextMove=t+1800+Math.random()*2600;}}
+   // Keep full action animation asleep in idle; the breathing loop below adds subtle motion.
     if(activeActivity!=='idle'||moving||pose!=='idle'){
 if(moving)phase+=dt*9;
    if(moving){
@@ -3607,15 +3620,15 @@ if(moving)phase+=dt*9;
     legs.forEach((l,i)=>{
      const gait=phase+i*Math.PI,stride=Math.sin(gait),swing=Math.max(0,Math.cos(gait)),heelStrike=Math.max(0,-Math.cos(gait));
      l.hip.position.y+=(.13-l.hip.position.y)*.22;
-     l.hip.rotation.x=stride*.68;
-     l.knee.rotation.x=swing*.82;
+     l.hip.rotation.x=stride*.52;
+     l.knee.rotation.x=swing*.68;
      l.ankle.rotation.x+=(-(l.hip.rotation.x+l.knee.rotation.x)*.52-l.ankle.rotation.x)*.28;
      l.foot.rotation.x+=(heelStrike*.30-swing*.34-stride*.045-l.foot.rotation.x)*.38;
      l.toe.rotation.x+=(swing*.38-l.toe.rotation.x)*.34;
     });
     arms.forEach((a,i)=>{
      const armSwing=Math.sin(phase+i*Math.PI);
-     a.shoulder.rotation.x=armSwing*.52;
+     a.shoulder.rotation.x=armSwing*.42;
      a.shoulder.rotation.z=a.side*(.075+Math.sin(phase+i*Math.PI)*.055);
      a.elbow.rotation.x=-.16+Math.max(0,-armSwing)*.14;
      a.wrist.rotation.x=armSwing*.11;
@@ -3624,7 +3637,7 @@ if(moving)phase+=dt*9;
       finger.tip.rotation.x+=(.14-finger.tip.rotation.x)*.24;
      });
     });
-    const bounce=Math.abs(Math.sin(phase*2))*.035;
+    const bounce=Math.abs(Math.sin(phase*2))*.02;
     rig.position.y+=(bounce-rig.position.y)*.32;
     pelvis.rotation.x+=(Math.sin(phase)*.055-pelvis.rotation.x)*.18;
     pelvis.rotation.z+=(Math.sin(phase)*.035-pelvis.rotation.z)*.18;
@@ -3671,7 +3684,7 @@ if(moving)phase+=dt*9;
     });
     const torsoLean=pose==='sit'?-.10:writing?-.09:reading?-.07:cooking?-.055:weightTraining?.045:0;
     pelvis.rotation.x+=(torsoLean*.42-pelvis.rotation.x)*.055;spine.rotation.x+=(torsoLean*.34-spine.rotation.x)*.055;spineUpper.rotation.x+=(torsoLean*.24-spineUpper.rotation.x)*.055;spineUpper.rotation.z+=(0-spineUpper.rotation.z)*.08;
-    if(pose==='wake'){const progress=Math.max(0,Math.min(1,(t-wakeStartedAt)/5200)),turnSpeed=progress<.28?.85:progress<.72?1.35:2.1;rig.rotation.x+=(0-rig.rotation.x)*(1-Math.exp(-dt*turnSpeed));body.position.y+=(-.16*(1-progress)-body.position.y)*.075;body.rotation.x+=(-.18*(1-progress)-body.rotation.x)*.055;head.rotation.x+=((t>=wakeLookAt?-.08:-.22)-head.rotation.x)*.035;head.rotation.y+=((t>=wakeLookAt?.12:0)-head.rotation.y)*.025;if(progress>=1){pose='idle';basePose='idle';activeActivity='idle';rig.rotation.x=0;body.position.y=0;body.rotation.x=0;idleNextMove=t+6500;idleNextGesture=t+8500;}}
+    if(pose==='wake'){const progress=Math.max(0,Math.min(1,(t-wakeStartedAt)/5200)),turnSpeed=progress<.28?.85:progress<.72?1.35:2.1;rig.rotation.x+=(0-rig.rotation.x)*(1-Math.exp(-dt*turnSpeed));body.position.y+=(-.16*(1-progress)-body.position.y)*.075;body.rotation.x+=(-.18*(1-progress)-body.rotation.x)*.055;head.rotation.x+=((t>=wakeLookAt?-.08:-.22)-head.rotation.x)*.035;head.rotation.y+=((t>=wakeLookAt?.12:0)-head.rotation.y)*.025;if(progress>=1){basePose='idle';activeActivity='idle';rig.rotation.x=0;body.position.y=0;body.rotation.x=0;if(wakeExitTarget){pose='idleWalk';target.set(wakeExitTarget[0],person.position.y,wakeExitTarget[2]);wakeExitLanding=true;idleWalkStartedAt=t;}else{pose='idle';target.copy(person.position);}wakeExitTarget=null;idleNextMove=t+6500;idleNextGesture=t+8500;}}
 
     if(writing){head.rotation.x+=(-.13+Math.sin(t*.0018)*.025-head.rotation.x)*.035}
      if(reading&&Math.sin(t*.0011)>.985){head.rotation.y+=(.42-head.rotation.y)*.12;head.rotation.x+=((pose==='bedRead'?.04:-.08)-head.rotation.x)*.12}
@@ -3704,18 +3717,15 @@ if(moving)phase+=dt*9;
    
    
     }
-    // Hard-freeze every character pivot during stationary idle.
-     // Also neutralizes stale activity poses that bypassed the prior idle guard.
-     if(activeActivity==='idle'&&!moving){
-      rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1,1);
-      body.position.set(0,0,0);body.rotation.set(0,0,0);
-      // Reset every bone, including neck, palms and finger joints omitted by
-      // the earlier hand-maintained list. This prevents residual pose writes.
-      bones.forEach(bone=>bone.rotation.set(0,0,0));
-      legs.forEach(l=>{l.hip.position.y=.13;l.hip.rotation.set(0,0,0);l.knee.rotation.set(0,0,0);l.ankle.rotation.set(0,0,0);l.foot.rotation.set(0,0,0);l.toe.rotation.set(0,0,0)});
-      arms.forEach(a=>{a.shoulder.rotation.set(0,0,0);a.elbow.rotation.set(0,0,0);a.wrist.rotation.set(0,0,0);a.palm.rotation.set(0,0,0);a.fingers.forEach(f=>{f.base.rotation.set(0,0,0);f.tip.rotation.set(0,0,0)})});
+    if(activeActivity==='idle'&&!moving&&pose==='idle'){
+      const breath=Math.sin(t*.0017);
+      spine.rotation.x=breath*.012;spineUpper.rotation.x=Math.sin(t*.0017-.35)*.018;
+      head.rotation.x=Math.sin(t*.0011-.8)*.012;
+      arms[0].shoulder.rotation.x=Math.sin(t*.0015)*.012;
+      arms[1].shoulder.rotation.x=-Math.sin(t*.0015)*.012;
      }
-     if(t>lastBlink&&activeActivity!=='sleep'){eyeGroups.forEach(g=>{g.scale.y=.12});setTimeout(()=>{if(activeActivity!=='sleep')eyeGroups.forEach(g=>{g.scale.y=1})},90);lastBlink=t+2400+Math.random()*2600;}
+     if(activeActivity==='sleep'&&pose==='sleep'&&!moving)eyeGroups.forEach(g=>{g.scale.y=.055});
+   if(t>lastBlink&&activeActivity!=='sleep'){eyeGroups.forEach(g=>{g.scale.y=.12});setTimeout(()=>{if(activeActivity!=='sleep')eyeGroups.forEach(g=>{g.scale.y=1})},90);lastBlink=t+2400+Math.random()*2600;}
     updateFurnitureHotspots();
    renderer.render(scene,camera);lastDraw=t
    arday3D.raf=requestAnimationFrame(frame)}
