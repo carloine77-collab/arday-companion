@@ -2863,9 +2863,10 @@ function initArday3D(){
   }
   function setActiveFloor(floorId,mode='play'){
    const floor=s.house?.floors?.find(item=>item.id===floorId);
-   if(!floor||!floor.rooms?.some(room=>room.id===roomMode))return false;
+   const activeRoot=[living,bedroom,kitchen,bathroom].find(root=>root.userData.houseFloorId===floorId&&root.userData.houseRoomId===roomMode);
+   if(!floor||!activeRoot)return false;
    activeFloorId=floorId;floorDisplayMode=mode==='overview'?'overview':'play';
-   [living,bedroom,kitchen,bathroom].forEach(root=>{root.visible=root===({living,bedroom,kitchen,bathroom}[roomMode])&&window.ArdayHouseData.isFloorVisible(root.userData.houseFloorId,activeFloorId,floorDisplayMode)});
+   [living,bedroom,kitchen,bathroom].forEach(root=>{root.visible=root===activeRoot&&window.ArdayHouseData.isFloorVisible(root.userData.houseFloorId,activeFloorId,floorDisplayMode)});
    syncCamera(1);return true;
   }
   function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
