@@ -528,10 +528,10 @@ function renderEvents(){
  if(clearableSystem.length){
   const tools=document.createElement('div');tools.className='mailbox-tools';
   const clear=document.createElement('button');clear.type='button';clear.className='mailbox-clear-system';clear.textContent='一键删除';
-  clear.onclick=()=>{
+  clear.onclick=async()=>{
    const targets=s.events.filter(e=>e.category==='system'&&e.status==='open'&&!e.rewardBundle);
    if(!targets.length)return;
-   if(!confirm('将 '+targets.length+' 封系统提示标记为已读并删除？阿尔的来信和新手补给邮件不会受到影响。'))return;
+   if(!await confirmGameAction('删除系统提示','将 '+targets.length+' 封系统提示标记为已读并删除？阿尔的来信和新手补给邮件不会受到影响。'))return;
    const removed=new Set(targets.map(e=>e.id));
    s.events=s.events.filter(e=>!removed.has(e.id));
    save();refreshTopActions();renderEvents();
@@ -828,8 +828,8 @@ function renderSettings(){
  const slots=[1,2,3].map(n=>{const data=readSlot(n);return {n,data}});
  $('choices').innerHTML='<section class="settings-poster"><header class="settings-poster-head"><div class="settings-poster-mark">A<span>·</span>3</div><div class="settings-poster-kicker">ARDAY / PERSONAL ARCHIVE</div><h2>游戏设置</h2><div class="settings-poster-sub">SAVE YOUR DAYS, KEEP YOUR STORY</div></header><div class="settings-poster-body"><div class="settings-section-label"><span>存档管理</span><em>ARCHIVE SLOTS / 03</em></div><div class="settings-slots">'+slots.map(({n,data})=>'<article class="settings-slot '+(data?'is-occupied':'is-empty')+'" data-slot="'+n+'"><div class="slot-index"><small>DATA</small><b>0'+n+'</b></div><div class="slot-content"><strong>存档位 '+n+'</strong><span class="slot-status">'+(data?'已保存 · '+formatSavedAt(data.savedAt):'空存档位')+'</span></div><div class="slot-actions"><button type="button" class="slot-save" data-slot-save="'+n+'">保存</button><button type="button" class="slot-load" data-slot-load="'+n+'" '+(data?'':'disabled')+'>读取</button></div></article>').join('')+'</div><div class="settings-poster-foot"><span>ARDAY ARCHIVE SYSTEM</span><span>01 — 03</span></div><button class="settings-restart" id="settingsNewGame"><span>↻</span><b>新的开始</b><small>NEW JOURNEY</small></button></div></section>';
  document.querySelectorAll('[data-slot-save]').forEach(button=>button.onclick=()=>{const n=Number(button.dataset.slotSave);if(!Number.isInteger(n)||n<1||n>3)return;try{if(!save()){toast('当前进度保存失败');return}localStorage.setItem(slotKey(n),JSON.stringify({version:1,savedAt:Date.now(),state:s}));toast('已保存至存档位 '+n);renderSettings()}catch(error){console.error('Manual save failed:',error);toast('存档空间不足，保存失败')}});
- document.querySelectorAll('[data-slot-load]').forEach(button=>button.onclick=()=>{const n=Number(button.dataset.slotLoad),slot=readSlot(n);if(!slot){toast('这个存档位为空或已损坏');return}if(!confirm('读取存档位 '+n+' 将覆盖当前进度，确定继续吗？'))return;try{localStorage.setItem('arday-save-v2',JSON.stringify(slot.state));skipUnloadSave=true;location.reload()}catch(error){skipUnloadSave=false;console.error('Manual load failed:',error);toast('存档读取失败')}});
- $('settingsNewGame').onclick=()=>{if(!confirm('确定重新开始吗？当前游戏进度将被清除，三个手动存档位不会受到影响。'))return;try{localStorage.setItem(forceNewGameKey,'1');localStorage.removeItem('arday-save-v2');location.reload()}catch(error){console.error('New game reset failed:',error);localStorage.removeItem(forceNewGameKey);toast('重新开始失败，请检查浏览器存储空间')}};
+ document.querySelectorAll('[data-slot-load]').forEach(button=>button.onclick=async()=>{const n=Number(button.dataset.slotLoad),slot=readSlot(n);if(!slot){toast('这个存档位为空或已损坏');return}if(!await confirmGameAction('读取存档','读取存档位 '+n+' 将覆盖当前进度，确定继续吗？'))return;try{localStorage.setItem('arday-save-v2',JSON.stringify(slot.state));skipUnloadSave=true;location.reload()}catch(error){skipUnloadSave=false;console.error('Manual load failed:',error);toast('存档读取失败')}});
+ $('settingsNewGame').onclick=async()=>{if(!await confirmGameAction('重新开始','确定重新开始吗？当前游戏进度将被清除，三个手动存档位不会受到影响。'))return;try{localStorage.setItem(forceNewGameKey,'1');localStorage.removeItem('arday-save-v2');location.reload()}catch(error){console.error('New game reset failed:',error);localStorage.removeItem(forceNewGameKey);toast('重新开始失败，请检查浏览器存储空间')}};
  $('drawer').classList.add('open');
 }
 $('profileEntry').addEventListener('click',()=>{window.ArdayDungeonBoardRuntime?.pauseBoard?.();if($('drawer').classList.contains('open')&&$('drawerTitle').textContent==='人物档案'){$('drawer').classList.remove('open','profile-expanded');return}renderProfile()});
@@ -2124,31 +2124,27 @@ if(combatCommissionHeader&&!combatCommissionHeader.dataset.commissionBound){
 // Narrow runtime bridge for the separately maintained dungeon-board module.
 window.ArdayDungeonBoardRuntime={get state(){return s},$:id=>$(id),save:()=>save(),clamp:value=>clamp(value),addDungeonItem:id=>addDungeonItem(id),settleDungeonIfDue:at=>settleDungeonIfDue(at),pauseBoard:()=>pauseDungeonBoard(),showDungeon:()=>showDungeon()};
 
-function showInventoryUseConfirm(entity){
+function confirmGameAction(title,message,confirmLabel='确认',cancelLabel='取消'){
+ return new Promise(resolve=>{
+  const returnFocus=document.activeElement,overlay=document.createElement('div');overlay.className='inventory-use-backdrop';overlay.setAttribute('role','presentation');
+  const dialog=document.createElement('section');dialog.className='inventory-use-dialog';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','gameConfirmTitle');dialog.setAttribute('aria-describedby','gameConfirmMessage');dialog.tabIndex=-1;
+  const heading=document.createElement('h2');heading.id='gameConfirmTitle';heading.className='inventory-use-title';heading.textContent=title;
+  const question=document.createElement('p');question.id='gameConfirmMessage';question.className='inventory-use-question';question.textContent=message;
+  const actions=document.createElement('div');actions.className='inventory-use-actions';
+  const confirm=document.createElement('button');confirm.type='button';confirm.className='inventory-use-confirm-button';confirm.textContent=confirmLabel;
+  const cancel=document.createElement('button');cancel.type='button';cancel.className='inventory-use-cancel-button';cancel.textContent=cancelLabel;
+  let settled=false;
+  const finish=value=>{if(settled)return;settled=true;overlay.remove();document.removeEventListener('keydown',onKeyDown);if(returnFocus?.isConnected)returnFocus.focus();resolve(value)};
+  const onKeyDown=event=>{if(event.key==='Escape'){event.preventDefault();finish(false);return}if(event.key!=='Tab')return;const nodes=[confirm,cancel];if(event.shiftKey&&document.activeElement===nodes[0]){event.preventDefault();nodes[1].focus()}else if(!event.shiftKey&&document.activeElement===nodes[1]){event.preventDefault();nodes[0].focus()}};
+  confirm.onclick=()=>finish(true);cancel.onclick=()=>finish(false);overlay.addEventListener('click',event=>{if(event.target===overlay)finish(false)});
+  actions.append(confirm,cancel);dialog.append(heading,question,actions);overlay.appendChild(dialog);document.body.appendChild(overlay);document.addEventListener('keydown',onKeyDown);confirm.focus();
+ });
+}
+async function showInventoryUseConfirm(entity){
  if(!entity||!['consumable','dungeon-item'].includes(entity.kind))return;
- document.querySelector('.inventory-use-backdrop')?.remove();
- const overlay=document.createElement('div');overlay.className='inventory-use-backdrop';overlay.setAttribute('role','presentation');
- const dialog=document.createElement('section');dialog.className='inventory-use-dialog';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','inventoryUseTitle');dialog.tabIndex=-1;
- const heading=document.createElement('h2');heading.id='inventoryUseTitle';heading.className='inventory-use-title';heading.textContent='使用道具';
- const question=document.createElement('p');question.className='inventory-use-question';question.textContent='确认向 Arday 使用「'+entity.name+'」吗？';
- const actions=document.createElement('div');actions.className='inventory-use-actions';
- const returnFocus=document.activeElement;
- const close=()=>{overlay.remove();document.removeEventListener('keydown',onKeyDown);if(returnFocus?.isConnected)returnFocus.focus()};
- const onKeyDown=event=>{
-  if(event.key==='Escape'){event.preventDefault();close();return}
-  if(event.key!=='Tab')return;
-  const focusable=[...dialog.querySelectorAll('button:not(:disabled),[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])')].filter(node=>!node.hidden);
-  if(!focusable.length){event.preventDefault();dialog.focus();return}
-  const first=focusable[0],last=focusable[focusable.length-1];
-  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
-  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
- };
- const confirm=document.createElement('button');confirm.type='button';confirm.className='inventory-use-confirm-button';confirm.textContent='确认';
- const cancel=document.createElement('button');cancel.type='button';cancel.className='inventory-use-cancel-button';cancel.textContent='取消';
- confirm.onclick=()=>{const index=s.inventory.findIndex(item=>item.id===entity.id);if(index<0){close();toast('这件道具已不在背包中');openTab('物品',true);return}close();if(entity.kind==='consumable')useConsumableItem(s.inventory[index],index);else useDungeonItem(s.inventory[index],index)};
- cancel.onclick=close;overlay.addEventListener('click',event=>{if(event.target===overlay)close()});
- actions.append(confirm,cancel);dialog.append(heading,question,actions);overlay.appendChild(dialog);document.body.appendChild(overlay);
- document.addEventListener('keydown',onKeyDown);confirm.focus();
+ const accepted=await confirmGameAction('使用道具','确认向 Arday 使用「'+entity.name+'」吗？');if(!accepted)return;
+ const index=s.inventory.findIndex(item=>item.id===entity.id);if(index<0){toast('这件道具已不在背包中');openTab('物品',true);return}
+ if(entity.kind==='consumable')useConsumableItem(s.inventory[index],index);else useDungeonItem(s.inventory[index],index);
 }
 function startArdayAwakening(){
  s.introStage='awakening';s.introWakePending=true;save();updateArday3D('wake',null,'living',null);
