@@ -1674,7 +1674,7 @@ function writeArdayLetter(at=Date.now(),trigger='daily',context={}){
 const activityLetterChance={
  read:.24,music:.25,listenRecords:.22,laundry:.20,tidy:.20,exercise:.18,
  playPiano:.28,computerPlay:.22,watchTV:.18,browseWeb:.18,program:.28,
- write:.30,chat:.32,rest:.16,cook:.30,walk:.22
+ write:.30,chat:.32,rest:.16,cook:.30,walk:.22,meal:.36,'meal-missed':.32
 };
 s.ardayPendingActivityLetters=Array.isArray(s.ardayPendingActivityLetters)?s.ardayPendingActivityLetters.filter(x=>x&&typeof x.trigger==='string'&&Number.isFinite(Number(x.dueAt))):[];
 function scheduleActivityLetter(trigger,sessionKey,at,event,context={}){
