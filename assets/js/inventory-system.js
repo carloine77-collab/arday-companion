@@ -1,7 +1,7 @@
 (()=>{
   const ingredientUnitPrices={rice:8,egg:3,vegetable:6,tomato:4,oil:5,flour:7,potato:5,beef:16,noodles:8,mushroom:9,tofu:6,bread:6,milk:8,cheese:12,onion:4,carrot:4,garlic:3,chicken:18,corn:6,strawberry:12,butter:9};
   function create(deps){
-    const {state,recipes,shopCatalog,ingredientNames,furnitureNameById,getShopFurnitureGroup,getScene,pantryCount,addEvent,toast,save,render,openTab,remember,saySystem,moneyRecord,$}=deps;
+    const {state,recipes,shopCatalog,ingredientNames,furnitureNameById,getShopFurnitureGroup,getScene,pantryCount,addEvent,toast,save,render,openTab,remember,saySystem,moneyRecord,$,feedback}=deps;
     function addInventoryItem(name,kind='food',id=null){const parts=name.split('·'),now=Date.now(),entity={id:id||('inv-'+now.toString(36)+'-'+Math.random().toString(36).slice(2,8)),name,kind,itemId:kind==='furniture'?parts.shift().trim():name,variant:kind==='furniture'?parts.join('·').trim():'',createdAt:now};if(name.startsWith('成品食物·'))entity.expiresAt=now+6*3600000;state.inventory.push(entity);return entity}
     function addItem(name){return addInventoryItem(name,'food')}
     function expireCookedMeals(now=Date.now()){
@@ -21,13 +21,15 @@
       return 0;
     }
     function recycleInventoryItem(index){
+      const before=feedback?.capture?.();
       const entity=state.inventory[index];if(!entity)return;const original=inventoryOriginalPrice(entity);if(original<=0){toast('该物品暂时无法回收');return}
       const refund=Math.round(original*.3),name=entity.name,isDungeonItem=entity.kind==='dungeon-item';state.inventory.splice(index,1);
       if(isDungeonItem||entity.exchangeCurrency==='points')state.points=(Number(state.points)||0)+refund;else{state.money=(Number(state.money)||0)+refund;moneyRecord('shared','income',refund,'背包回收：'+name)}
-      save();render();openTab('物品',true);toast('已回收：'+name);
+      const persisted=save();render();openTab('物品',true);if(feedback&&before)feedback.success('回收',before,persisted,name);else toast('已回收：'+name);
     }
     function recyclePantryIngredient(key){
-      const name=ingredientNames[key],original=ingredientUnitPrices[key];if(!name||!original||pantryCount(key)<=0)return;state.pantry[key]=pantryCount(key)-1;const refund=Math.round(original*.3);state.money=(Number(state.money)||0)+refund;moneyRecord('shared','income',refund,'食材回收：'+name);save();render();openTab('物品',true);toast('已回收：'+name);
+      const before=feedback?.capture?.();
+      const name=ingredientNames[key],original=ingredientUnitPrices[key];if(!name||!original||pantryCount(key)<=0)return;state.pantry[key]=pantryCount(key)-1;const refund=Math.round(original*.3);state.money=(Number(state.money)||0)+refund;moneyRecord('shared','income',refund,'食材回收：'+name);const persisted=save();render();openTab('物品',true);if(feedback&&before)feedback.success('回收',before,persisted,name);else toast('已回收：'+name);
     }
     function purchase(id,label,cost){
       const feedbackBefore=feedback?.capture?.();
@@ -37,7 +39,7 @@
       const starterFurnitureFree=!!(isStarterFurniture&&state.starterFurnitureSelections&&starterFurnitureCount<2);
       const actualCost=starterFurnitureFree?0:(Number(cost)||0);
       if(state.money<actualCost){toast('¥不足');return}
-      if(id.startsWith('buy-wallpaper-')||id.startsWith('buy-floor-')){const scene=getScene();if(!scene?.applyRoomFinish){toast('房间装修系统尚未就绪');return}const room=scene.applyRoomFinish(id);if(!room){toast('请先进入需要装修的房间');return}state.money-=actualCost;const roomLabel={living:'客厅',bedroom:'卧室',kitchen:'厨房',bathroom:'浴室'}[room]||'当前房间';const surface=id.startsWith('buy-wallpaper-')?'墙面':'地面';addEvent('你更换了房间饰面',roomLabel+'的'+surface+'已更换为'+label+'，其他房间保持原样。','player-action');remember('purchase','房间装修：'+roomLabel+' / '+label,2);saySystem('已经把'+roomLabel+'的'+surface+'换好了。');save();render();toast(roomLabel+surface+'装修完成：'+label);openTab('商店',true);return}
+      if(id.startsWith('buy-wallpaper-')||id.startsWith('buy-floor-')){const scene=getScene();if(!scene?.applyRoomFinish){toast('房间装修系统尚未就绪');return}const room=scene.applyRoomFinish(id);if(!room){toast('请先进入需要装修的房间');return}state.money-=actualCost;const roomLabel={living:'客厅',bedroom:'卧室',kitchen:'厨房',bathroom:'浴室'}[room]||'当前房间';const surface=id.startsWith('buy-wallpaper-')?'墙面':'地面';addEvent('你更换了房间饰面',roomLabel+'的'+surface+'已更换为'+label+'，其他房间保持原样。','player-action');remember('purchase','房间装修：'+roomLabel+' / '+label,2);saySystem('已经把'+roomLabel+'的'+surface+'换好了。');const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('装修完成',feedbackBefore,persisted,roomLabel+surface+label);else toast(roomLabel+surface+'装修完成：'+label);openTab('商店',true);return}
       if(id.startsWith('buy-recipe-')){
         const recipeId=id.slice('buy-recipe-'.length);
         if(!recipes[recipeId]){toast('菜谱信息不存在');return}
