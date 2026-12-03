@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v400-responsive-layout1";
+const CACHE_NAME = "arday-shell-v401-feature-modules1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -13,7 +13,8 @@ const APP_SHELL = [
 
   "./assets/css/dungeon-board.css?v=20261123-board-css-dedupe1",
   "./assets/css/ui-foundation.css?v=20261204-layout-tokens1",
-  "./assets/css/layout-system.css?v=20261204-responsive-layout1",\n  "./assets/js/game-config.js?v=20261129-flower-category-merge1",
+  "./assets/css/layout-system.css?v=20261204-responsive-layout1",
+  "./assets/js/game-config.js?v=20261129-flower-category-merge1",
   "./assets/js/furniture-catalog.js?v=20261129-functional-furniture1",
   "./assets/js/game-data/dungeon-data.js?v=20261121-long-progression1",
   "./assets/js/commission-data.js?v=20261129-special-task-expansion1",
@@ -40,8 +41,12 @@ const APP_SHELL = [
   "./assets/js/hall/hall-scene.js?v=20261122-exchange-label2",
   "./assets/js/dungeon-board.js?v=20261121-global-balance4",
   "./assets/js/game-data/exchange-data.js?v=20261122-exchange-terminal1",
+  "./assets/js/inventory-system.js?v=20261204-feature-modules1",
+  "./assets/js/mailbox-view.js?v=20261204-feature-modules1",
+  "./assets/js/career-rules.js?v=20261204-feature-modules1",
+  "./assets/js/exchange-system.js?v=20261204-feature-modules1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261204-phase1b",
+  "./assets/js/game.js?v=20261204-feature-modules1",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
