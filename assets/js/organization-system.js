@@ -44,6 +44,7 @@
       return progress?.day===keyAt(at)?Math.max(0,Math.min(3,Math.floor(Number(progress.count)||0))):0;
     }
     function grantCombatTrainingAttribute(at=Date.now()){
+      const feedbackBefore=feedback?.capture?.();
       const day=keyAt(at),count=combatTrainingDailyCount(at);
       if(count>=3)return {ok:false,reason:'今天的训练额度已用完'};
       const eligible=['strength','agility'].filter(key=>Number(state.attributes?.[key])<100);
@@ -55,7 +56,8 @@
       const label=key==='strength'?'力量':'敏捷';
       remember('combat-training','完成力量敏捷训练：'+label+' +1',1);
       say('今天的训练有了结果。'+label+'提高了 1 点。还剩 '+(2-count)+' 次训练额度。');
-      return {ok:true,key,count:count+1};
+      const persisted=save();if(feedback&&feedbackBefore)feedback.success('力量敏捷训练完成',feedbackBefore,persisted,label+' +1');
+      return {ok:true,key,count:count+1,saved:persisted};
     }
     function tapWoodenFish(){
       const feedbackBefore=feedback?.capture?.();
