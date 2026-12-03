@@ -17,7 +17,7 @@
       if((Number(state.points)||0)<price){toast('积分不足，还差 '+(price-(Number(state.points)||0))+' 积分');return false}
       const entity=addDungeonItem(id);if(!entity){toast('兑换失败');return false}
       state.points-=price;addEvent('兑换战斗物资',item.name+'已放入背包。','player-action');remember('purchase','积分兑换：'+item.name,2);
-      const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('兑换成功',feedbackBefore,persisted,item.name);else toast('兑换成功：'+item.name);return true;
+      const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('兑换成功',feedbackBefore,persisted);else toast('兑换成功：'+item.name);return true;
     }
     function purchaseTrainingFurniture(){
       const feedbackBefore=feedback?.capture?.();
@@ -28,7 +28,7 @@
       if(!entity){toast('兑换失败');return false}
       entity.originalPrice=price;entity.exchangePrice=price;entity.exchangeCurrency='points';state.points-=price;
       addEvent('兑换训练器材','力量敏捷训练架已放入背包，可摆放并加入日程。','player-action');remember('purchase','积分兑换：力量敏捷训练架',2);
-      const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('器材兑换成功',feedbackBefore,persisted,'力量敏捷训练架');else toast('兑换成功：力量敏捷训练架');return true;
+      const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('器材兑换成功',feedbackBefore,persisted);else toast('兑换成功：力量敏捷训练架');return true;
     }
     return Object.freeze({effectText,purchaseItem,purchaseTrainingFurniture});
   }
