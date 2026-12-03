@@ -2659,7 +2659,7 @@ function initArday3D(){
   // grounding decal; small decor casts only when its silhouette matters.
   const selectiveShadowDecor=/台灯|落地灯|花瓶|绿植|盆栽|雕塑|摆件|玩偶|烛台|台钟|鱼缸/;
   function classifyFurnitureShadows(group,{name,width,depth,wallAxis}){
-   const large=!wallAxis&&Number(width)*Number(depth)>=.92&&!/壁画|地毯/.test(name);
+   const large=!wallAxis&&Number(width)*Number(depth)>=.75&&!/壁画|地毯/.test(name);
    const selective=!wallAxis&&selectiveShadowDecor.test(name);
    group.userData.shadowClass=wallAxis?'wall-mounted':large?'large-furniture':selective?'selective-decor':'small-decor';
    group.userData.shadowCaster=large||selective;
