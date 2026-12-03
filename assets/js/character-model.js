@@ -171,56 +171,10 @@
       const lathe=(parent,profile,material,segments=32,scaleZ=1,name="")=>{
         const g=new T.LatheGeometry(profile.map(p=>new T.Vector2(p[0],p[1])),segments);g.computeVertexNormals();const o=mesh(parent,g,material,name);o.scale.z=scaleZ;return o;
       };
-      // Tailored garment construction: raised collar, front placket, pocket,
-      // sleeve cuffs, trouser waistband, panel seams and articulated knee folds.
-      const garmentTrim=mat(0xd7c9b8,.96),garmentShade=mat(0xaaa0a0,.98),stitch=mat(0x9b9290,.98);
-      const tubeOn=(parent,points,radius,material,name)=>{
-        const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
-        const geometry=new T.TubeGeometry(curve,Math.max(8,points.length*5),radius,6,false);
-        return mesh(parent,geometry,material,name);
-      };
-      const ringOn=(parent,radius,tube,material,name,y=0)=>{
-        const geometry=new T.TorusGeometry(radius,tube,8,32);
-        const ring=mesh(parent,geometry,material,name);ring.rotation.x=Math.PI/2;ring.position.y=y;return ring;
-      };
-      // Separate fabric volumes give sleeves and trouser legs a real silhouette
-      // instead of relying only on the body mesh's painted material regions.
-      for(const arm of arms){
-        const upperSleeve=mesh(arm.shoulder,new T.CylinderGeometry(.066,.084,.285,24,5,true),shirt,"shirt-upper-sleeve");
-        upperSleeve.position.set(arm.side*.06,-.125,0);
-        upperSleeve.rotation.z=Math.atan2(-arm.side*.12,.25);
-        const lowerSleeve=mesh(arm.elbow,new T.CylinderGeometry(.054,.068,.245,24,5,true),shirt,"shirt-forearm-sleeve");
-        lowerSleeve.position.set(arm.side*.0175,-.11,.008);
-        lowerSleeve.rotation.z=Math.atan2(-arm.side*.035,.22);
-      }
-      for(const leg of legs){
-        const upperTrouser=mesh(leg.hip,new T.CylinderGeometry(.094,.108,.292,28,6,true),pants,"trouser-thigh-panel");
-        upperTrouser.position.set(0,-.1375,.008);
-        const lowerTrouser=mesh(leg.knee,new T.CylinderGeometry(.078,.087,.218,28,6,true),pants,"trouser-calf-panel");
-        lowerTrouser.position.set(0,-.105,.008);
-        ringOn(leg.ankle,.082,.009,garmentShade,"trouser-ankle-hem",-0.018);
-      }
-      // Garment details follow the torso and limb pivots during animation.
-      ringOn(spineUpper,.112,.014,garmentTrim,"shirt-raised-neckline",.105);
-      tubeOn(spineUpper,[[0,.055,.142],[0,-.035,.158],[0,-.13,.154],[0,-.205,.139]],.006,garmentShade,"shirt-front-placket");
-      const pocket=mesh(spineUpper,new T.BoxGeometry(.086,.092,.014),garmentTrim,"shirt-chest-pocket");
-      pocket.position.set(.135,-.055,.137);
-      const pocketFlap=mesh(spineUpper,new T.BoxGeometry(.092,.022,.018),garmentShade,"shirt-pocket-flap");
-      pocketFlap.position.set(.135,-.012,.148);
-      const shirtButtonMaterial=mat(0x9d8e7e,.72);
-      for(const y of [.025,-.045,-.115])ellipsoid(spineUpper,0,y,.163,.009,.009,.005,shirtButtonMaterial,"shirt-button");
-      for(const arm of arms){
-        ringOn(arm.wrist,.061,.012,garmentTrim,"shirt-sleeve-cuff",-0.012);
-        tubeOn(arm.shoulder,[[0,-.055,.066],[arm.side*.045,-.16,.071],[arm.side*.085,-.245,.065]],.004,stitch,"sleeve-panel-seam");
-      }
-      ringOn(pelvis,.226,.014,garmentShade,"trouser-waistband",-0.035);
-      tubeOn(pelvis,[[0,-.045,.166],[0,-.13,.171],[0,-.24,.16]],.0045,stitch,"trouser-front-rise");
-      for(const leg of legs){
-        const side=leg.side;
-        tubeOn(leg.hip,[[side*.082,-.055,.035],[side*.091,-.145,.055],[side*.084,-.245,.055]],.004,stitch,"trouser-outer-seam");
-        tubeOn(leg.knee,[[side*.035,-.015,.083],[0,-.045,.09],[-side*.035,-.015,.083]],.0045,garmentShade,"trouser-knee-crease");
-        tubeOn(leg.knee,[[side*.045,-.09,.078],[0,-.105,.086],[-side*.045,-.09,.078]],.0035,stitch,"trouser-knee-stitch");
-      }
+      // Clothing remains part of the unified skinned surface.
+      // Do not add rigid sleeve/trouser cylinders or raised trim here: those
+      // overlays do not share the body mesh skin weights and intersect it
+      // whenever the shoulder, elbow, hip or knee joints bend.
       // No character part contributes to, or receives, the room shadow map.
       person.traverse(object=>{if(object.isMesh){object.castShadow=false;object.receiveShadow=false}});
       // C prototype head: retain its faceted icosphere silhouette and facial spacing.
