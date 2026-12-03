@@ -234,7 +234,7 @@ s.activeInteraction=s.activeInteraction&&typeof s.activeInteraction==='object'?s
 const statKeys=['friend','bored','hate','love','energy','hunger','clean','fun','combat'];
 const scheduleEngine=window.ArdayScheduleEngine.create({state:s,furnitureActivities,activityMeta,activityDailyLimits,furnitureKindForPlaced,furnitureRequirementAvailable,hasCookableRecipe,eventAt,writeBlockForKey,renderCalendar,getStage:()=>$('stage'),normalizeActivity});
 const {decayActivityPreferences,recordActivityPreference,activityPreferenceScore,furnitureSatisfiesRequirement,hasAutonomyFurniture,autonomousFurnitureOptions,chooseAutonomousActivity,scheduledFurnitureIsValid,resolveScheduledActivity}=scheduleEngine;
-function save(){s.last=Date.now();try{if(localStorage.getItem(forceNewGameKey)==='1')return true;localStorage.setItem('arday-save-v2',JSON.stringify(s));return true}catch(e){console.error('Arday save failed:',e);return false}}
+function save(){s.last=Date.now();save.lastError='';try{if(localStorage.getItem(forceNewGameKey)==='1')return true;localStorage.setItem('arday-save-v2',JSON.stringify(s));return true}catch(e){save.lastError=e?.name==='QuotaExceededError'?'存储空间不足':'存档写入失败';console.error('Arday save failed:',e);return false}}
 function dailyChanceAttemptCount(at=Date.now()){const day=keyAt(at),record=s.dailyChanceAttempts||{};return record.day===day?Math.max(0,Math.floor(Number(record.count)||0)):0}
 function canMakeDailyChanceAttempt(at=Date.now()){return dailyChanceAttemptCount(at)<2}
 function consumeDailyChanceAttempt(label='概率判定',at=Date.now()){if(!canMakeDailyChanceAttempt(at)){toast('今天的申请与概率判定次数已用完（每日最多 2 次）');return false}s.dailyChanceAttempts={day:keyAt(at),count:dailyChanceAttemptCount(at)+1,lastLabel:String(label),lastAt:at};save();return true}
@@ -1483,7 +1483,7 @@ function perform(action,force=false,options={}){if(options.source==='furniture'|
 // The old sceneSwitch control was removed from the interface; kitchen access is contextual now.
 
 const {moneyRecord,ensurePersonalGoal,updatePersonalGoal,reviewPersonalSpending}=window.ArdayEconomy.create({state:s,has,hasPlaced,remember,addEvent,say,grantGoalReward:grantGoalAttributeReward});
-const actionFeedback=window.ArdayActionFeedback.create({state:s,toast});
+const actionFeedback=window.ArdayActionFeedback.create({state:s,toast,render,getSaveError:()=>save.lastError});
 const inventorySystem=window.ArdayInventorySystem.create({state:s,recipes,shopCatalog,ingredientNames,furnitureNameById,getShopFurnitureGroup:()=>shopFurnitureGroup,getScene:()=>arday3D,pantryCount,addEvent,toast,save,render,openTab,remember,saySystem,$,moneyRecord,feedback:actionFeedback});
 const {addInventoryItem,addItem,expireCookedMeals,inventoryOriginalPrice,recycleInventoryItem,recyclePantryIngredient,ingredientUnitPrices}=inventorySystem;
 let purchase=inventorySystem.purchase;
