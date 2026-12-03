@@ -1,9 +1,9 @@
 (()=>{
-  const create=(T,scene,stylizeMaterial)=>{
+  const create=(T,scene,stylizeCharacterMaterial)=>{
     let person=null;
     const madeGeometries=new Set(),madeMaterials=new Set();
     try{
-      const mat=(color,roughness=.84)=>{const m=stylizeMaterial(new T.MeshStandardMaterial({color,roughness,metalness:0,flatShading:false}));madeMaterials.add(m);return m};
+      const mat=(color,roughness=.84)=>{const m=stylizeCharacterMaterial(new T.MeshStandardMaterial({color,roughness,metalness:0,flatShading:false}));madeMaterials.add(m);return m};
       const skin=mat(0xe8b99d,.9),hair=mat(0xb7864e,.82),hairLight=mat(0xd2aa72,.78),shirt=mat(0xeee4d6,.94),pants=mat(0x55515a,.96),shoe=mat(0x51443f,.88),sole=mat(0x342e30,.9),eyeWhite=mat(0xfff8ef,.7),iris=mat(0x806d61,.55),pupil=mat(0x302827,.5),blush=mat(0xd99c87,.9);
       person=new T.Group();person.name="ArdayChibiCharacter";person.scale.set(1,.96,1);scene.add(person);
       const rig=new T.Group();rig.name="character-rig";person.add(rig);
