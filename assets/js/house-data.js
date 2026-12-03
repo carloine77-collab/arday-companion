@@ -95,6 +95,9 @@ function migrate(state){
   if(!floor.floorSlabs.some(item=>item&&item.id===slabId))floor.floorSlabs.push({id:slabId,roomId:spec.id,center:FLOOR.center.slice(),size:FLOOR.size.slice(),bounds:{...FLOOR.bounds},finishRoomKey:spec.id});
   const ceilingId=room.ceilingId||spec.id+'-ceiling';room.ceilingId=ceilingId;
   if(!floor.ceilings.some(item=>item&&item.id===ceilingId))floor.ceilings.push({id:ceilingId,roomId:spec.id,center:CEILING.center.slice(),size:CEILING.size.slice(),displayMode:'controlled-by-active-floor'});
+  const slabRecord=floor.floorSlabs.find(item=>item.id===slabId),ceilingRecord=floor.ceilings.find(item=>item.id===ceilingId);
+  slabRecord.structuralRole='inter-floor-slab';slabRecord.ceilingSurfaceId=ceilingId;
+  ceilingRecord.sourceSlabId=null;ceilingRecord.sourceFloorId=null;ceilingRecord.renderSource='standalone-ceiling';
   for(const wallSpec of WALLS){
    const wallId=spec.id+'-wall-'+wallSpec.side;
    let wall=floor.walls.find(item=>item&&item.id===wallId);
