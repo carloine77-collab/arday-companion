@@ -1483,7 +1483,8 @@ function perform(action,force=false,options={}){if(options.source==='furniture'|
 // The old sceneSwitch control was removed from the interface; kitchen access is contextual now.
 
 const {moneyRecord,ensurePersonalGoal,updatePersonalGoal,reviewPersonalSpending}=window.ArdayEconomy.create({state:s,has,hasPlaced,remember,addEvent,say,grantGoalReward:grantGoalAttributeReward});
-const inventorySystem=window.ArdayInventorySystem.create({state:s,recipes,shopCatalog,ingredientNames,furnitureNameById,getShopFurnitureGroup:()=>shopFurnitureGroup,getScene:()=>arday3D,pantryCount,addEvent,toast,save,render,openTab,remember,saySystem,$,moneyRecord});
+const actionFeedback=window.ArdayActionFeedback.create({state:s,toast});
+const inventorySystem=window.ArdayInventorySystem.create({state:s,recipes,shopCatalog,ingredientNames,furnitureNameById,getShopFurnitureGroup:()=>shopFurnitureGroup,getScene:()=>arday3D,pantryCount,addEvent,toast,save,render,openTab,remember,saySystem,$,moneyRecord,feedback:actionFeedback});
 const {addInventoryItem,addItem,expireCookedMeals,inventoryOriginalPrice,recycleInventoryItem,recyclePantryIngredient,ingredientUnitPrices}=inventorySystem;
 let purchase=inventorySystem.purchase;
 const originalPurchase=purchase;
@@ -1916,7 +1917,7 @@ function showDungeon(){window.ArdayDungeonBoardRuntime?.pauseBoard?.();commissio
 const exchangeData=window.ArdayExchangeData||{itemCatalog:{},typeLabels:{},exchangePrices:{}};
 if(!window.ArdayExchangeData)console.error('[Arday] exchange-data.js 未加载；游戏主体将继续初始化，但副本兑换目录暂不可用。');
 const {itemCatalog:DUNGEON_ITEM_CATALOG,typeLabels:DUNGEON_ITEM_TYPE_LABELS,exchangePrices:DUNGEON_EXCHANGE_PRICES}=exchangeData;
-const organizationSystem=window.ArdayOrganizationSystem.create({state:s,factions:ARDAY_FACTIONS,itemCatalog:DUNGEON_ITEM_CATALOG,keyAt,dayKey,clamp,save,remember,say,toast,ensureScheduleAt,writeBlockForKey,render,presentActivity,renderCalendar,$,addDungeonItem,addEvent});
+const organizationSystem=window.ArdayOrganizationSystem.create({state:s,factions:ARDAY_FACTIONS,itemCatalog:DUNGEON_ITEM_CATALOG,keyAt,dayKey,clamp,save,remember,say,toast,ensureScheduleAt,writeBlockForKey,render,presentActivity,renderCalendar,$,addDungeonItem,addEvent,feedback:actionFeedback});
 function addDungeonItem(id){const data=DUNGEON_ITEM_CATALOG[id];if(!data)return null;const item=addInventoryItem(data.name,'dungeon-item');item.itemId=id;item.icon=data.icon;item.originalPrice=Number(window.ArdayExchangeData?.exchangePrices?.[id])||0;return item}
 const commissionSystem=window.ArdayCommissionSystem.create({state:s,keyAt,addDungeonItem,grantPoints,save});
 function discoverSpecialCommission(at=Date.now()){
@@ -2213,7 +2214,7 @@ function showRanking(){
  $('choices').innerHTML='<section class="leader-cover"><div class="leader-cover-glow"></div><div class="leader-cover-copy"><small>ARDAY GUILD · 1,000 REGISTERED</small><h2>积分排行榜</h2><span>RANKED BY POINTS</span></div><div class="leader-cover-insignia">榜</div></section><section class="leader-self"><div><small>MY POSITION</small><b>#'+board.rank.toLocaleString('zh-CN')+'</b></div><div class="leader-self-score"><small>我的积分</small><strong>'+s.rankPoints.toLocaleString('zh-CN')+'</strong></div></section><section class="leader-podium-wrap"><div class="leader-podium-grid">'+podium+'</div></section><section class="leader-list"><div class="leader-list-caption">TOP 10 · PERSONAL SCORE</div>'+rest+'</section>';
  $('drawer').classList.add('open');
 }
-const exchangeSystem=window.ArdayExchangeSystem.create({state:s,itemCatalog:DUNGEON_ITEM_CATALOG,prices:DUNGEON_EXCHANGE_PRICES,addDungeonItem,addInventoryItem,toast,addEvent,remember,save,render});
+const exchangeSystem=window.ArdayExchangeSystem.create({state:s,itemCatalog:DUNGEON_ITEM_CATALOG,prices:DUNGEON_EXCHANGE_PRICES,addDungeonItem,addInventoryItem,toast,addEvent,remember,save,render,feedback:actionFeedback});
 function exchangeEffectText(item){return exchangeSystem.effectText(item)}
 function purchaseDungeonExchangeItem(id){return exchangeSystem.purchaseItem(id)}
 function purchaseCombatTrainingFurniture(){return exchangeSystem.purchaseTrainingFurniture()}
@@ -2255,7 +2256,7 @@ function showExchange(activeType='all'){
  });
  $('drawer').classList.add('open');
 }
-const goalView=window.ArdayGoalView.create({state:s,$,ensurePersonalGoal,commissionSystem,grantEntertainmentBalloonCommissionChance,save,render,toast});
+const goalView=window.ArdayGoalView.create({state:s,$,ensurePersonalGoal,commissionSystem,grantEntertainmentBalloonCommissionChance,save,render,toast,feedback:actionFeedback});
 function showGoals(tab='personal'){return goalView.show(tab)}
 
 /* Three.js room system. Simulation state remains authoritative. */
