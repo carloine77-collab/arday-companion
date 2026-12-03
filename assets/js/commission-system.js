@@ -100,7 +100,7 @@
     const pool=(data.moduleStats?.combat||[]).filter(key=>clamp(state.attributes?.[key])<100);
     const statKey=pick(pool);if(statKey){state.attributes[statKey]=clamp(state.attributes[statKey])+1;state.combat=Math.round(Object.values(state.attributes||{}).reduce((sum,value)=>sum+(Number(value)||0),0)/5)}
     const points=Math.max(0,Math.floor(Number(task.rewardPoints)||20));if(points&&typeof grantPoints==='function')grantPoints(points);
-    task.status='completed';task.claimedAt=at;task.reward={statKey,points};if(typeof save==='function')save();
+    task.status='completed';task.claimedAt=at;task.reward={statKey,points};
     return {ok:true,statKey,statLabel:statKey?data.statLabels[statKey]:'',points};
    }
    function record(signal,at=Date.now()){
