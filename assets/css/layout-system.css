@@ -1,0 +1,482 @@
+/* Arday layout system — structural rules only; component art direction remains in feature stylesheets. */
+:root {
+  --ui-safe-top: env(safe-area-inset-top, 0px);
+  --ui-safe-right: env(safe-area-inset-right, 0px);
+  --ui-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --ui-safe-left: env(safe-area-inset-left, 0px);
+  --ui-gutter-desktop: 14px;
+  --ui-gutter-tablet: 18px;
+  --ui-gutter-mobile: 8px;
+  --ui-layout-gap: 9px;
+  --ui-footer-row-height: 60px;
+  --ui-footer-mobile-height: 104px;
+  --ui-header-gap: 7px;
+  --ui-scrollbar-size: 5px;
+  --ui-scrollbar-thumb: #b7a58c;
+  --ui-scrollbar-track: #e8dfd1;
+  --ui-font-micro: 9px;
+  --ui-font-small: 10px;
+  --ui-font-body: 12px;
+  --ui-font-large: 15px;
+  --ui-font-title: 18px;
+  --ui-space-1: 4px;
+  --ui-space-2: 7px;
+  --ui-space-3: 10px;
+  --ui-space-4: 14px;
+  --ui-space-5: 18px;
+  --ui-space-6: 24px;
+}
+
+/* One viewport model: the app owns the area above the fixed navigation. */
+html,
+body {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  overflow: hidden;
+}
+
+.app {
+  width: 100%;
+  height: calc(100vh - var(--ui-footer-row-height) - var(--ui-safe-bottom));
+  height: calc(100svh - var(--ui-footer-row-height) - var(--ui-safe-bottom));
+  height: calc(100dvh - var(--ui-footer-row-height) - var(--ui-safe-bottom));
+  min-height: 0;
+  max-width: 1100px;
+  padding: calc(8px + var(--ui-safe-top)) var(--ui-gutter-desktop) 8px;
+  gap: var(--ui-layout-gap);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.top,
+.identity-line,
+.identity,
+.identity-copy,
+.top .chat,
+.play-area,
+.stats,
+.stage,
+.bottom,
+.toolbar,
+.bottom-actions {
+  min-width: 0;
+}
+
+.top {
+  grid-template-columns: auto minmax(260px, 1fr);
+  grid-template-rows: auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 0;
+}
+
+.top .chat {
+  width: 100%;
+  max-width: none;
+  height: 43px;
+}
+
+.play-area {
+  min-height: 0;
+  grid-template-columns: 154px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.stats {
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-scrollbar-thumb) transparent;
+}
+
+.stage {
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+}
+
+.stage .drawer,
+.stage .drawer .choices,
+.stage .calendar-view,
+.stage .calendar-content {
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage .drawer {
+  padding-top: max(15px, calc(10px + var(--ui-safe-top))) !important;
+  padding-right: max(15px, calc(10px + var(--ui-safe-right))) !important;
+  padding-bottom: max(15px, calc(10px + var(--ui-safe-bottom))) !important;
+  padding-left: max(15px, calc(10px + var(--ui-safe-left))) !important;
+}
+
+.stage .drawer .choices,
+.stage .calendar-content,
+.stage .drawer .exchange-view,
+.stage .drawer .cooking-panel,
+.stage .drawer .dungeon-event-view {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-scrollbar-thumb) transparent;
+}
+
+.stage .drawer .choices::-webkit-scrollbar,
+.stage .calendar-content::-webkit-scrollbar,
+.stage .drawer .exchange-view::-webkit-scrollbar,
+.stage .drawer .cooking-panel::-webkit-scrollbar,
+.stats::-webkit-scrollbar {
+  width: var(--ui-scrollbar-size);
+  height: var(--ui-scrollbar-size);
+}
+
+.stage .drawer .choices::-webkit-scrollbar-thumb,
+.stage .calendar-content::-webkit-scrollbar-thumb,
+.stage .drawer .exchange-view::-webkit-scrollbar-thumb,
+.stage .drawer .cooking-panel::-webkit-scrollbar-thumb,
+.stats::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: var(--ui-scrollbar-thumb);
+}
+
+.stage .drawer .choices::-webkit-scrollbar-track,
+.stage .calendar-content::-webkit-scrollbar-track,
+.stage .drawer .exchange-view::-webkit-scrollbar-track,
+.stage .drawer .cooking-panel::-webkit-scrollbar-track,
+.stats::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+footer.bottom {
+  position: fixed !important;
+  z-index: 2147483647 !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: 0 !important;
+  transform: translateX(-50%) !important;
+  width: min(100%, 1100px) !important;
+  box-sizing: border-box !important;
+  padding: 8px max(var(--ui-gutter-desktop), var(--ui-safe-right)) calc(8px + var(--ui-safe-bottom)) max(var(--ui-gutter-desktop), var(--ui-safe-left)) !important;
+  gap: 8px !important;
+}
+
+footer.bottom .toolbar,
+footer.bottom .bottom-actions {
+  min-width: 0 !important;
+}
+
+footer.bottom .toolbar {
+  flex: 1 1 auto !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+}
+
+footer.bottom .bottom-actions {
+  flex: 0 0 clamp(148px, 22vw, 218px) !important;
+}
+
+/* Tablet: retain the same components, but move the status rail above the room in portrait. */
+@media (min-width: 601px) and (max-width: 1023px) {
+  .app {
+    max-width: none;
+    padding-left: var(--ui-gutter-tablet);
+    padding-right: var(--ui-gutter-tablet);
+    gap: 10px;
+  }
+
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: var(--ui-header-gap);
+  }
+
+  .top .chat {
+    height: 42px;
+  }
+
+  .play-area {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, auto);
+    gap: 7px 12px;
+    max-height: min(31svh, 230px);
+    padding: 8px 10px;
+  }
+
+  .stats > .stat-group {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-content: start;
+    gap: 5px;
+  }
+
+  .stats > .stat-group > .stat-group-title {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .stats > .stat-group > .stat {
+    min-width: 0;
+  }
+
+  .stats > .combat-group,
+  .stats > .current-schedule-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stats > .combat-group .combat-attributes {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .stats > .current-schedule-group .current-schedule-list {
+    display: flex;
+    min-width: 0;
+  }
+
+  footer.bottom {
+    width: 100% !important;
+    padding-left: max(var(--ui-gutter-tablet), var(--ui-safe-left)) !important;
+    padding-right: max(var(--ui-gutter-tablet), var(--ui-safe-right)) !important;
+  }
+}
+
+/* Phone: compact two-column status ledger, full-width room, two-row navigation. */
+@media (max-width: 600px) {
+  :root {
+    --ui-footer-row-height: var(--ui-footer-mobile-height);
+  }
+
+  .app {
+    max-width: none;
+    padding: calc(6px + var(--ui-safe-top)) var(--ui-gutter-mobile) 6px;
+    gap: 7px;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 5px;
+    padding-left: max(0px, var(--ui-safe-left));
+    padding-right: max(0px, var(--ui-safe-right));
+  }
+
+  .identity-line {
+    min-height: 38px;
+    flex-wrap: nowrap !important;
+    justify-content: space-between;
+    gap: 6px !important;
+  }
+
+  .identity {
+    min-width: 0;
+  }
+
+  .identity-copy {
+    min-width: 0;
+  }
+
+  .name {
+    font-size: clamp(14px, 4vw, 17px);
+  }
+
+  .top .chat {
+    height: 40px;
+  }
+
+  .play-area {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, auto);
+    gap: 5px 7px;
+    max-height: min(31svh, 218px);
+    padding: 6px;
+    border-radius: 12px;
+  }
+
+  .stats > .stat-group {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 4px 6px;
+  }
+
+  .stats > .stat-group > .stat-group-title {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 2px 3px;
+    font-size: var(--ui-font-micro);
+  }
+
+  .stats > .stat-group > .stat {
+    min-width: 0;
+    padding: 0 2px;
+    text-align: left;
+  }
+
+  .stats .stat label {
+    font-size: 9px;
+  }
+
+  .stats .stat b {
+    display: inline-block;
+    margin: 1px 0 2px;
+    font-size: 10px;
+  }
+
+  .stats .meter {
+    height: 3px;
+  }
+
+  .stats > .combat-group,
+  .stats > .current-schedule-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stats > .combat-group .combat-attributes {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .stats > .current-schedule-group .current-schedule-list {
+    display: flex;
+    min-width: 0;
+  }
+
+  .stage {
+    border-radius: 16px;
+  }
+
+  .stage .drawer {
+    padding: max(12px, calc(8px + var(--ui-safe-top))) max(12px, calc(8px + var(--ui-safe-right))) max(12px, calc(8px + var(--ui-safe-bottom))) max(12px, calc(8px + var(--ui-safe-left))) !important;
+  }
+
+  footer.bottom {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 42px 42px;
+    gap: 5px !important;
+    width: 100% !important;
+    padding: 6px max(var(--ui-gutter-mobile), var(--ui-safe-right)) calc(6px + var(--ui-safe-bottom)) max(var(--ui-gutter-mobile), var(--ui-safe-left)) !important;
+  }
+
+  footer.bottom .toolbar {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 3px !important;
+    width: 100%;
+  }
+
+  footer.bottom .toolbar .tool {
+    min-width: 0;
+    width: 100%;
+    height: 42px;
+    min-height: 42px;
+    padding-left: 2px;
+    padding-right: 2px;
+    white-space: nowrap;
+    font-size: 10px;
+  }
+
+  footer.bottom .bottom-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(92px, 1fr) !important;
+    gap: 6px !important;
+    width: 100%;
+    flex: 0 0 auto !important;
+  }
+
+  footer.bottom .bottom-actions .recent-entry,
+  footer.bottom .bottom-actions .decorate {
+    width: 100% !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    max-height: 42px !important;
+    font-size: 10px !important;
+  }
+}
+
+/* Short landscape viewports: preserve the room and keep controls reachable. */
+@media (orientation: landscape) and (max-height: 620px) {
+  :root {
+    --ui-footer-row-height: 58px;
+  }
+
+  .app {
+    height: calc(100vh - var(--ui-footer-row-height) - var(--ui-safe-bottom));
+    height: calc(100dvh - var(--ui-footer-row-height) - var(--ui-safe-bottom));
+    padding-top: max(4px, var(--ui-safe-top));
+    gap: 5px;
+  }
+
+  .top {
+    grid-template-columns: auto minmax(220px, 1fr);
+    grid-template-rows: auto;
+    gap: 10px;
+  }
+
+  .top .chat {
+    height: 38px;
+  }
+
+  .play-area {
+    grid-template-columns: 124px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  .stats {
+    padding: 5px;
+    gap: 5px;
+  }
+
+  footer.bottom {
+    display: flex !important;
+    flex-wrap: nowrap;
+    min-height: 58px;
+    padding-top: 5px !important;
+    padding-bottom: calc(5px + var(--ui-safe-bottom)) !important;
+  }
+
+  footer.bottom .toolbar {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+
+  footer.bottom .bottom-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 66px !important;
+  }
+}
