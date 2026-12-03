@@ -348,6 +348,21 @@
   }
 ];
 
+ function generateMoneyGift({random=Math.random,amount=0}={}){
+  const pool=[
+   {id:'money-gift-snack',title:'给你买点好吃的',body:'我从自己的账户里给你留了一点钱，已经夹在信里了。\n\n路过面包店就买个刚出炉的可颂，想喝奶茶也可以点。别总把喜欢的东西放回货架上。今天让我请你。'},
+   {id:'money-gift-dessert',title:'甜点预算',body:'这封信里有一笔小小的甜点预算。\n\n去买草莓蛋糕、焦糖布丁，或者那家你总说下次再买的冰淇淋。吃的时候替我留一口……算了，不用留，今天都归你。'},
+   {id:'money-gift-coffee',title:'给自己买杯热的',body:'我给你寄了点钱，放在信封里了。\n\n天气凉就买杯热咖啡，顺便拿个肉桂卷。坐下来慢慢吃，不用赶时间。要是店里有靠窗的位置，就替我占一会儿。'},
+   {id:'money-gift-care',title:'今天对自己好一点',body:'从我的账户里拨了一点钱给你，别推回来。\n\n买一束小花，换一支喜欢的护手霜，或者挑一件摸起来很舒服的睡衣。不是非得买什么，只是想让你今天过得舒服一点。'},
+   {id:'money-gift-lunch',title:'午饭我来付',body:'信里夹了点钱，算我替你付今天的一顿饭。\n\n想吃热汤面就去吃，想点一份有虾仁的炒饭也行。再加个小菜，不必替我省。你吃得开心，我就觉得这钱花得值。'},
+   {id:'money-gift-fruit',title:'冰箱里放点喜欢的',body:'给你转了一点钱，随信一起寄过去了。\n\n买盒蓝莓、几颗橘子，再拿一瓶喜欢的酸奶。或者买你真正想吃的东西。冰箱门打开时有点期待，也挺好的。'},
+   {id:'money-gift-bookshop',title:'路过喜欢的店就进去',body:'我给你留了点零用钱。\n\n如果路过书店，就进去翻一会儿；看到喜欢的笔、漂亮的便签本，也可以买下来。别急着找实用理由。喜欢本身就够了。'},
+   {id:'money-gift-favorite',title:'这次不用说下次',body:'我把一点钱放进信封了，专门给你。\n\n想吃的那家店就去，想买很久的小东西也可以带回家。不要又站在货架前犹豫半天，最后空着手出来。我想看你把喜欢的东西带回来。'}
+  ];
+  const value=Math.max(0,Math.min(.999999,Number(random())||0));
+  const item=pool[Math.floor(value*pool.length)];
+  return {id:item.id,topic:'money-gift',title:item.title,detail:item.body};
+ }
  function generate({state={},random=Math.random,trigger='daily',context={}}={}){
   if(ACTION_LETTERS[trigger]?.length){
    const candidates=ACTION_LETTERS[trigger].filter(item=>!(Array.isArray(state.ardayLetterHistory)&&state.ardayLetterHistory.includes(item.id)));
@@ -425,5 +440,5 @@
   return {id:item.id,topic:'absence',title:item.title,detail:item.body};
  }
 
- global.ArdayLetterCopy={generate,generateAbsence};
+ global.ArdayLetterCopy={generate,generateAbsence,generateMoneyGift};
 })(window);
