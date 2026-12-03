@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v413-ipad-portrait1";
+const CACHE_NAME = "arday-shell-v414-ipad-portrait2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -13,7 +13,7 @@ const APP_SHELL = [
 
   "./assets/css/dungeon-board.css?v=20261123-board-css-dedupe1",
   "./assets/css/ui-foundation.css?v=20261204-layout-tokens1",
-  "./assets/css/layout-system.css?v=20261204-ipad-portrait1",
+  "./assets/css/layout-system.css?v=20261204-ipad-portrait2",
   "./assets/js/game-config.js?v=20261129-flower-category-merge1",
   "./assets/js/furniture-catalog.js?v=20261129-functional-furniture1",
   "./assets/js/game-data/dungeon-data.js?v=20261121-long-progression1",
