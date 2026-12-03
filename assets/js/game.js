@@ -2915,7 +2915,7 @@ function initArday3D(){
   const furnitureModelAliases=window.ArdayFurnitureCatalog.modelAliases;
   const furnitureModelBuilder=window.ArdayFurnitureModels.create({
    T,getRoomMode:()=>roomMode,rooms:{bedroom,kitchen,bathroom,living},furnitureModelAliases,
-   stylizeMaterial,recolorFurniture,createPainterTexture,applyPainterMap,roomWallMap,
+   stylizeMaterial:stylizeFurnitureMaterial,recolorFurniture,createPainterTexture,applyPainterMap,roomWallMap,
    openFurnitureActions,openKitchenPanel,document,addWindowSun,addWindowView,addOpenCasementWindow,addWindowDressing,toast
   });
   function disposeFurnitureResources(root){
