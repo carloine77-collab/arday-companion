@@ -477,7 +477,7 @@
     }catch(error){
       if(person){person.parent?.remove(person);person.traverse(o=>{if(o.geometry&&!madeGeometries.has(o.geometry))o.geometry.dispose?.()})}
       madeGeometries.forEach(g=>g.dispose?.());madeMaterials.forEach(m=>m.dispose?.());
-      console.error("Arday unified chibi character build failed",error);return null;
+      window.ArdayCharacterModelError={message:String(error?.message||error||"Unknown character model error"),stack:String(error?.stack||"")};console.error("Arday unified chibi character build failed",error);return null;
     }
   };
   window.ArdayCharacterModel={create};
