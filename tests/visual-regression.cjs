@@ -9,6 +9,7 @@ const viewports = [
   { name: "laptop-1280x720", width: 1280, height: 720 },
   { name: "tablet-landscape-1024x768", width: 1024, height: 768 },
   { name: "ipad-mini-portrait-768x1024", width: 768, height: 1024 },
+  { name: "ipad-mini-portrait-744x1133", width: 744, height: 1133 },
   { name: "mobile-390x844", width: 390, height: 844 }
 ];
 
@@ -59,7 +60,16 @@ const viewports = [
           })(),
           playAreaColumns: getComputedStyle(document.querySelector(".play-area")).gridTemplateColumns,
           statsRect: (() => { const r = document.querySelector(".stats").getBoundingClientRect(); return {left:r.left,right:r.right,width:r.width}; })(),
-          stageRect: (() => { const r = document.querySelector(".stage").getBoundingClientRect(); return {left:r.left,right:r.right,width:r.width}; })()
+          stageRect: (() => { const r = document.querySelector(".stage").getBoundingClientRect(); return {left:r.left,right:r.right,width:r.width,height:r.height}; })(),
+          sidebarGroups: [...document.querySelectorAll(".stats > .stat-group")].map(group => {
+            const style = getComputedStyle(group);
+            return {name:group.className,display:style.display,direction:style.flexDirection,width:group.getBoundingClientRect().width};
+          }),
+          statRows: [...document.querySelectorAll(".stats > .stat-group > .stat, .stats > .combat-group .combat-attribute")].map(stat => {
+            const label=stat.querySelector("label"),value=stat.querySelector("b"),meter=stat.querySelector(".meter");
+            const a=label?.getBoundingClientRect(),b=value?.getBoundingClientRect(),m=meter?.getBoundingClientRect();
+            return {labelBottom:a?.bottom,valueTop:b?.top,meterTop:m?.top,meterWidth:m?.width,boxWidth:stat.getBoundingClientRect().width};
+          })
         };
       });
 
@@ -71,11 +81,19 @@ const viewports = [
       if (metrics.navCount !== 6) problems.push(`expected 6 navigation entries, found ${metrics.navCount}`);
       if (!metrics.navVisible) problems.push("one or more navigation buttons are clipped");
       if (!metrics.stageVisible) problems.push("3D stage has no visible layout box");
-      if (viewport.name === "ipad-mini-portrait-768x1024") {
+      if (viewport.name.startsWith("ipad-mini-portrait-")) {
         if (metrics.statsRect.left >= metrics.stageRect.left) problems.push("iPad portrait status rail is not left of the room");
         if (metrics.stageRect.width <= metrics.statsRect.width * 2) problems.push("iPad portrait room is not substantially wider than the status rail");
-        if (metrics.statsRect.width < 120 || metrics.statsRect.width > 155) problems.push(`iPad portrait status rail width is outside 120–155px: ${metrics.statsRect.width}`);
+        if (metrics.statsRect.width < 140 || metrics.statsRect.width > 165) problems.push(`iPad portrait status rail width is outside 140–165px: ${metrics.statsRect.width}`);
         if (metrics.stageRect.height < 500) problems.push(`iPad portrait room is unexpectedly short: ${metrics.stageRect.height}px`);
+        if (metrics.sidebarGroups.length !== 4) problems.push(`expected 4 vertical sidebar groups, found ${metrics.sidebarGroups.length}`);
+        for (const group of metrics.sidebarGroups) {
+          if (group.display !== "flex" || group.direction !== "column") problems.push(`sidebar group ${group.name} is not a vertical flex column: ${group.display}/${group.direction}`);
+        }
+        for (const row of metrics.statRows) {
+          if (row.meterTop == null || row.meterTop <= row.labelBottom - 1) problems.push("a sidebar attribute meter is not placed below its label/value row");
+          if (row.meterWidth < 50) problems.push(`sidebar attribute meter is too narrow: ${row.meterWidth}px`);
+        }
       }
       if (pageErrors.length) problems.push(`uncaught page errors: ${pageErrors.join(" | ")}`);
 
