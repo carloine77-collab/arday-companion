@@ -2478,7 +2478,7 @@ function initArday3D(){
   let paperNoiseSeed=0x41da7;
   for(let i=0;i<64*64;i++){
    paperNoiseSeed=(paperNoiseSeed*1664525+1013904223)>>>0;
-   const value=112+((paperNoiseSeed>>>24)&0x7f);
+   const value=96+((paperNoiseSeed>>>24)&0x3f);
    const offset=i*4;paperNoiseData[offset]=value;paperNoiseData[offset+1]=value;paperNoiseData[offset+2]=value;paperNoiseData[offset+3]=255;
   }
   const paperNoiseTexture=new T.DataTexture(paperNoiseData,64,64,T.RGBAFormat);
@@ -2494,14 +2494,14 @@ function initArday3D(){
     shader.uniforms.ardayPaperNoiseStrength={value:profile.noiseStrength};
     shader.vertexShader=shader.vertexShader.replace(
      '#include <common>',
-     '#include <common>\\nvarying vec3 vArdayMaterialPosition;'
+     '#include <common>\nvarying vec3 vArdayMaterialPosition;'
     ).replace(
      '#include <begin_vertex>',
-     '#include <begin_vertex>\\nvArdayMaterialPosition=position;'
+     '#include <begin_vertex>\nvArdayMaterialPosition=position;'
     );
     shader.fragmentShader=shader.fragmentShader.replace(
      '#include <common>',
-     '#include <common>\\nuniform sampler2D ardayPaperNoise;\\nuniform float ardayPaperNoiseScale;\\nuniform float ardayPaperNoiseStrength;\\nvarying vec3 vArdayMaterialPosition;'
+     '#include <common>\nuniform sampler2D ardayPaperNoise;\nuniform float ardayPaperNoiseScale;\nuniform float ardayPaperNoiseStrength;\nvarying vec3 vArdayMaterialPosition;'
     ).replace(
      '#include <lights_fragment_end>',
      `#include <lights_fragment_end>
