@@ -1028,18 +1028,22 @@ function settleWorkAt(key,hour,at=Date.now()){
 }
 
 function applyOffline(){
+ if(document.hidden)return false;
  const now=Date.now(),last=Number(s.lastTick||s.last||now);
+ const offlineReplay=now-(Number(s.lastOnlineAt)||now)>=60000;
  if(!Number.isFinite(last)||last<=0){s.lastTick=now;return}
  const first=Math.floor(last/3600000)+1;
  const final=Math.floor(now/3600000);
  // Replay at most 7 days. For longer absences, retain the most recent week
  // rather than attempting an unbounded loop on a mobile browser.
  const start=Math.max(first,final-167);
- for(let t=start;t<=final;t++)processActivityAt(t*3600000);
+ for(let t=start;t<=final;t++)processActivityAt(t*3600000,{offlineReplay});
  s.lastTick=now;
  save();
+ return true;
 }
 function tick(){
+ if(document.hidden)return;
  expireCookedMeals(Date.now());
  applyOffline();
  checkAbsenceLetters(Date.now());
@@ -1275,7 +1279,8 @@ function applyActivityEffectsWithFeedback(effects){
  const gains={};for(const key of Object.keys(before)){const delta=(Number(s[key])||0)-before[key];if(delta>0)gains[key]=delta;}
  if(Object.keys(gains).length)arday3D?.showStatGain?.(gains);
 }
-function processActivityAt(value){
+function processActivityAt(value,options={}){
+ const offlineReplay=!!options.offlineReplay;
  const d=new Date(value),hour=d.getHours(),key=ensureScheduleAt(d),hourKey=key+'-'+hour;
  if(s.lastUnifiedHourKey===hourKey)return false;
  // An immediate interaction may never leak into the next scheduled hour.
@@ -1300,7 +1305,7 @@ function processActivityAt(value){
    s.placed=s.placed.filter(item=>item.id!==meal.id);arday3D?.consumePlacedMeal?.(meal.id);
    applyActivityEffectsWithFeedback({hunger:recipe?.hunger||28,fun:2});placedMealEaten=true;s.mealPrepMisses=0;
    say('这道'+dishName+'是你做的？手艺真好。');remember('meal','Arday吃了'+dishName,2);
-   writeArdayLetter(d.getTime(),'meal',{item:dishName});
+   if(offlineReplay)writeArdayLetter(d.getTime(),'meal',{item:dishName});
   }else{
    // No player-prepared dish means no meal recovery. Arday asks the player instead of self-serving.
    const missedKey=key+'-'+hour;
@@ -1309,7 +1314,7 @@ function processActivityAt(value){
     s.mealMissedKeys.push(missedKey);s.mealMissedKeys=s.mealMissedKeys.slice(-60);
     s.mealPrepMisses=Math.max(0,Number(s.mealPrepMisses)||0)+1;
    }
-   writeArdayLetter(d.getTime(),'meal-missed',{misses:Math.max(0,Number(s.mealPrepMisses)||0)});
+   if(offlineReplay)writeArdayLetter(d.getTime(),'meal-missed',{misses:Math.max(0,Number(s.mealPrepMisses)||0)});
    if(s.lastMealPromptDay!==key){
     const misses=Math.max(0,Number(s.mealPrepMisses)||0);
     say('今天没等到饭呢。你是不是忙忘了？我有点饿了，回来给我补一顿，好不好？');
@@ -1336,7 +1341,7 @@ function processActivityAt(value){
    const sessionKey=key+'-'+(ev?.start??hour)+'-'+activity;
    s.ardayLetterSessionHistory=Array.isArray(s.ardayLetterSessionHistory)?s.ardayLetterSessionHistory:[];
    if(trigger&&!s.ardayLetterSessionHistory.includes(sessionKey)){
-    writeArdayLetter(d.getTime(),trigger);
+    if(offlineReplay)writeArdayLetter(d.getTime(),trigger);
     s.ardayLetterSessionHistory.unshift(sessionKey);
     s.ardayLetterSessionHistory=s.ardayLetterSessionHistory.slice(0,80);
    }
@@ -1366,7 +1371,7 @@ function processActivityAt(value){
  const latestPersonalExpense=(s.moneyLog||[]).find(entry=>entry.account==='personal'&&entry.kind==='expense');
  if(latestPersonalExpense&&latestPersonalExpense.at!==previousPersonalExpense?.at&&/^购买/.test(latestPersonalExpense.note||'')&&s.lastLetteredPersonalPurchaseAt!==latestPersonalExpense.at){
   s.lastLetteredPersonalPurchaseAt=latestPersonalExpense.at;
-  writeArdayLetter(d.getTime(),'purchase',{item:(latestPersonalExpense.note||'').replace(/^购买/,''),cost:latestPersonalExpense.amount});
+  if(offlineReplay)writeArdayLetter(d.getTime(),'purchase',{item:(latestPersonalExpense.note||'').replace(/^购买/,''),cost:latestPersonalExpense.amount});
  }
  settleDungeonIfDue(d.getTime());
  return true;
@@ -1661,8 +1666,9 @@ function writeArdayLetter(at=Date.now(),trigger='daily',context={}){
  const library=window.ArdayLetterCopy;if(!library?.generate)return null;
  const letter=library.generate({state:s,random:Math.random,trigger,context});if(!letter)return null;
  const e=addEvent(letter.title,letter.detail,'arday-letter');if(!e)return null;
+ const createdAt=Number.isFinite(Number(at))&&Number(at)>0?Number(at):Date.now();e.created=createdAt;
  e.letterId=letter.id;e.letterTopic=letter.topic;
- s.lastArdayLetterAt=at;s.ardayLetterHistory=Array.isArray(s.ardayLetterHistory)?s.ardayLetterHistory:[];
+ s.lastArdayLetterAt=createdAt;s.ardayLetterHistory=Array.isArray(s.ardayLetterHistory)?s.ardayLetterHistory:[];
  s.ardayLetterHistory.unshift(letter.id);s.ardayLetterHistory=s.ardayLetterHistory.slice(0,12);
  return e;
 }
@@ -1681,6 +1687,7 @@ function checkAbsenceLetters(at=Date.now()){
     const event=addEvent(letter.title,letter.detail,'arday-letter');
     if(!event)continue;
     event.letterId=letter.id;event.letterTopic='absence';event.absenceDays=days;
+    event.created=previous+days*86400000;
     sent.add(days);
    }
   }
@@ -1712,8 +1719,8 @@ function generateDailyEvents(){
  expireSharedGoalProposals(at);
  proposeSharedGoal(at);
  maybeGenerateRelationshipConflict(at);
- // 每个游戏日保留一次自主联系机会；不再检查距上次写信的小时数。
- if(Math.random()<.72)writeArdayLetter(at,'daily');
+ // Personal letters come from replayed autonomous activity and absence milestones.
+
 }
 const oldEventChoicesForGoals=eventChoices;
 eventChoices=function(e){
@@ -3609,7 +3616,7 @@ function persistFurniture(item){
     target.set(...pick);pose='idleWalk';idleWalkStartedAt=t;
    }
    if(pose==='idleWalk'&&!moving&&distance<.075&&t>idleWalkStartedAt+350){if(wakeExitLanding){wakeExitLanding=false;pose='idle';target.y=0;}else{pose=basePose;idleNextMove=t+1800+Math.random()*2600;}}
-   // Keep full action animation asleep in idle; the breathing loop below adds subtle motion.
+   // Keep the standing idle pose still; run the full animation only for active actions.
     if(activeActivity!=='idle'||moving||pose!=='idle'){
 if(moving)phase+=dt*9;
    if(moving){
@@ -3718,7 +3725,8 @@ if(moving)phase+=dt*9;
    
     }
     if(activeActivity==='idle'&&!moving&&pose==='idle'){
-      // Keep the standing idle root and skeleton on a stable ground-level rest pose.
+      // Clamp small root-height drift and keep the standing rig on a neutral rest pose.
+      person.position.y=target.y;
       rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1,1);
       body.position.set(0,0,0);body.rotation.set(0,0,0);
       bones.forEach(bone=>bone.rotation.set(0,0,0));
