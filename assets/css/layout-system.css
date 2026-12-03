@@ -235,17 +235,15 @@ footer.bottom .bottom-actions {
   }
 }
 
-/* iPad mini portrait: preserve the original status-panel art direction and row layout.
-   Only widen the rail and place it beside the room; component styling stays in game.css. */
+/* iPad mini portrait: keep the original narrow status rail; the room remains the visual focus. */
 @media (min-width: 601px) and (max-width: 1023px) and (orientation: portrait) {
   .play-area {
-    grid-template-columns: clamp(220px, 31vw, 236px) minmax(0, 1fr);
+    grid-template-columns: 154px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 10px;
   }
 
-  /* Undo only the generic tablet's two-column rail container.
-     Keep the original .stats / .stat / .stat-group visual rules untouched. */
+  /* Undo the generic tablet's horizontal group grid without changing component styling. */
   .stats {
     display: flex;
     flex-direction: column;
