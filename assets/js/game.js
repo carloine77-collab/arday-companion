@@ -1616,6 +1616,17 @@ s.sharedGoals=Array.isArray(s.sharedGoals)?s.sharedGoals:[];
  delete s.sharedGoal;
  s.sharedGoalHistory=(Array.isArray(s.sharedGoalHistory)?s.sharedGoalHistory:[]).filter(g=>g?.id!=='outing');
  s.goalArchive=Array.isArray(s.goalArchive)?s.goalArchive:[];
+ const archivedGoalKeys=new Set(s.goalArchive.map(g=>(g.scope||'')+':'+(g.type||g.id||g.title)+':'+(Number(g.completedAt)||0)));
+ const legacyGoalRecords=[
+  ...(Array.isArray(s.personalGoalHistory)?s.personalGoalHistory:[]).map(g=>({...g,id:'personal-'+(g.type||g.title)+'-'+(Number(g.completedAt)||0),scope:'personal'})),
+  ...(Array.isArray(s.sharedGoalHistory)?s.sharedGoalHistory:[]).map(g=>({...g,id:'shared-'+(g.id||g.title)+'-'+(Number(g.completedAt)||0),scope:'shared'}))
+ ];
+ legacyGoalRecords.forEach(g=>{
+  const key=(g.scope||'')+':'+(g.type||g.id||g.title)+':'+(Number(g.completedAt)||0);
+  if(!archivedGoalKeys.has(key)){s.goalArchive.push(g);archivedGoalKeys.add(key)}
+ });
+ s.goalArchive.sort((a,b)=>(Number(b.completedAt)||0)-(Number(a.completedAt)||0));
+ s.goalArchive=s.goalArchive.slice(0,100);
  s.lastRandomEventAt=Number(s.lastRandomEventAt||0);
  s.lastSharedProposalAt=Number(s.lastSharedProposalAt||0);s.lastSharedProposalAt=Number(s.lastSharedProposalAt||0);
 
