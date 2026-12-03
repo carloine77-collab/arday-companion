@@ -47,9 +47,9 @@
   $('choices').innerHTML=nav+content;
   $('choices').querySelectorAll('[data-goal-tab]').forEach(button=>button.onclick=()=>show(button.dataset.goalTab));
   $('choices').querySelectorAll('[data-commission-reroll]').forEach(button=>button.onclick=()=>{
-   const result=commissionSystem.reroll(button.dataset.commissionReroll);
+   const before=feedback?.capture?.();const result=commissionSystem.reroll(button.dataset.commissionReroll);
    if(!result.ok){toast(result.reason||'暂时无法更换');return}
-   save();show('commission');toast('已更换一项委托');
+   const persisted=save();show('commission');if(feedback&&before)feedback.success('委托已更换',before,persisted);else toast('已更换一项委托');
   });
   $('choices').querySelectorAll('[data-special-claim]').forEach(button=>button.onclick=()=>{
    const before=feedback?.capture?.();const result=commissionSystem.claimSpecial(button.dataset.specialClaim);
