@@ -1,6 +1,6 @@
 (()=>{
   function create(deps){
-    const {state,$,ensurePersonalGoal,commissionSystem,grantEntertainmentBalloonCommissionChance,save,render,toast}=deps;
+    const {state,$,ensurePersonalGoal,commissionSystem,grantEntertainmentBalloonCommissionChance,save,render,toast,feedback}=deps;
     function show(tab='personal'){
   ensurePersonalGoal();
   const active=['commission','special','personal','shared','archive'].includes(tab)?tab:'personal';
@@ -52,17 +52,17 @@
    save();show('commission');toast('已更换一项委托');
   });
   $('choices').querySelectorAll('[data-special-claim]').forEach(button=>button.onclick=()=>{
-   const result=commissionSystem.claimSpecial(button.dataset.specialClaim);
+   const before=feedback?.capture?.();const result=commissionSystem.claimSpecial(button.dataset.specialClaim);
    if(!result.ok){toast(result.reason||'特殊委托尚未完成');return}
-   save();render();show('special');toast('特殊委托完成：'+(result.statLabel?result.statLabel+' +1 · ':'')+'积分 +'+result.points);
+   const persisted=save();render();show('special');if(feedback&&before)feedback.success('特殊委托完成',before,persisted,(result.statLabel?result.statLabel+' +1 · ':'')+'积分 +'+result.points);else toast('特殊委托完成：'+(result.statLabel?result.statLabel+' +1 · ':'')+'积分 +'+result.points);
   });
   $('choices').querySelectorAll('[data-commission-claim]').forEach(button=>button.onclick=()=>{
-   const result=commissionSystem.claim(button.dataset.commissionClaim);
+   const before=feedback?.capture?.();const result=commissionSystem.claim(button.dataset.commissionClaim);
    if(!result.ok){toast(result.reason||'委托尚未完成');return}
    const balloonChances=grantEntertainmentBalloonCommissionChance();
-   save();render();show('commission');
+   const persisted=save();render();show('commission');
    const reward=result.statLabel+' +'+result.amount+(result.itemName?' · '+result.itemName:'')+(result.fallbackPoints?' · 积分 +'+result.fallbackPoints:'');
-   toast('委托完成：'+reward+' · 吹气球机会 +1（今日剩余 '+balloonChances+' 次）');
+   if(feedback&&before)feedback.success('委托奖励已领取',before,persisted,reward+' · 吹气球机会 +1（今日剩余 '+balloonChances+' 次）');else toast('委托完成：'+reward+' · 吹气球机会 +1（今日剩余 '+balloonChances+' 次）');
   });
   $('drawer').classList.add('open');
  }
