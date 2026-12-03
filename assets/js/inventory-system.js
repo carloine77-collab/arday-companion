@@ -30,6 +30,7 @@
       const name=ingredientNames[key],original=ingredientUnitPrices[key];if(!name||!original||pantryCount(key)<=0)return;state.pantry[key]=pantryCount(key)-1;const refund=Math.round(original*.3);state.money=(Number(state.money)||0)+refund;moneyRecord('shared','income',refund,'食材回收：'+name);save();render();openTab('物品',true);toast('已回收：'+name);
     }
     function purchase(id,label,cost){
+      const feedbackBefore=feedback?.capture?.();
       const isStarterFurniture=id.startsWith('buy-furniture-')||id.startsWith('buy-bedroom-')||id.startsWith('buy-kitchen-')||id.startsWith('buy-floor-lamp-');
       const starterFurnitureGroup=getShopFurnitureGroup();
       const starterFurnitureCount=Math.max(0,Number(state.starterFurnitureSelections?.[starterFurnitureGroup])||0);
@@ -43,15 +44,15 @@
         if((state.unlockedRecipes||[]).includes(recipeId)){toast('这本菜谱已经收藏');return}
         state.money-=cost;state.unlockedRecipes=state.unlockedRecipes||[];state.unlockedRecipes.push(recipeId);
         addEvent('你购入了一本菜谱',label+'已加入家庭藏书。','player-action');
-        remember('purchase','购入菜谱：'+label,2);save();render();toast('已解锁：'+recipes[recipeId].name);openTab('商店',true);return;
+        remember('purchase','购入菜谱：'+label,2);const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('菜谱已收藏',feedbackBefore,persisted,recipes[recipeId].name);else toast('已解锁：'+recipes[recipeId].name);openTab('商店',true);return;
       }
       if(id.startsWith('buy-furniture-')||id.startsWith('buy-bedroom-')||id.startsWith('buy-kitchen-')||id.startsWith('buy-floor-lamp-')){
         const furnitureName=furnitureNameById[id];if(!furnitureName){toast('商品信息不存在');return}
         state.money-=actualCost;if(starterFurnitureFree)state.starterFurnitureSelections[starterFurnitureGroup]=starterFurnitureCount+1;const acquired=addInventoryItem(furnitureName,'furniture');acquired.originalPrice=starterFurnitureFree?0:(Number(cost)||0);addEvent('你购入了一件家具',starterFurnitureFree?label+'使用新手福利免费获得，已放入物品栏。':label+'已放入物品栏。','player-action');
-        remember('purchase',label,2);save();render();toast(starterFurnitureFree?'新手福利：本分类首次购买免费':'购入：'+label);return;
+        remember('purchase',label,2);const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('家具已购入',feedbackBefore,persisted,starterFurnitureFree?'新手福利免费获得':label);else toast(starterFurnitureFree?'新手福利：本分类首次购买免费':'购入：'+label);return;
       }
       state.money-=cost;
-      addEvent('你添置了生活用品',label+'已收入物品栏。','player-action');saySystem('买下了'+label+'。这会给我们的生活带来一点变化。');remember('purchase',label,2);save();render();toast('购入：'+label);openTab('商店',true);
+      addEvent('你添置了生活用品',label+'已收入物品栏。','player-action');saySystem('买下了'+label+'。这会给我们的生活带来一点变化。');remember('purchase',label,2);const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('购入成功',feedbackBefore,persisted,label);else toast('购入：'+label);openTab('商店',true);
     }
     return Object.freeze({addInventoryItem,addItem,expireCookedMeals,inventoryOriginalPrice,recycleInventoryItem,recyclePantryIngredient,purchase,ingredientUnitPrices});
   }
