@@ -256,7 +256,10 @@
         cuff:mat(0x40574a,.94),waist:mat(0x796650,.92),belt:mat(0x51483d,.82),
         beltBuckle:mat(0xc1a477,.72),chinoPocket:mat(0x776451,.92),
         knee:mat(0x9b866e,.95),hem:mat(0x6e5d4c,.94),inner:mat(0xcbbd9f,.96),
-        shoeVamp:shoeDetail,shoeToe:shoeDark,shoeLace:mat(0xd1b894,.78),
+        shoeVamp:shoeDetail,shoeToe:shoeDark,shoeLace:mat(0xd8c8aa,.76),
+        shoeQuarter:mat(0x725941,.9),shoeHeel:mat(0x5d4938,.9),
+        shoeMidsole:mat(0xb8a58c,.94),shoeOutsole:mat(0x332d28,.94),
+        shoeEyelet:mat(0x9a8a70,.58),shoeCollar:mat(0x594638,.94),
         button:mat(0xd0b98e,.65),stitch:mat(0xb7a17d,.88)
       };
       const makeGarmentPatch=(name,sourceTriangles,predicate,material,offset=.010)=>{
@@ -351,10 +354,25 @@
       makeGarmentPatch("chino-turned-hem",trouserSurface,(x,y,z)=>{
         return y>.225&&y<.265&&Math.abs(x)<.245;
       },garmentPatchMaterials.hem,.012);
-      for(const side of [-1,1]){
-         makeGarmentPatch("shoe-vamp-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.075&&y>.105&&y<.175&&z>.12&&z<.245,garmentPatchMaterials.shoeVamp,.014);
-         makeGarmentPatch("shoe-toe-cap-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.082&&y>.065&&y<.125&&z>.205,garmentPatchMaterials.shoeToe,.016);
-         for(const laceY of [.145,.162,.179])makeGarmentPatch("shoe-lace-"+side+"-"+laceY,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.032&&Math.abs(y-laceY)<.004&&z>.17&&z<.225,garmentPatchMaterials.shoeLace,.021);
+      // Layered casual sneaker construction: rubber outsole, wrapped midsole,
+       // leather quarter panels, heel counter, padded collar and a reinforced toe.
+       // Every panel is sampled from the original shoe SDF and inherits its exact
+       // foot/toe skin weights, so the details follow walking and sitting poses.
+       for(const side of [-1,1]){
+         makeGarmentPatch("shoe-outsole-wrap-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.245&&y>.018&&y<.052,garmentPatchMaterials.shoeOutsole,.012);
+         makeGarmentPatch("shoe-midsole-band-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.25&&y>.052&&y<.078,garmentPatchMaterials.shoeMidsole,.013);
+         makeGarmentPatch("shoe-heel-counter-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)>.205&&y>.078&&y<.158&&z<-.055&&z>-.145,garmentPatchMaterials.shoeHeel,.016);
+         makeGarmentPatch("shoe-quarter-panel-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)>.225&&y>.09&&y<.17&&z>-.055&&z<.115,garmentPatchMaterials.shoeQuarter,.014);
+         makeGarmentPatch("shoe-vamp-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.078&&y>.112&&y<.178&&z>.105&&z<.225,garmentPatchMaterials.shoeVamp,.015);
+         makeGarmentPatch("shoe-toe-cap-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.09&&y>.065&&y<.125&&z>.205,garmentPatchMaterials.shoeToe,.017);
+         makeGarmentPatch("shoe-collar-padding-"+side,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)>.17&&y>.172&&y<.205&&z<-.045,garmentPatchMaterials.shoeCollar,.014);
+         // Four crossed lace rows, rather than flat horizontal bars.
+         for(const laceY of [.139,.154,.169,.184]){
+           makeGarmentPatch("shoe-lace-cross-a-"+side+"-"+laceY,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.034&&Math.abs(y-(laceY+(x-side*.15)*.62))<.0035&&z>.158&&z<.225,garmentPatchMaterials.shoeLace,.023);
+           makeGarmentPatch("shoe-lace-cross-b-"+side+"-"+laceY,shoeSurface,(x,y,z)=>Math.abs(x-side*.15)<.034&&Math.abs(y-(laceY-(x-side*.15)*.62))<.0035&&z>.158&&z<.225,garmentPatchMaterials.shoeLace,.023);
+           for(const eyeletSide of [-1,1])makeGarmentPatch("shoe-eyelet-"+side+"-"+laceY+"-"+eyeletSide,shoeSurface,(x,y,z)=>Math.hypot(x-(side*.15+eyeletSide*.032),y-laceY)<.0045&&z>.16&&z<.23,garmentPatchMaterials.shoeEyelet,.025);
+         }
+         makeGarmentPatch("shoe-quarter-stitch-"+side,shoeSurface,(x,y,z)=>Math.abs(Math.abs(x-side*.15)-.232)<.003&&y>.105&&y<.155&&z>-.04&&z<.105,garmentPatchMaterials.stitch,.018);
        }
        const mesh=(parent,g,m,name)=>{madeGeometries.add(g);const o=new T.Mesh(g,m);o.name=name||"";o.castShadow=false;o.receiveShadow=false;parent.add(o);return o};
       const ellipsoid=(parent,x,y,z,sx,sy,sz,material,name)=>{
