@@ -107,25 +107,48 @@
 <script>
 document.body.classList.toggle("standalone",window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true);
 if("serviceWorker" in navigator){
- let hasControlledPage=!!navigator.serviceWorker.controller,reloadingForUpdate=false,activeRegistration=null;
- navigator.serviceWorker.addEventListener("controllerchange",()=>{
-  if(!hasControlledPage){hasControlledPage=true;return}
+ let hasControlledPage=!!navigator.serviceWorker.controller,reloadingForUpdate=false,pendingControllerReload=false,activeRegistration=null;
+ const reloadForControllerChange=()=>{
   if(reloadingForUpdate)return;
+  if(document.visibilityState!=="visible"){pendingControllerReload=true;return}
   reloadingForUpdate=true;
   window.location.reload();
+ };
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{
+  if(!hasControlledPage){hasControlledPage=true;return}
+  reloadForControllerChange();
  });
+ const activateWaitingWhenSafe=registration=>{
+  if(document.visibilityState==="visible"||!registration?.waiting)return;
+  registration.waiting.postMessage({type:"SKIP_WAITING"});
+ };
  const checkForAppUpdate=()=>{
   if(document.visibilityState!=="visible"||!activeRegistration)return;
   activeRegistration.update().catch(error=>console.warn("Arday update check failed:",error));
  };
+ document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"){
+   if(pendingControllerReload){reloadForControllerChange();return}
+   checkForAppUpdate();
+  }else activateWaitingWhenSafe(activeRegistration);
+ });
+ window.addEventListener("pagehide",()=>activateWaitingWhenSafe(activeRegistration));
+ window.addEventListener("pageshow",()=>{
+  if(pendingControllerReload)reloadForControllerChange();
+  else checkForAppUpdate();
+ });
  window.addEventListener("load",()=>{
   navigator.serviceWorker.register("./service-worker.js",{scope:"./",updateViaCache:"none"}).then(registration=>{
    activeRegistration=registration;
+   registration.addEventListener("updatefound",()=>{
+    const installing=registration.installing;
+    installing?.addEventListener("statechange",()=>{
+     if(installing.state==="installed")activateWaitingWhenSafe(registration);
+    });
+   });
+   activateWaitingWhenSafe(registration);
    checkForAppUpdate();
-   window.addEventListener("pageshow",checkForAppUpdate);
-   document.addEventListener("visibilitychange",checkForAppUpdate);
    window.setInterval(checkForAppUpdate,15*60*1000);
-   if(registration.waiting&&navigator.serviceWorker.controller)registration.waiting.postMessage({type:"SKIP_WAITING"});
   }).catch(error=>console.warn("Offline support unavailable:",error));
  });
 }
