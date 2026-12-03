@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v409-action-feedback5";
+const CACHE_NAME = "arday-shell-v410-action-feedback6";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -41,15 +41,15 @@ const APP_SHELL = [
   "./assets/js/hall/hall-scene.js?v=20261122-exchange-label2",
   "./assets/js/dungeon-board.js?v=20261121-global-balance4",
   "./assets/js/game-data/exchange-data.js?v=20261122-exchange-terminal1",
-  "./assets/js/action-feedback.js?v=20261204-action-feedback2",
-  "./assets/js/inventory-system.js?v=20261204-action-feedback2",
+  "./assets/js/action-feedback.js?v=20261204-action-feedback3",
+  "./assets/js/inventory-system.js?v=20261204-action-feedback3",
   "./assets/js/mailbox-view.js?v=20261204-feature-modules1",
   "./assets/js/career-rules.js?v=20261204-feature-modules1",
-  "./assets/js/exchange-system.js?v=20261204-action-feedback2",
-  "./assets/js/organization-system.js?v=20261204-action-feedback2",
-  "./assets/js/goal-view.js?v=20261204-action-feedback2",
+  "./assets/js/exchange-system.js?v=20261204-action-feedback3",
+  "./assets/js/organization-system.js?v=20261204-action-feedback3",
+  "./assets/js/goal-view.js?v=20261204-action-feedback3",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261204-action-feedback2",
+  "./assets/js/game.js?v=20261204-action-feedback3",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
