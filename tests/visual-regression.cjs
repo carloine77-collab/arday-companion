@@ -56,7 +56,10 @@ const viewports = [
           stageVisible: (() => {
             const box = document.querySelector(".stage")?.getBoundingClientRect();
             return !!box && box.width > 0 && box.height > 0;
-          })()
+          })(),
+          playAreaColumns: getComputedStyle(document.querySelector(".play-area")).gridTemplateColumns,
+          statsRect: (() => { const r = document.querySelector(".stats").getBoundingClientRect(); return {left:r.left,right:r.right,width:r.width}; })(),
+          stageRect: (() => { const r = document.querySelector(".stage").getBoundingClientRect(); return {left:r.left,right:r.right,width:r.width}; })()
         };
       });
 
@@ -68,6 +71,12 @@ const viewports = [
       if (metrics.navCount !== 6) problems.push(`expected 6 navigation entries, found ${metrics.navCount}`);
       if (!metrics.navVisible) problems.push("one or more navigation buttons are clipped");
       if (!metrics.stageVisible) problems.push("3D stage has no visible layout box");
+      if (viewport.name === "ipad-mini-portrait-768x1024") {
+        if (metrics.statsRect.left >= metrics.stageRect.left) problems.push("iPad portrait status rail is not left of the room");
+        if (metrics.stageRect.width <= metrics.statsRect.width * 2) problems.push("iPad portrait room is not substantially wider than the status rail");
+        if (metrics.statsRect.width < 120 || metrics.statsRect.width > 155) problems.push(`iPad portrait status rail width is outside 120–155px: ${metrics.statsRect.width}`);
+        if (metrics.stageRect.height < 500) problems.push(`iPad portrait room is unexpectedly short: ${metrics.stageRect.height}px`);
+      }
       if (pageErrors.length) problems.push(`uncaught page errors: ${pageErrors.join(" | ")}`);
 
       await page.screenshot({
