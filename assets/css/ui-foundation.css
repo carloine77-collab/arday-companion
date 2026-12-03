@@ -42,4 +42,15 @@
   --ui-safe-right: env(safe-area-inset-right, 0px);
   --ui-safe-bottom: env(safe-area-inset-bottom, 0px);
   --ui-safe-left: env(safe-area-inset-left, 0px);
+
+  --ui-gutter-desktop: 14px;
+  --ui-gutter-tablet: 18px;
+  --ui-gutter-mobile: 8px;
+  --ui-layout-gap: 9px;
+  --ui-footer-row-height: 60px;
+  --ui-footer-mobile-height: 104px;
+  --ui-header-gap: 7px;
+  --ui-scrollbar-size: 5px;
+  --ui-scrollbar-thumb: #b7a58c;
+  --ui-scrollbar-track: #e8dfd1;
 }
