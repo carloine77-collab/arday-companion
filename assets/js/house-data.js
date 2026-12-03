@@ -40,6 +40,7 @@ function migrate(state){
  floor.ceilings=Array.isArray(floor.ceilings)?floor.ceilings:[];
  floor.openings=Array.isArray(floor.openings)?floor.openings:[];
  floor.objects=Array.isArray(floor.objects)?floor.objects:[];
+ floor.openings=floor.openings.filter(item=>item&&item.representation!=='legacy-wall-mounted-entity');
  for(const spec of ROOM_SPECS){
   let room=floor.rooms.find(item=>item&&item.id===spec.id);
   if(!room){
@@ -53,7 +54,7 @@ function migrate(state){
   room.footprint=room.footprint&&typeof room.footprint==='object'?room.footprint:{width:10.8,depth:8.4};
   room.bounds=room.bounds&&typeof room.bounds==='object'?room.bounds:{...FLOOR.bounds};
   room.wallIds=Array.isArray(room.wallIds)?room.wallIds:[];
-  room.openingIds=Array.isArray(room.openingIds)?room.openingIds:[];
+  room.openingIds=[];
   room.objectIds=Array.isArray(room.objectIds)?room.objectIds:[];
   room.wallColor=room.wallColor??spec.wallColor;room.floorColor=room.floorColor??spec.floorColor;
   const slabId=room.floorSlabId||spec.id+'-floor';room.floorSlabId=slabId;
@@ -77,7 +78,6 @@ function migrate(state){
    if(!room.openingIds.includes(openingId))room.openingIds.push(openingId);
   }
  }
- floor.openings=floor.openings.filter(item=>item&&item.representation!=='legacy-wall-mounted-entity');
  floor.objects=placed.filter(item=>item&&typeof item.id==='string'&&validRoom(item.room)).map(item=>({id:item.id,roomId:item.room,kind:item.kind||'furniture'}));
  house.schemaVersion=VERSION;
  house.coordinateSystem=house.coordinateSystem||'world-y-up';
