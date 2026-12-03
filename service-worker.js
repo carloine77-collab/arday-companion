@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v399-ui-phase1b";
+const CACHE_NAME = "arday-shell-v400-responsive-layout1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -12,8 +12,8 @@ const APP_SHELL = [
   "./assets/css/commission.css?v=20261204-goal-archive1",
 
   "./assets/css/dungeon-board.css?v=20261123-board-css-dedupe1",
-  "./assets/css/ui-foundation.css?v=20261123-tokens-only1",
-  "./assets/js/game-config.js?v=20261129-flower-category-merge1",
+  "./assets/css/ui-foundation.css?v=20261204-layout-tokens1",
+  "./assets/css/layout-system.css?v=20261204-responsive-layout1",\n  "./assets/js/game-config.js?v=20261129-flower-category-merge1",
   "./assets/js/furniture-catalog.js?v=20261129-functional-furniture1",
   "./assets/js/game-data/dungeon-data.js?v=20261121-long-progression1",
   "./assets/js/commission-data.js?v=20261129-special-task-expansion1",
