@@ -2728,13 +2728,15 @@ function initArday3D(){
    const frontWalls=wallRecords.front?buildArchitecturalWall(frontWallGroup,wallRecords.front,sideWallMaterial.clone(),openings):[];
    group.userData.wallMeshes.push(...leftWalls,...rightWalls,...frontWalls);
    for(const [side,container,record] of [['back',backWallGroup,wallRecords.back],['front',frontWallGroup,wallRecords.front],['left',leftWallGroup,wallRecords.left],['right',rightWallGroup,wallRecords.right]])if(record)group.userData.wallVisibilityRecords.push({side,container,record});
-   box(group,0,.12,-3.94,10.7,.16,.12,m.oak);
-   box(group,0,.24,-3.91,10.65,.12,.12,M(0xd7b990));
+   const backRecord=wallRecords.back,leftRecord=wallRecords.left,rightRecord=wallRecords.right;
+   if(backRecord){
+    const backInnerZ=backRecord.center[2]+backRecord.size[2]/2+.04;
+    box(group,backRecord.center[0],.12,backInnerZ,Math.max(.1,backRecord.size[0]-.1),.16,.12,m.oak);
+    box(group,backRecord.center[0],.24,backInnerZ+.03,Math.max(.1,backRecord.size[0]-.15),.12,.12,M(0xd7b990));
+   }
    const trimMat=M(0xe7d4ba);trimMat.transparent=false;trimMat.depthWrite=true;
-   // End trim at the exact inner-face junctions; the previous 8.12
-   // length projected 8 cm beyond both front/back wall junctions.
-   box(leftWallGroup,-5.22,.13,0,.12,.18,8.16,trimMat);
-   box(rightWallGroup,5.22,.13,0,.12,.18,8.16,trimMat.clone());
+   if(leftRecord)box(leftWallGroup,leftRecord.center[0]+leftRecord.size[0]/2-.02,.13,leftRecord.center[2],.12,.18,leftRecord.size[2],trimMat);
+   if(rightRecord)box(rightWallGroup,rightRecord.center[0]-rightRecord.size[0]/2+.02,.13,rightRecord.center[2],.12,.18,rightRecord.size[2],trimMat.clone());
    // The old raised plank strips caused high-contrast shimmering on iPad
    // displays. Keep the floor's subtle painter texture, not floating seams.
   }
