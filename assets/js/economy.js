@@ -63,7 +63,7 @@
      s.goalArchive.unshift({id:g.type+'-'+at,scope:'personal',type:g.type,title:g.title,completedAt:at,reward});
      s.goalArchive=s.goalArchive.slice(0,100);
      s.personalGoalHistory.unshift({type:g.type,title:g.title,completedAt:at,reward});s.personalGoalHistory=s.personalGoalHistory.slice(0,30);
-     addEvent('阿尔完成了自己的计划','他完成了「'+g.title+'」，获得随机属性奖励：'+(reward.label?reward.label+' +'+reward.amount:'属性已满')+'。这是他自己决定并推进的一件事。','daily');
+     addEvent('阿尔完成了自己的计划','他完成了「'+g.title+'」，获得随机属性奖励：'+(reward.label?reward.label+' '+(reward.delta<0?'-':'+')+reward.amount:'属性已满')+'。这是他自己决定并推进的一件事。','daily');
      remember('personal-goal','完成自己的计划：'+g.title,2);
      say('这件事总算做完了。');
     }
