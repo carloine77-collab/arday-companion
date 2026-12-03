@@ -22,7 +22,7 @@
       const summary=keys.filter(name=>gains[name]).map(name=>labels[name]+' +'+gains[name]).join('、');
       remember('guild-training','完成每日训练：'+summary,1);
       say('训练结束了。今天的训练成果：'+summary+'。连续打卡 '+state.guildTrainingStreak+' 天。');
-      const persisted=save();if(feedback&&feedbackBefore)feedback.success('每日训练完成',feedbackBefore,persisted,summary);return {ok:true,key,gains,streak:state.guildTrainingStreak,saved:persisted};
+      const persisted=save();if(feedback&&feedbackBefore)feedback.success('每日训练完成',feedbackBefore,persisted);return {ok:true,key,gains,streak:state.guildTrainingStreak,saved:persisted};
     }
     function beginGuildDailyTraining(at=Date.now()){
       if(!isGuildMember()){toast('只有组织成员才能参加每日训练');return false}
@@ -56,7 +56,7 @@
       const label=key==='strength'?'力量':'敏捷';
       remember('combat-training','完成力量敏捷训练：'+label+' +1',1);
       say('今天的训练有了结果。'+label+'提高了 1 点。还剩 '+(2-count)+' 次训练额度。');
-      const persisted=save();if(feedback&&feedbackBefore)feedback.success('力量敏捷训练完成',feedbackBefore,persisted,label+' +1');
+      const persisted=save();if(feedback&&feedbackBefore)feedback.success('训练完成',feedbackBefore,persisted);
       return {ok:true,key,count:count+1,saved:persisted};
     }
     function tapWoodenFish(){
