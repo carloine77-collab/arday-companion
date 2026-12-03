@@ -732,23 +732,6 @@ function renderProfile(){
 }
 function openCalendar(){selectedCalendarDay=0;ensureSchedule();$('drawer').classList.remove('open','profile-expanded');$('stage').classList.add('calendar-mode');$('stage').style.touchAction='pan-y';renderCalendar();document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('active',b.dataset.tab==='日程'))}
 function refreshTopActions(){let n=s.events.filter(e=>e.status==='open'&&e.type!=='player-action').length;let c=$('eventCount');if(c)c.textContent=n?'· '+n:''}
-const mainAvatarKey='arday-main-avatar-v1';
-const mainAvatarOptions=[
- {id:'soft-clay',label:'软陶质感',note:'柔和立体',src:'./assets/avatars/arday-soft-clay.svg'},
- {id:'painterly-game',label:'游戏绘制',note:'平面笔触',src:'./assets/avatars/arday-painterly-game.svg'},
- {id:'soft-cg',label:'柔光 CG',note:'细腻渲染',src:'./assets/avatars/arday-soft-cg.svg'},
- {id:'storybook',label:'手绘纸感',note:'纸本质地',src:'./assets/avatars/arday-storybook.svg'}
-];
-function applyMainAvatar(){
- const node=document.querySelector('.identity .mark');if(!node)return;
- try{
-  let id=localStorage.getItem(mainAvatarKey)||'soft-clay';
-  if(!mainAvatarOptions.some(option=>option.id===id))id='soft-clay';
-  if(!localStorage.getItem(mainAvatarKey))localStorage.setItem(mainAvatarKey,id);
-  const option=mainAvatarOptions.find(item=>item.id===id);
-  node.classList.add('has-avatar');node.innerHTML='<img src="'+option.src+'" alt="" draggable="false">';
- }catch(error){console.warn('Main avatar preference unavailable:',error)}
-}
 function renderSettings(){
  window.ArdayDungeonBoardRuntime?.pauseBoard?.();
  $('drawer').classList.remove('exchange-drawer','shop-drawer','profile-expanded','furniture-drawer','inventory-confirm-modal');
@@ -763,15 +746,12 @@ function renderSettings(){
  try{if(!localStorage.getItem(slotKey(1))){const legacy=JSON.parse(localStorage.getItem('arday-manual-save-v1')||'null');if(legacy&&legacy.version===1&&legacy.state)localStorage.setItem(slotKey(1),JSON.stringify(legacy))}}catch(e){console.warn('Legacy save migration skipped:',e)}
  const formatSavedAt=value=>{const date=new Date(value||0);return Number.isNaN(date.getTime())?'时间未知':date.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};
  const slots=[1,2,3].map(n=>{const data=readSlot(n);return {n,data}});
-  const selectedAvatar=localStorage.getItem(mainAvatarKey)||'soft-clay';
- $('choices').innerHTML='<section class="settings-poster"><header class="settings-poster-head"><div class="settings-poster-mark">A<span>·</span>3</div><div class="settings-poster-kicker">ARDAY / PERSONAL ARCHIVE</div><h2>游戏设置</h2><div class="settings-poster-sub">SAVE YOUR DAYS, KEEP YOUR STORY</div></header><div class="settings-poster-body"><div class="settings-section-label"><span>主界面头像</span><em>PROFILE / 04</em></div><div class="settings-avatar-grid">'+mainAvatarOptions.map(option=>'<button type="button" class="settings-avatar-choice '+(selectedAvatar===option.id?'is-selected':'')+'" data-main-avatar="'+option.id+'" aria-pressed="'+(selectedAvatar===option.id?'true':'false')+'"><span class="settings-avatar-image"><img src="'+option.src+'" alt="" loading="lazy"></span><b>'+option.label+'</b><small>'+option.note+'</small></button>').join('')+'</div><div class="settings-section-label"><span>存档管理</span><em>ARCHIVE SLOTS / 03</em></div><div class="settings-slots">'+slots.map(({n,data})=>'<article class="settings-slot '+(data?'is-occupied':'is-empty')+'" data-slot="'+n+'"><div class="slot-index"><small>DATA</small><b>0'+n+'</b></div><div class="slot-content"><strong>存档位 '+n+'</strong><span class="slot-status">'+(data?'已保存 · '+formatSavedAt(data.savedAt):'空存档位')+'</span></div><div class="slot-actions"><button type="button" class="slot-save" data-slot-save="'+n+'">保存</button><button type="button" class="slot-load" data-slot-load="'+n+'" '+(data?'':'disabled')+'>读取</button></div></article>').join('')+'</div><div class="settings-poster-foot"><span>ARDAY ARCHIVE SYSTEM</span><span>01 — 03</span></div><button class="settings-restart" id="settingsNewGame"><span>↻</span><b>新的开始</b><small>NEW JOURNEY</small></button></div></section>';
- document.querySelectorAll('[data-main-avatar]').forEach(button=>button.onclick=()=>{const id=button.dataset.mainAvatar;if(!mainAvatarOptions.some(option=>option.id===id))return;localStorage.setItem(mainAvatarKey,id);applyMainAvatar();renderSettings()});
+ $('choices').innerHTML='<section class="settings-poster"><header class="settings-poster-head"><div class="settings-poster-mark">A<span>·</span>3</div><div class="settings-poster-kicker">ARDAY / PERSONAL ARCHIVE</div><h2>游戏设置</h2><div class="settings-poster-sub">SAVE YOUR DAYS, KEEP YOUR STORY</div></header><div class="settings-poster-body"><details class="settings-module settings-archive-module" open><summary class="settings-section-label"><span>存档管理</span><em>ARCHIVE SLOTS / 03</em></summary><div class="settings-module-content"><div class="settings-slots">'+slots.map(({n,data})=>'<article class="settings-slot '+(data?'is-occupied':'is-empty')+'" data-slot="'+n+'"><div class="slot-index"><small>DATA</small><b>0'+n+'</b></div><div class="slot-content"><strong>存档位 '+n+'</strong><span class="slot-status">'+(data?'已保存 · '+formatSavedAt(data.savedAt):'空存档位')+'</span></div><div class="slot-actions"><button class="slot-save" data-slot-save="'+n+'">保存</button><button class="slot-load" data-slot-load="'+n+'" '+(data?'':'disabled')+'>读取</button></div></article>').join('')+'</div><div class="settings-poster-foot"><span>ARDAY ARCHIVE SYSTEM</span><span>01 — 03</span></div></div></details><details class="settings-module settings-reset-module"><summary class="settings-section-label"><span>重新开始</span><em>NEW JOURNEY</em></summary><div class="settings-module-content"><button class="settings-restart" id="settingsNewGame"><span>↻</span><b>新的开始</b><small>NEW JOURNEY</small></button></div></details></div></section>';
   document.querySelectorAll('[data-slot-save]').forEach(button=>button.onclick=()=>{const n=Number(button.dataset.slotSave);if(!Number.isInteger(n)||n<1||n>3)return;try{if(!save()){toast('当前进度保存失败');return}localStorage.setItem(slotKey(n),JSON.stringify({version:1,savedAt:Date.now(),state:s}));toast('已保存至存档位 '+n);renderSettings()}catch(error){console.error('Manual save failed:',error);toast('存档空间不足，保存失败')}});
  document.querySelectorAll('[data-slot-load]').forEach(button=>button.onclick=async()=>{const n=Number(button.dataset.slotLoad),slot=readSlot(n);if(!slot){toast('这个存档位为空或已损坏');return}if(!await confirmGameAction('读取存档','读取存档位 '+n+' 将覆盖当前进度，确定继续吗？'))return;try{localStorage.setItem('arday-save-v2',JSON.stringify(slot.state));skipUnloadSave=true;location.reload()}catch(error){skipUnloadSave=false;console.error('Manual load failed:',error);toast('存档读取失败')}});
  $('settingsNewGame').onclick=async()=>{if(!await confirmGameAction('重新开始','确定重新开始吗？当前游戏进度将被清除，三个手动存档位不会受到影响。'))return;try{localStorage.setItem(forceNewGameKey,'1');localStorage.removeItem('arday-save-v2');location.reload()}catch(error){console.error('New game reset failed:',error);localStorage.removeItem(forceNewGameKey);toast('重新开始失败，请检查浏览器存储空间')}};
  $('drawer').classList.add('open');
 }
-applyMainAvatar();
  $('profileEntry').addEventListener('click',()=>{window.ArdayDungeonBoardRuntime?.pauseBoard?.();if($('drawer').classList.contains('open')&&$('drawerTitle').textContent==='人物档案'){$('drawer').classList.remove('open','profile-expanded');return}renderProfile()});
 $('settingsEntry').addEventListener('click',()=>{window.ArdayDungeonBoardRuntime?.pauseBoard?.();if($('drawer').classList.contains('open')&&$('drawerTitle').textContent==='设置'){$('drawer').classList.remove('open');return}renderSettings()});
 $('recentEvents').addEventListener('click',()=>{window.ArdayDungeonBoardRuntime?.pauseBoard?.();if($('drawer').classList.contains('open')&&$('drawerTitle').textContent==='信箱'){$('drawer').classList.remove('open');return}renderEvents()});
