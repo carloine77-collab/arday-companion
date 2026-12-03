@@ -1,8 +1,9 @@
 (()=>{
   function create(deps){
-    const {state,factions,itemCatalog,keyAt,dayKey,clamp,save,remember,say,toast,ensureScheduleAt,writeBlockForKey,render,presentActivity,renderCalendar,$,addDungeonItem,addEvent}=deps;
+    const {state,factions,itemCatalog,keyAt,dayKey,clamp,save,remember,say,toast,ensureScheduleAt,writeBlockForKey,render,presentActivity,renderCalendar,$,addDungeonItem,addEvent,feedback}=deps;
     function isGuildMember(){return factions.some(f=>f.id===state.factionMembership)}
     function grantGuildTrainingAttribute(at=Date.now()){
+      const feedbackBefore=feedback?.capture?.();
       if(!isGuildMember())return {ok:false,reason:'只有组织成员才能训练'};
       const day=keyAt(at);if(state.guildTrainingDate===day)return {ok:false,reason:'今天已经完成每日训练'};
       const keys=['agility','strength','intelligence','perception','willpower'],labels={agility:'敏捷',strength:'力量',intelligence:'智力',perception:'感知',willpower:'意志'};
@@ -21,7 +22,7 @@
       const summary=keys.filter(name=>gains[name]).map(name=>labels[name]+' +'+gains[name]).join('、');
       remember('guild-training','完成每日训练：'+summary,1);
       say('训练结束了。今天的训练成果：'+summary+'。连续打卡 '+state.guildTrainingStreak+' 天。');
-      save();return {ok:true,key,gains,streak:state.guildTrainingStreak};
+      const persisted=save();if(feedback&&feedbackBefore)feedback.success('每日训练完成',feedbackBefore,persisted,summary);return {ok:true,key,gains,streak:state.guildTrainingStreak,saved:persisted};
     }
     function beginGuildDailyTraining(at=Date.now()){
       if(!isGuildMember()){toast('只有组织成员才能参加每日训练');return false}
@@ -57,9 +58,10 @@
       return {ok:true,key,count:count+1};
     }
     function tapWoodenFish(){
+      const feedbackBefore=feedback?.capture?.();
       const reward=Math.round((.5+Math.random())*10)/10;
       state.money=Number(((Number(state.money)||0)+reward).toFixed(1));
-      save();render();toast('木鱼响了一声，获得 ¥'+reward.toFixed(1));return reward;
+      const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('木鱼奖励',feedbackBefore,persisted);else toast('木鱼响了一声，获得 ¥'+reward.toFixed(1));return reward;
     }
     function organizationWeekKey(date=new Date()){const d=new Date(date);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
     function createOrganizationMaterialStock(guildId,week){
