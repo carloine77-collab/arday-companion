@@ -2655,6 +2655,38 @@ function initArday3D(){
    const mesh=new T.Mesh(new T.PlaneGeometry(width*1.16,depth*1.16),new T.MeshBasicMaterial({map:contactShadowTexture,transparent:true,depthWrite:false,toneMapped:false}));
    mesh.rotation.x=-Math.PI/2;mesh.position.y=.012;mesh.renderOrder=0;mesh.userData.furnitureContactShadow=true;mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);return mesh;
   }
+  // Shadow policy: large furniture receives real projection plus its soft
+  // grounding decal; small decor casts only when its silhouette matters.
+  const selectiveShadowDecor=/台灯|落地灯|花瓶|绿植|盆栽|雕塑|摆件|玩偶|烛台|台钟|鱼缸/;
+  function classifyFurnitureShadows(group,{name,width,depth,wallAxis}){
+   const large=!wallAxis&&Number(width)*Number(depth)>=.92&&!/壁画|地毯/.test(name);
+   const selective=!wallAxis&&selectiveShadowDecor.test(name);
+   group.userData.shadowClass=wallAxis?'wall-mounted':large?'large-furniture':selective?'selective-decor':'small-decor';
+   group.userData.shadowCaster=large||selective;
+   group.traverse(object=>{
+    if(!object.isMesh)return;
+    const mats=Array.isArray(object.material)?object.material:[object.material];
+    const opaque=mats.every(material=>material&&!material.transparent&&(material.opacity??1)>=.98);
+    if(object.userData.furnitureContactShadow){
+     object.visible=large;
+     object.castShadow=false;object.receiveShadow=false;
+     return;
+    }
+    if(!opaque||object.userData.inkOutline||object.userData.windowScenery){object.castShadow=false;object.receiveShadow=false;return}
+    object.castShadow=!!(large||selective||object.userData.shadowCaster);
+    object.receiveShadow=true;
+   });
+  }
+  function classifyStaticRoomShadows(room){
+   room.traverse(object=>{
+    if(!object.isMesh||object.userData.furnitureKey||object.userData.characterSurface||object.userData.hallIllustration)return;
+    const mats=Array.isArray(object.material)?object.material:[object.material];
+    const opaque=mats.every(material=>material&&!material.transparent&&(material.opacity??1)>=.98);
+    object.castShadow=false;
+    object.receiveShadow=opaque&&object===room.userData.floorMesh;
+    if(object.userData.furnitureContactShadow){object.castShadow=false;object.receiveShadow=false}
+   });
+  }
   function roomShell(group,wallColor,floorColor){
    const floorMaterial=applyPainterMap(M(floorColor),roomFloorMap,.0018),wallMaterial=applyPainterMap(M(wallColor),roomWallMap,.004);
    group.userData.floorMesh=box(group,0,-.14,0,10.8,.28,8.4,floorMaterial);
@@ -2769,6 +2801,7 @@ function initArday3D(){
   for(let x=-5.12;x<=5.12;x+=.34){box(bathroom,x,.66,-3.965,.31,1.18,.025,bathroomTile);box(bathroom,x,.66,3.965,.31,1.18,.025,bathroomTile)}
   for(let z=-3.8;z<=3.81;z+=.34){box(bathroom,-5.165,.66,z,.025,1.18,.31,bathroomTile);box(bathroom,5.165,.66,z,.025,1.18,.31,bathroomTile)}
   const bathroomAccent=M(0xb4b9b1,.9);box(bathroom,0,1.28,-3.94,10.3,.035,.035,bathroomAccent);box(bathroom,0,1.28,3.94,10.3,.035,.035,bathroomAccent);
+  [living,bedroom,kitchen,bathroom].forEach(classifyStaticRoomShadows);
   kitchen.visible=false;bedroom.visible=false;bathroom.visible=false;
   // Chibi life-sim character: sculpted organic surfaces with the existing animation pivots.
   const characterModel=window.ArdayCharacterModel?.create(T,scene,stylizeCharacterMaterial);
@@ -2830,7 +2863,8 @@ function initArday3D(){
    else{
     /* Position is restored from the canonical placed entity above. */
    }
-   const item={id,name,room,group,width,depth,anchor,action,button:null,wallAxis,wallSide,wallRange,wallAnchorY:wallAxis?(anchor?.[1]??2.55)-group.position.y:0,isDoor:!!group.userData.isDoor,doorDestination:record?.destination||group.userData.roomTarget||(group.userData.isDoor?'living':null)};if(item.isDoor){group.userData.roomTarget=item.doorDestination||'living';group.userData.doorFurniture=true;updateDoorDestinationLabel(group,item.doorDestination||'living');}
+   const item={id,name,room,group,width,depth,anchor,action,button:null,wallAxis,wallSide,wallRange,wallAnchorY:wallAxis?(anchor?.[1]??2.55)-group.position.y:0,isDoor:!!group.userData.isDoor,doorDestination:record?.destination||group.userData.roomTarget||(group.userData.isDoor?'living':null)};
+   classifyFurnitureShadows(group,{name,width,depth,wallAxis});if(item.isDoor){group.userData.roomTarget=item.doorDestination||'living';group.userData.doorFurniture=true;updateDoorDestinationLabel(group,item.doorDestination||'living');}
    const existing=document.querySelector('.spot-'+id);
    item.button=existing||document.createElement('button');
    if(!existing){
@@ -2850,6 +2884,7 @@ function initArday3D(){
    wallTransform(group,savedSide,offset,saved?.y??group.position.y);
    const button=document.createElement('button');button.className='hotspot furniture-hotspot wall-hotspot spot-'+id;button.type='button';button.textContent=id.includes('door')?'门':'窗';button.setAttribute('aria-label',name);button.dataset.object=name;button.dataset.furnitureId=id;stage.appendChild(button);
    const item={id,name,room,group,button,wallAxis:savedSide==='back'||savedSide==='front'?'x':'z',wallSide:savedSide,wallRange:range,anchor:anchor||[0,0],action,width:0,depth:0,wallAnchorY:(anchor?.[1]??2.55)-group.position.y};
+   classifyFurnitureShadows(group,{name,width:0,depth:0,wallAxis:true});
    button.onclick=()=>{if(decorating)selectFurniture(item);else invokeFurnitureAction(item)};
    furnitureRegistry.push(item);return item;
   }
@@ -3924,9 +3959,32 @@ if(moving)phase+=dt*9;
      if(activeActivity==='sleep'&&pose==='sleep'&&!moving)eyeGroups.forEach(g=>{g.scale.y=.055});
    if(t>lastBlink&&activeActivity!=='sleep'){eyeGroups.forEach(g=>{g.scale.y=.12});setTimeout(()=>{if(activeActivity!=='sleep')eyeGroups.forEach(g=>{g.scale.y=1})},90);lastBlink=t+2400+Math.random()*2600;}
     updateFurnitureHotspots();
+   // Pose-aware contact grounding complements the character's live projected shadow.
+   const contactPose=pose==='sleep'||pose==='sit'?'rest':moving?'move':'stand';
+   const contactScale=contactPose==='rest'?(pose==='sleep'?[1.52,.78]:[1.28,.86]):contactPose==='move'?[1.08+Math.abs(Math.sin(phase*2))*.12,.94]:[1,1];
+   shadow.scale.set(contactScale[0],contactScale[1],1);
+   shadow.material.opacity=contactPose==='rest'?.145:contactPose==='move'?.115:.10;
+   shadow.position.y=.018+Math.max(0,rig.position.y+body.position.y)*.012;
    syncLampShadowTarget();if(sun.castShadow||lampShadow.castShadow)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);lastDraw=t
    arday3D.raf=requestAnimationFrame(frame)}
-  scene.traverse(o=>{if(!o.isMesh||o.userData.hallIllustration)return;const mats=Array.isArray(o.material)?o.material:[o.material],opaque=mats.every(m=>m&&!m.transparent&&(m.opacity??1)>=.98),excluded=o.userData.furnitureContactShadow||o.userData.inkOutline||o.userData.windowScenery;if(!opaque||excluded){o.castShadow=false;o.receiveShadow=false}});
+  scene.traverse(o=>{
+   if(!o.isMesh||o.userData.hallIllustration)return;
+   const mats=Array.isArray(o.material)?o.material:[o.material],opaque=mats.every(m=>m&&!m.transparent&&(m.opacity??1)>=.98);
+   const excluded=o.userData.furnitureContactShadow||o.userData.inkOutline||o.userData.windowScenery;
+   if(!opaque||excluded){o.castShadow=false;o.receiveShadow=false}
+   // Room architecture is static: retain floor reception, but avoid re-rendering
+   // fixed walls, tiles and built-in scenery into the dynamic shadow map.
+   let node=o.parent,insideStaticRoom=false,insideFurniture=false;
+   while(node){
+    if(node.userData?.furnitureKey){insideFurniture=true;break}
+    if([living,bedroom,kitchen,bathroom].includes(node)){insideStaticRoom=true;break}
+    node=node.parent;
+   }
+   if(insideStaticRoom&&!insideFurniture){
+    o.castShadow=false;
+    o.receiveShadow=opaque&&[living,bedroom,kitchen,bathroom].some(room=>room.userData.floorMesh===o);
+   }
+  });
   updateDaylight(true);applyInkOutlines(scene);
   function cancelGesture(){pointers.forEach((_,id)=>{try{if(gestureSurface.hasPointerCapture(id))gestureSurface.releasePointerCapture(id)}catch(_){}});pointers.clear();drag=null;doorTap=null;pinchStart=0;inertiaTheta=0;inertiaPhi=0;dragVelocityTheta=0;dragVelocityPhi=0}
   arday3D={scene,camera,renderer,host,kitchen,bedroom,living,updateActivity,resize,setRoom,showCharacterTap,showStatGain,consumePlacedMeal:id=>{const item=furnitureRegistry.find(x=>x.id===id);if(!item)return false;if(selectedFurniture===item){selectedFurniture=null;rotateFurnitureButton.disabled=true;removeFurnitureButton.disabled=true;refreshDyePalette()}disposeFurnitureResources(item.group);item.group.parent?.remove(item.group);item.button?.remove();furnitureRegistry.splice(furnitureRegistry.indexOf(item),1);s.placed=s.placed.filter(x=>x.id!==id);save();updateFurnitureHotspots();return true},applyRoomFinish:(id)=>{if(roomMode==='hall'||(!id.startsWith('buy-wallpaper-')&&!id.startsWith('buy-floor-')))return false;const room=roomMode,root=room==='bedroom'?bedroom:room==='kitchen'?kitchen:room==='bathroom'?bathroom:living,finishes=s.roomFinishes||(s.roomFinishes={}),finish=finishes[room]||(finishes[room]={floor:'buy-floor-oak-plank',wallpaper:'buy-wallpaper-warm-white'});if(id.startsWith('buy-wallpaper-')){finish.wallpaper=id;applyWallpaperToRoom(root,id)}else{finish.floor=id;applyFloorToRoom(root,id)}return room} ,getRoom:()=>roomMode,getFurnitureById:id=>furnitureRegistry.find(item=>String(item.id)===String(id))||null,selectFurnitureById:id=>{const item=furnitureRegistry.find(x=>x.id===id);if(item)selectFurniture(item)},placeOwnedFurniture:entity=>{if(!entity||typeof entity!=='object'||!entity.id||!entity.name)return false;const targetRoom=roomMode==='hall'?'living':roomMode;if(roomMode==='hall')enterRoomFromDoor('living');const item=createOwnedFurniture(entity.name,{...entity,room:targetRoom});if(!item)return false;if(item.pendingPlacement){item.pendingEntity={...entity};s.inventory.push({...entity});}selectFurniture(item);if(item.pendingPlacement){decorating=true;stage.classList.add('editing');$('decorate').textContent='完成装修';pendingPlacementTools.style.display='flex';}updateFurnitureHotspots();return true},raf:0};
