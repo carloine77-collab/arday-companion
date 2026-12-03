@@ -2688,37 +2688,45 @@ function initArday3D(){
     if(object.userData.furnitureContactShadow){object.castShadow=false;object.receiveShadow=false}
    });
   }
+  function buildArchitecturalBox(parent,record,material,role){
+   const mesh=box(parent,...record.center,...record.size,material);
+   mesh.userData.architecturalRole=role;mesh.userData.architecturalId=record.id||null;
+   return mesh;
+  }
+  function buildArchitecturalWall(parent,wall,material,openings){
+   const segments=window.ArdayHouseData.getWallSegments(wall,openings);
+   return segments.map(segment=>buildArchitecturalBox(parent,segment,material,'wall-segment'));
+  }
   function roomShell(group,wallColor,floorColor,roomId){
    const floorMaterial=applyPainterMap(M(floorColor),roomFloorMap,.0018),wallMaterial=applyPainterMap(M(wallColor),roomWallMap,.004);
    const houseFloor=s.house?.floors?.find(floor=>floor.id==='floor-1');
    const houseRoom=houseFloor?.rooms?.find(room=>room.id===roomId);
-   const slab=houseFloor?.floorSlabs?.find(item=>item.roomId===roomId);
-   const ceiling=houseFloor?.ceilings?.find(item=>item.roomId===roomId);
-   const wallData=side=>houseFloor?.walls?.find(item=>item.roomId===roomId&&item.side===side);
-   const slabCenter=slab?.center||[0,-.14,0],slabSize=slab?.size||[10.8,.28,8.4];
-   const ceilingCenter=ceiling?.center||[0,4.78,0],ceilingSize=ceiling?.size||[10.8,.12,8.4];
-   const wallGeometry=(side,center,size)=>{const data=wallData(side);return {center:data?.center||center,size:data?.size||size}};
-   const backGeometry=wallGeometry('back',[0,2.35,-4.08],[10.8,4.8,.2]);
-   const frontGeometry=wallGeometry('front',[0,2.35,4.08],[10.8,4.8,.2]);
-   const leftGeometry=wallGeometry('left',[-5.3,2.35,0],[.2,4.8,8.16]);
-   const rightGeometry=wallGeometry('right',[5.3,2.35,0],[.2,4.8,8.16]);
+   const slab=houseFloor?.floorSlabs?.find(item=>item.id===houseRoom?.floorSlabId||item.roomId===roomId);
+   const ceiling=houseFloor?.ceilings?.find(item=>item.id===houseRoom?.ceilingId||item.roomId===roomId);
+   const wallRecord=side=>houseFloor?.walls?.find(item=>item.id===houseRoom?.wallIds?.find(id=>houseFloor.walls.find(w=>w.id===id)?.side===side))||houseFloor?.walls?.find(item=>item.roomId===roomId&&item.side===side);
+   const wallRecords={back:wallRecord('back'),front:wallRecord('front'),left:wallRecord('left'),right:wallRecord('right')};
+   const openings=houseFloor?.openings||[];
+   const slabRecord=slab||{id:roomId+'-floor',center:[0,-.14,0],size:[10.8,.28,8.4]};
+   const ceilingRecord=ceiling||{id:roomId+'-ceiling',center:[0,4.78,0],size:[10.8,.12,8.4],renderSource:'standalone-ceiling'};
    group.userData.houseRoomId=houseRoom?.id||roomId;
-   group.userData.floorMesh=box(group,...slabCenter,...slabSize,floorMaterial);
+   group.userData.houseFloorId=houseFloor?.id||'floor-1';
+   group.userData.floorMesh=buildArchitecturalBox(group,slabRecord,floorMaterial,'floor-slab');
    const backWallGroup=new T.Group();group.add(backWallGroup);group.userData.backWall=backWallGroup;
-   // Keep the back wall continuous. Windows are complete surface-mounted
-   // assemblies with their own outdoor-view panels; never cut a hole in the shell.
-   const backWallSegments=[box(backWallGroup,...backGeometry.center,...backGeometry.size,wallMaterial)];
+   const backWallSegments=wallRecords.back?buildArchitecturalWall(backWallGroup,wallRecords.back,wallMaterial,openings):[];
    group.userData.backWallSegments=backWallSegments;group.userData.backWallMaterial=wallMaterial;group.userData.wallMeshes=backWallSegments;
    const leftWallGroup=new T.Group(),rightWallGroup=new T.Group(),frontWallGroup=new T.Group();group.add(leftWallGroup,rightWallGroup,frontWallGroup);
-   const ceilingMaterial=M(0xe9e3d8);ceilingMaterial.transparent=true;ceilingMaterial.opacity=.22;ceilingMaterial.depthWrite=false;ceilingMaterial.side=T.DoubleSide;group.userData.ceilingMesh=box(group,...ceilingCenter,...ceilingSize,ceilingMaterial);group.userData.ceilingMesh.visible=false;group.userData.ceilingMesh.castShadow=false;group.userData.ceilingMesh.renderOrder=8;
+   const ceilingMaterial=M(0xe9e3d8);ceilingMaterial.transparent=true;ceilingMaterial.opacity=.22;ceilingMaterial.depthWrite=false;ceilingMaterial.side=T.DoubleSide;
+   group.userData.ceilingMesh=buildArchitecturalBox(group,ceilingRecord,ceilingMaterial,'ceiling-surface');
+   group.userData.ceilingMesh.visible=false;group.userData.ceilingMesh.castShadow=false;group.userData.ceilingMesh.renderOrder=8;
+   group.userData.ceilingRecord=ceilingRecord;
    const sideWallMaterial=M(wallColor);sideWallMaterial.transparent=false;sideWallMaterial.opacity=1;sideWallMaterial.depthWrite=true;
    group.userData.leftWall=leftWallGroup;group.userData.rightWall=rightWallGroup;group.userData.frontWall=frontWallGroup;
-   // Side walls terminate exactly at the front/back wall planes; all four
-   // exterior faces now share the same room footprint without overhangs.
-   const leftWall=box(leftWallGroup,...leftGeometry.center,...leftGeometry.size,sideWallMaterial);leftWall.castShadow=false;
-   const rightWall=box(rightWallGroup,...rightGeometry.center,...rightGeometry.size,sideWallMaterial.clone());rightWall.material.transparent=false;rightWall.material.depthWrite=true;rightWall.castShadow=false;
-   const frontWall=box(frontWallGroup,...frontGeometry.center,...frontGeometry.size,sideWallMaterial.clone());frontWall.material.transparent=false;frontWall.material.depthWrite=true;frontWall.castShadow=false;
-   group.userData.wallMeshes.push(leftWall,rightWall,frontWall);
+   group.userData.wallVisibilityRecords=[];
+   const leftWalls=wallRecords.left?buildArchitecturalWall(leftWallGroup,wallRecords.left,sideWallMaterial,openings):[];
+   const rightWalls=wallRecords.right?buildArchitecturalWall(rightWallGroup,wallRecords.right,sideWallMaterial.clone(),openings):[];
+   const frontWalls=wallRecords.front?buildArchitecturalWall(frontWallGroup,wallRecords.front,sideWallMaterial.clone(),openings):[];
+   group.userData.wallMeshes.push(...leftWalls,...rightWalls,...frontWalls);
+   for(const [side,container,record] of [['back',backWallGroup,wallRecords.back],['front',frontWallGroup,wallRecords.front],['left',leftWallGroup,wallRecords.left],['right',rightWallGroup,wallRecords.right]])if(record)group.userData.wallVisibilityRecords.push({side,container,record});
    box(group,0,.12,-3.94,10.7,.16,.12,m.oak);
    box(group,0,.24,-3.91,10.65,.12,.12,M(0xd7b990));
    const trimMat=M(0xe7d4ba);trimMat.transparent=false;trimMat.depthWrite=true;
