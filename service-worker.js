@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v424-character-diagnostic3";
+const CACHE_NAME = "arday-shell-v425-house-data1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -48,6 +48,7 @@ const APP_SHELL = [
   "./assets/js/exchange-system.js?v=20261204-action-feedback4",
   "./assets/js/organization-system.js?v=20261204-action-feedback4",
   "./assets/js/goal-view.js?v=20261204-action-feedback4",
+  "./assets/js/house-data.js?v=20261204-house-schema1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
   "./assets/js/game.js?v=20261204-character-diagnostic2",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
