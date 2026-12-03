@@ -54,9 +54,9 @@ function create(house,placed=[],onCommit=()=>{}){
   const nextHouse=clone(house),nextPlaced=clone(placed);
   const result=mutator(nextHouse,nextPlaced);
   if(result!==true)return {ok:false,reason:typeof result==='string'?result:'操作无效'};
-  onCommit({house:nextHouse,placed:nextPlaced,label});
   Object.keys(house).forEach(k=>delete house[k]);Object.assign(house,nextHouse);
   placed.splice(0,placed.length,...nextPlaced);
+  onCommit({house,placed,label});
   return {ok:true};
  };
  function resizeEdge(roomId,side,delta){
@@ -96,7 +96,7 @@ function create(house,placed=[],onCommit=()=>{}){
    if(!Number.isFinite(width)||!Number.isFinite(depth)||width<MIN_SPAN||depth<MIN_SPAN||width>60||depth>60)return '房间尺寸无效';
    const room=createRoomRecord(floor,name,origin,width,depth);
    const b=roomRect(room);
-   const collision=floor.rooms.some(other=>{if(other.id===room.id)return false;const a=roomRect(other);return b.minX<a.maxX-EPS&&b.maxX>a.minX+EPS&&b.minZ<a.maxZ-EPS&&b.maxZ>a.minZ+EPS});
+   const collision=floor.rooms.some(other=>{if(other.id===room.id||other.layoutMode==='isolated-overlay')return false;const a=roomRect(other);return b.minX<a.maxX-EPS&&b.maxX>a.minX+EPS&&b.minZ<a.maxZ-EPS&&b.maxZ>a.minZ+EPS});
    if(collision)return '新房间与现有房间重叠';
    return true;
   });
@@ -128,7 +128,7 @@ function create(house,placed=[],onCommit=()=>{}){
  }
  function mergeRooms(roomAId,roomBId){
   return commit('merge-rooms',(h,p)=>{
-   const a=findRoom(h,roomAId),b=findRoom(h,roomBId);if(!a||!b||a.floor.id!==b.floor.id)return '只能合并同一楼层的房间';
+   const a=findRoom(h,roomAId),b=findRoom(h,roomBId);if(!a||!b||a.floor.id!==b.floor.id)return '只能合并同一楼层的房间';if(a.room.layoutMode!=='rectilinear'||b.room.layoutMode!=='rectilinear')return '请先将房间转换为可编辑的矩形布局';
    const A=roomRect(a.room),B=roomRect(b.room),sameZ=Math.abs(A.minZ-B.minZ)<EPS&&Math.abs(A.maxZ-B.maxZ)<EPS,sameX=Math.abs(A.minX-B.minX)<EPS&&Math.abs(A.maxX-B.maxX)<EPS;
    let rect;
    if(sameZ&&(Math.abs(A.maxX-B.minX)<EPS||Math.abs(B.maxX-A.minX)<EPS))rect={minX:Math.min(A.minX,B.minX),maxX:Math.max(A.maxX,B.maxX),minZ:A.minZ,maxZ:A.maxZ};
