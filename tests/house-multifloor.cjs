@@ -451,7 +451,7 @@ test("legacy scene geometry is a one-way projection after canonical migration",(
  floor.walls[0].center=[999,999,999];floor.floorSlabs[0].center=[888,888,888];
  context.ArdayHouseTopology.syncHouse(house);
  assert.deepEqual(Array.from(floor.wallSegments[0].start),Array.from(wallStart));
- assert.deepEqual(Array.from(floor.floorSurfaces[0].polygon,point=>Array.from(point)),polygon);
+ assert.equal(JSON.stringify(floor.floorSurfaces[0].polygon),JSON.stringify(polygon));
  assert.notDeepEqual(Array.from(floor.walls[0].center),[999,999,999]);
  assert.notDeepEqual(Array.from(floor.floorSlabs[0].center),[888,888,888]);
 });
