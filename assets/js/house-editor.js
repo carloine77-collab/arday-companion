@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const EPS=1e-4, MIN_SPAN=.6, GRID=.3, MAX_FLOORS=8;
+const EPS=1e-4, MIN_SPAN=.6, GRID=.3, FLOOR_MODULE_GRID=GRID*4, MAX_FLOORS=8;
 const clone=value=>JSON.parse(JSON.stringify(value));
 const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
 const id=(prefix)=>prefix+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
@@ -122,13 +122,13 @@ function create(house,placed=[],onCommit=()=>{}){
   const axis=side==='left'||side==='right'?0:1,oldValue=side==='back'?oldBounds.minZ:side==='front'?oldBounds.maxZ:side==='left'?oldBounds.minX:oldBounds.maxX,newValue=side==='back'?nextBounds.minZ:side==='front'?nextBounds.maxZ:side==='left'?nextBounds.minX:nextBounds.maxX;
   const movePoint=point=>{if(Math.abs(finite(point[axis])-oldValue)<EPS)point[axis]=newValue};
   for(const segment of floor.wallSegments||[])if(segment.roomId===room.id){if(Array.isArray(segment.start))movePoint(segment.start);if(Array.isArray(segment.end))movePoint(segment.end)}
-  for(const surface of floor.floorSurfaces||[])if(surface.roomId===room.id)for(const point of surface.polygon||[])movePoint(point);
+  for(const surface of floor.floorSurfaces||[])if(surface.roomId===room.id){let changed=false;for(const point of surface.polygon||[]){const before=point[axis];movePoint(point);if(Math.abs(finite(point[axis])-before)>EPS)changed=true}if(changed)surface.geometryEdited=true}
  }
  function resizeEdge(roomId,side,delta){
   if(!sides.includes(side))return {ok:false,reason:'未知墙面'};
   return commit('resize-room-edge',(h,p)=>{
    const found=findRoom(h,roomId);if(!found)return '找不到房间';
-   const {floor,room}=found,b=roomRect(room),step=Math.round(finite(delta)/GRID)*GRID;
+   const {floor,room}=found,b=roomRect(room),step=Math.round(finite(delta)/FLOOR_MODULE_GRID)*FLOOR_MODULE_GRID;
    if(Math.abs(step)<EPS)return '移动距离太小';
    if(side==='back')b.minZ+=step;if(side==='front')b.maxZ+=step;if(side==='left')b.minX+=step;if(side==='right')b.maxX+=step;
    const width=b.maxX-b.minX,depth=b.maxZ-b.minZ;
@@ -179,7 +179,7 @@ function create(house,placed=[],onCommit=()=>{}){
    const found=findRoom(h,roomId);if(!found)return '找不到墙体所属房间';
    const {floor,room}=found,b=roomRect(room),raw=[start?.[0],start?.[1],end?.[0],end?.[1]];
    if(raw.some(value=>value==null||String(value).trim()===''||!Number.isFinite(Number(value))))return '墙段起止点必须是有效数字';
-   const [x1,z1,x2,z2]=raw.map(Number),dx=x2-x1,dz=z2-z1,length=Math.hypot(dx,dz),wallHeight=Math.max(1,Math.min(finite(floor.wallHeight,4.8),finite(height,4.8))),wallThickness=Math.max(.08,Math.min(.4,finite(thickness,.2)));
+   const [x1,z1,x2,z2]=raw.map(value=>Math.round(Number(value)/FLOOR_MODULE_GRID)*FLOOR_MODULE_GRID),dx=x2-x1,dz=z2-z1,length=Math.hypot(dx,dz),wallHeight=Math.max(1,Math.min(finite(floor.wallHeight,4.8),finite(height,4.8))),wallThickness=Math.max(.08,Math.min(.4,finite(thickness,.2)));
    if(length<.3)return '墙段长度至少为 0.3';
    if([x1,z1,x2,z2].some(v=>!Number.isFinite(v))||[x1,x2].some(x=>x<b.minX-EPS||x>b.maxX+EPS)||[z1,z2].some(z=>z<b.minZ-EPS||z>b.maxZ+EPS))return '墙段起止点必须位于当前房间范围内';
    for(const item of p.filter(item=>item.room===roomId)){
@@ -208,7 +208,7 @@ function create(house,placed=[],onCommit=()=>{}){
   return commit('update-wall-segment',(h,p)=>{
    let floor=null,room=null;for(const candidate of h.floors||[]){const segment=(candidate.wallSegments||[]).find(item=>item.sourceWallId===wallId||item.id===wallId||item.sourceSegmentId===wallId);if(segment){floor=candidate;room=candidate.rooms?.find(item=>item.id===segment.roomId)||null;break}}
    if(!floor)return '找不到自定义墙段';const values=[start?.[0],start?.[1],end?.[0],end?.[1]];if(values.some(value=>value==null||String(value).trim()===''||!Number.isFinite(Number(value))))return '墙段起止点必须是有效数字';
-   const [x1,z1,x2,z2]=values.map(Number);if(Math.hypot(x2-x1,z2-z1)<.3)return '墙段长度至少为 0.3';
+   const [x1,z1,x2,z2]=values.map(value=>Math.round(Number(value)/FLOOR_MODULE_GRID)*FLOOR_MODULE_GRID);if(Math.hypot(x2-x1,z2-z1)<.3)return '墙段长度至少为 0.3';
    if(room){const bounds=roomRect(room);if([x1,x2].some(x=>x<bounds.minX-EPS||x>bounds.maxX+EPS)||[z1,z2].some(z=>z<bounds.minZ-EPS||z>bounds.maxZ+EPS))return '墙段起止点必须位于房间范围内'}
    const members=(floor.wallSegments||[]).filter(item=>item.sourceWallId===wallId||item.sourceSegmentId===wallId||item.id===wallId);if(!members.length)return '墙段几何数据不存在';
    const original=members[0],thickness=finite(original.thickness,.2),halfThickness=thickness/2;
@@ -263,7 +263,7 @@ function create(house,placed=[],onCommit=()=>{}){
    const surface=found.floor.floorSurfaces?.find(item=>item.id===surfaceId&&!item.suppressedByUser);if(!surface)return '找不到地板区域';
    const polygon=surface.polygon?.map(point=>point.slice());if(!polygon||!Number.isInteger(vertexIndex)||vertexIndex<0||vertexIndex>=polygon.length)return '地板顶点无效';
    if(!Array.isArray(worldPoint)||!Number.isFinite(Number(worldPoint[0]))||!Number.isFinite(Number(worldPoint[1])))return '地板顶点坐标无效';
-   const step=GRID,old=polygon[vertexIndex],next=[Math.round(finite(worldPoint[0])/step)*step,Math.round(finite(worldPoint[1])/step)*step];
+   const step=FLOOR_MODULE_GRID,old=polygon[vertexIndex],next=[Math.round(finite(worldPoint[0])/step)*step,Math.round(finite(worldPoint[1])/step)*step];
    if(Math.hypot(next[0]-old[0],next[1]-old[1])<EPS)return '移动距离太小';
    const previous=polygon[(vertexIndex+polygon.length-1)%polygon.length],following=polygon[(vertexIndex+1)%polygon.length];
    if(Math.hypot(next[0]-previous[0],next[1]-previous[1])<MIN_SPAN||Math.hypot(next[0]-following[0],next[1]-following[1])<MIN_SPAN)return '地板边长不能小于 '+MIN_SPAN;
@@ -532,5 +532,5 @@ function mergeRooms(roomAId,roomBId){
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
  return {resizeEdge,moveWall,moveOpening,moveObject,gridSegments,addWallSegment,updateWallSegment,deleteWallSegment,deleteFloorSlab,restoreFloorSlab,setFloorSlabEdge,moveFloorVertex,setCeilingEdge,createRoom,createFloor,deleteFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
 }
-window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,gridSegments,grid:GRID};
+window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,gridSegments,grid:GRID,floorModuleGrid:FLOOR_MODULE_GRID};
 })();
