@@ -2955,7 +2955,7 @@ function initArday3D(){
   const positions={sofa:[-2.55,0,.32],table:[2.4,0,1],window:[-2.3,0,-1.5],outside:[3.8,0,2],rug:[0,0,1.5],shelf:[3.8,0,-2.3],desk:[3.1,0,-1.3],center:[0,0,1.7],kitchen:[.65,0,-.05],bed:[-.55,.86,-1.07]};
   let target=new T.Vector3(0,0,1.7),pose='idle',phase=0,last=performance.now(),lastDraw=0,lastHotspotUpdate=0;
   let activeActivity='idle',activityFacing=person.rotation.y,idleNextMove=performance.now()+900,idleWalkStartedAt=0,idleNextGesture=performance.now()+4200,idleGestureUntil=0,basePose='idle',walkRoute=[],walkIndex=0,walkPauseUntil=0,lastBlink=performance.now()+2600,wakeStartedAt=0,wakeLookAt=0,seatedHeight=0,activityTargetY=0,activityScaleY=1,wakeExitTarget=null,wakeExitLanding=false;
-   let chatSeatRoam=null;
+   let chatSeatRoam=null,stairTraversal=null;
   let roomMode='living',activeFloorId=s.house?.floors?.[0]?.id||'floor-1',floorDisplayMode='play',theta=.68,phi=1.08,radius=13.4,targetTheta=.68,targetPhi=1.08,targetRadius=13.4,cameraTarget=new T.Vector3(0,1,0),hallCameraOffset=new T.Vector3();
   function applyCamera(){targetPhi=Math.max(roomMode==='hall'?.78:.48,Math.min(roomMode==='hall'?1.48:1.42,targetPhi));targetRadius=roomMode==='hall'?Math.max(28,Math.min(175,targetRadius)):Math.max(7.2,Math.min(21,targetRadius))}
   function syncCamera(dt=1){const ease=1-Math.exp(-dt*13);theta+=(targetTheta-theta)*ease;phi+=(targetPhi-phi)*ease;radius+=(targetRadius-radius)*ease;camera.position.set(cameraTarget.x+radius*Math.sin(phi)*Math.sin(theta),cameraTarget.y+radius*Math.cos(phi),cameraTarget.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(cameraTarget);
@@ -2992,9 +2992,12 @@ function initArday3D(){
   }
   function climbStair(stairId,direction='up'){
    const route=arday3D?.houseEditor?.traverseStair?.(stairId,direction);if(!route?.ok)return false;
-   const floor=s.house.floors.find(x=>x.id===activeFloorId),startY=Number(floor?.elevation)||0,stair=route.stair,up=direction!=='down';
-   setActiveFloor(route.floorId);person.visible=true;person.position.set(Number(stair.origin?.[0])||0,startY,(Number(stair.origin?.[2])||0)+(up?1:-1)*Number(stair.run)/2);
-   target.set(...route.target);pose='walk';basePose='idle';activeActivity='stairs';walkRoute=[];walkIndex=0;return true;
+   const stair=route.stair,up=direction!=='down',lower=s.house.floors.find(x=>x.id===stair.lowerFloorId),upper=s.house.floors.find(x=>x.id===stair.upperFloorId);
+   const fromY=Number((up?lower:upper)?.elevation)||0,toY=Number((up?upper:lower)?.elevation)||0,x=Number(stair.origin?.[0])||0,z=Number(stair.origin?.[2])||0,run=Math.max(2.4,Number(stair.run)||3.6),startZ=z+(up?run/2:-run/2),endZ=z+(up?-run/2:run/2);
+   if(!setActiveFloor(route.floorId))return false;
+   person.visible=true;person.position.set(x,fromY,startZ);target.set(x,toY,endZ);
+   stairTraversal={startX:x,startZ,endX:x,endZ,fromY,toY,run};
+   pose='walk';basePose='idle';activeActivity='stairs';activityTargetY=toY;walkRoute=[];walkIndex=0;return true;
   }
   function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
   const furnitureRegistry=[];
@@ -4035,9 +4038,14 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    if(moving){const step=Math.min(distance,(roomMode==='hall'?2.35:pose==='idleWalk'?1.7:1.55)*dt);person.position.add(delta.clone().normalize().multiplyScalar(step));
     if(roomMode==='hall'){const dx=person.position.x-hallScene.center.x,dz=person.position.z-hallScene.center.z,len=Math.hypot(dx,dz);if(len>hallScene.radius){person.position.x=hallScene.center.x+dx/len*hallScene.radius;person.position.z=hallScene.center.z+dz/len*hallScene.radius;target.copy(person.position);}}
    }
-   person.position.y+=(target.y-person.position.y)*(1-Math.exp(-dt*5));
-   if(pose==='walk'&&activeActivity!=='walk'&&distance<.42){pose=basePose;target.y=activityTargetY;}
-   if(activeActivity==='stairs'&&!moving&&Math.abs(target.y-person.position.y)<.06){person.position.y=target.y;activityTargetY=target.y;activeActivity='idle';basePose='idle';pose='idle';}
+   if(stairTraversal&&activeActivity==='stairs'){
+    const pathLength=Math.max(.001,Math.hypot(stairTraversal.endX-stairTraversal.startX,stairTraversal.endZ-stairTraversal.startZ));
+    const travelled=Math.hypot(person.position.x-stairTraversal.startX,person.position.z-stairTraversal.startZ),progress=Math.max(0,Math.min(1,travelled/pathLength));
+    person.position.y=stairTraversal.fromY+(stairTraversal.toY-stairTraversal.fromY)*progress;
+    if(!moving&&progress>=.999){person.position.set(stairTraversal.endX,stairTraversal.toY,stairTraversal.endZ);target.copy(person.position);activityTargetY=stairTraversal.toY;stairTraversal=null;activeActivity='idle';basePose='idle';pose='idle';}
+   }else person.position.y+=(target.y-person.position.y)*(1-Math.exp(-dt*5));
+   if(pose==='walk'&&activeActivity!=='walk'&&activeActivity!=='stairs'&&distance<.42){pose=basePose;target.y=activityTargetY;}
+   if(activeActivity==='stairs'&&!stairTraversal&&!moving&&Math.abs(target.y-person.position.y)<.06){person.position.y=target.y;activityTargetY=target.y;activeActivity='idle';basePose='idle';pose='idle';}
    if(pose!=='wake'){const desiredRigX=['sleep','bedRead','bedRest'].includes(pose)?-Math.PI/2:0;rig.rotation.x+=(desiredRigX-rig.rotation.x)*(1-Math.exp(-dt*(moving?4.5:6)));}
    rig.scale.y+=((pose==='walk'?1:activityScaleY)-rig.scale.y)*(1-Math.exp(-dt*5));
    if(pose==='walk'&&activeActivity==='walk'){if(moving)walkPauseUntil=0;else if(!walkPauseUntil)walkPauseUntil=t+650;else if(t>=walkPauseUntil){walkIndex=(walkIndex+1)%walkRoute.length;target.set(...walkRoute[walkIndex]);walkPauseUntil=0;}}
