@@ -60,7 +60,7 @@ function create(house,placed=[],onCommit=()=>{}){
   Object.keys(house).forEach(k=>delete house[k]);Object.assign(house,nextHouse);
   placed.splice(0,placed.length,...nextPlaced);
   if(!restoring){if(!groupStart)history.push(before);if(history.length>50)history.shift();future.length=0}
-  onCommit({house,placed,label});
+  onCommit({house,placed,label,preview:!!groupStart});
   return {ok:true};
  };
  function resizeEdge(roomId,side,delta){
@@ -197,6 +197,8 @@ function create(house,placed=[],onCommit=()=>{}){
     if(side==='front'){item.x=room.origin[0]+offset;item.z=b.maxZ+.11}
     if(side==='left'){item.x=b.minX-.11;item.z=room.origin[2]+offset}
     if(side==='right'){item.x=b.maxX+.11;item.z=room.origin[2]+offset}
+    const opening=found.floor.openings?.find(x=>x.sourceObjectId===objectId);
+    if(opening){opening.wallId=found.floor.walls.find(x=>x.roomId===room.id&&x.side===side)?.id||opening.wallId;opening.offset=offset;opening.sillHeight=Math.max(0,finite(item.y));}
    }else{
     const x=finite(transform.x,item.x),z=finite(transform.z,item.z);
     if(x<b.minX+.15||x>b.maxX-.15||z<b.minZ+.15||z>b.maxZ-.15)return '家具位置超出房间范围';
@@ -216,7 +218,7 @@ function create(house,placed=[],onCommit=()=>{}){
   return {ok:errors.length===0,errors};
  }
  function beginGroup(){if(!groupStart)groupStart={house:clone(house),placed:clone(placed)};return true}
- function endGroup(){if(groupStart){history.push(groupStart);if(history.length>50)history.shift();groupStart=null}return true}
+ function endGroup(){if(groupStart){history.push(groupStart);if(history.length>50)history.shift();groupStart=null;onCommit({house,placed,label:'group-commit',preview:false})}return true}
  function cancelGroup(){if(!groupStart)return {ok:false};const snapshot=groupStart;groupStart=null;restoring=true;applySnapshot(snapshot);restoring=false;return {ok:true}}
  function undo(){if(!history.length)return {ok:false,reason:'没有可撤销的操作'};const current={house:clone(house),placed:clone(placed)},previous=history.pop();future.push(current);restoring=true;applySnapshot(previous);restoring=false;return {ok:true}}
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
