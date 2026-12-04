@@ -26,22 +26,30 @@ function inferWall(item){
 function wallNormal(side){return side==='back'?[0,0,1]:side==='front'?[0,0,-1]:side==='left'?[1,0,0]:[-1,0,0]}
 function getWallSegments(wall,openings=[]){
  if(!wall)return [];
- const [cx,cy,cz]=wall.center,[sx,sy,sz]=wall.size,alongX=wall.side==='back'||wall.side==='front';
- const halfAlong=(alongX?sx:sz)/2,halfHeight=sy/2;
+ if(wall.side==='custom'&&Array.isArray(wall.segments)){
+  const out=[];
+  for(const segment of wall.segments){
+   const start=segment.start,end=segment.end;if(!Array.isArray(start)||!Array.isArray(end))continue;
+   const dx=Number(end[0])-Number(start[0]),dz=Number(end[1])-Number(start[1]),length=Math.hypot(dx,dz);if(length<.001)continue;
+   const [cx,cy,cz]=segment.center||[(Number(start[0])+Number(end[0]))/2,Number(segment.size?.[1]||4.8)/2,(Number(start[1])+Number(end[1]))/2],size=segment.size||[length,4.8,.2],halfAlong=length/2,halfHeight=Number(size[1])/2,thickness=Number(size[2])||.2;
+   const cuts=openings.filter(o=>o&&o.wallId===wall.id&&(!o.segmentId||o.segmentId===(segment.id||wall.id+'-segment-0'))&&o.cutsWall===true&&Number(o.width)>0&&Number(o.height)>0).map(o=>({o,at:Number(o.offset)||0,low:(Number(o.sillHeight)||0)-halfHeight,high:(Number(o.sillHeight)||0)+Number(o.height)-halfHeight}));
+   const xs=[-halfAlong,halfAlong,...cuts.flatMap(c=>[Math.max(-halfAlong,c.at-Number(c.o.width)/2),Math.min(halfAlong,c.at+Number(c.o.width)/2)])].sort((x,y)=>x-y),ys=[-halfHeight,halfHeight,...cuts.flatMap(c=>[Math.max(-halfHeight,c.low),Math.min(halfHeight,c.high)])].sort((x,y)=>x-y);
+   const uniq=values=>values.filter((v,i)=>i===0||Math.abs(v-values[i-1])>.0001),ux=uniq(xs),uy=uniq(ys),rotationY=Number.isFinite(Number(segment.rotationY))?Number(segment.rotationY):Math.atan2(-dz,dx),tx=dx/length,tz=dz/length;
+   for(let i=0;i<ux.length-1;i++)for(let j=0;j<uy.length-1;j++){
+    const at=(ux[i]+ux[i+1])/2,y=(uy[j]+uy[j+1])/2;
+    if(cuts.some(c=>Math.abs(at-c.at)<Number(c.o.width)/2&&y>c.low&&y<c.high))continue;
+    const w=ux[i+1]-ux[i],h=uy[j+1]-uy[j];if(w<.001||h<.001)continue;
+    out.push({id:(segment.id||wall.id+'-segment-0')+'-part-'+out.length,sourceWallId:wall.id,sourceSegmentId:segment.id||wall.id+'-segment-0',center:[cx+tx*at,cy+y,cz+tz*at],size:[w,h,thickness],rotationY});
+   }
+  }
+  return out;
+ }
+ const [cx,cy,cz]=wall.center,[sx,sy,sz]=wall.size,alongX=wall.side==='back'||wall.side==='front',halfAlong=(alongX?sx:sz)/2,halfHeight=sy/2;
  const cuts=openings.filter(o=>o&&o.wallId===wall.id&&o.cutsWall===true&&Number(o.width)>0&&Number(o.height)>0).map(o=>({o,at:Number(o.offset)||0,low:(Number(o.sillHeight)||0)-halfHeight,high:(Number(o.sillHeight)||0)+Number(o.height)-halfHeight}));
- if(!cuts.length){
-  if(wall.segmentMode==='custom'&&wall.segments?.length)return wall.segments;
-  return [{id:wall.id+'-segment-0',center:wall.center.slice(),size:wall.size.slice(),sourceWallId:wall.id}];
- }
- const xs=[-halfAlong,halfAlong,...cuts.flatMap(c=>[Math.max(-halfAlong,c.at-Number(c.o.width)/2),Math.min(halfAlong,c.at+Number(c.o.width)/2)])].sort((a,b)=>a-b);
- const ys=[-halfHeight,halfHeight,...cuts.flatMap(c=>[Math.max(-halfHeight,c.low),Math.min(halfHeight,c.high)])].sort((a,b)=>a-b);
- const uniq=a=>a.filter((v,i)=>i===0||Math.abs(v-a[i-1])>.0001),ux=uniq(xs),uy=uniq(ys),out=[];
- for(let i=0;i<ux.length-1;i++)for(let j=0;j<uy.length-1;j++){
-  const at=(ux[i]+ux[i+1])/2,y=(uy[j]+uy[j+1])/2;
-  if(cuts.some(c=>Math.abs(at-c.at)<Number(c.o.width)/2&&y>c.low&&y<c.high))continue;
-  const w=ux[i+1]-ux[i],h=uy[j+1]-uy[j];if(w<.001||h<.001)continue;
-  out.push({id:wall.id+'-segment-'+out.length,sourceWallId:wall.id,center:alongX?[cx+at,cy+y,cz]:[cx,cy+y,cz+at],size:alongX?[w,h,sz]:[sx,h,w]});
- }
+ if(!cuts.length){if(wall.segmentMode==='custom'&&wall.segments?.length)return wall.segments;return [{id:wall.id+'-segment-0',center:wall.center.slice(),size:wall.size.slice(),sourceWallId:wall.id}]}
+ const xs=[-halfAlong,halfAlong,...cuts.flatMap(c=>[Math.max(-halfAlong,c.at-Number(c.o.width)/2),Math.min(halfAlong,c.at+Number(c.o.width)/2)])].sort((x,y)=>x-y),ys=[-halfHeight,halfHeight,...cuts.flatMap(c=>[Math.max(-halfHeight,c.low),Math.min(halfHeight,c.high)])].sort((x,y)=>x-y);
+ const uniq=values=>values.filter((v,i)=>i===0||Math.abs(v-values[i-1])>.0001),ux=uniq(xs),uy=uniq(ys),out=[];
+ for(let i=0;i<ux.length-1;i++)for(let j=0;j<uy.length-1;j++){const at=(ux[i]+ux[i+1])/2,y=(uy[j]+uy[j+1])/2;if(cuts.some(c=>Math.abs(at-c.at)<Number(c.o.width)/2&&y>c.low&&y<c.high))continue;const w=ux[i+1]-ux[i],h=uy[j+1]-uy[j];if(w<.001||h<.001)continue;out.push({id:wall.id+'-segment-'+out.length,sourceWallId:wall.id,center:alongX?[cx+at,cy+y,cz]:[cx,cy+y,cz+at],size:alongX?[w,h,sz]:[sx,h,w]})}
  return out;
 }
 function floorStep(floor){
