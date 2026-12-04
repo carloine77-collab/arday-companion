@@ -599,17 +599,16 @@ test("scene interaction permissions are enforced by the active construction mode
  assert.match(dispatcher,/decorate:\{scene:handleFurnishingModePointerDown,pointermove:handleFurnishingModePointerMove,pointerup:handleFurnishingModePointerUp\}/);
 });
 
-test("legacy top-level construction panels remain absent while contextual tools are selection-scoped",()=>{
+test("build actions are mounted in the scene and the furnishing dock contains only furniture actions",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
- const html=fs.readFileSync(path.join(process.cwd(),"index.html"),"utf8");
- assert.doesNotMatch(game,/house-build-header/);
- assert.doesNotMatch(html,/house-build-header|house-structure-context-tools|house-furniture-context-tools/);
- assert.match(game,/const decorateTools=document\.createElement\('div'\)/);
- assert.match(game,/const showContextDock=!!decorating&&\(structureSelected\|\|\(!building&&!!selectedFurniture\)\)/);
- assert.match(game,/structureContextTools\.hidden=!structureSelected/);
- assert.match(game,/furnitureContextTools\.hidden=building\|\|!selectedFurniture/);
- assert.match(game,/structureContextTools\.append\(createFloorButton,createStairButton,removeFloorButton,buildUndoButton,buildRedoButton\)/);
- assert.doesNotMatch(game,/structureContextTools\.append\(floorTools/);
+ assert.match(game,/const buildActionTools=document\.createElement\('nav'\)/);
+ assert.match(game,/buildActionTools\.append\(buildFloorSwitch,roomEditSelect,createFloorButton,createRoomButton,createStairButton,splitRoomButton,mergeRoomButton\)/);
+ assert.match(game,/buildActionTools\.hidden=constructionMode!=='build'\|\|roomMode==='hall'/);
+ assert.match(game,/decorateTools\.replaceChildren\(furnitureContextTools,pendingPlacementTools\)/);
+ assert.match(game,/const showContextDock=!!decorating&&!building&&!!selectedFurniture/);
+ assert.doesNotMatch(game,/structureContextTools|buildUndoButton|buildRedoButton|function showWallContextAction|拆除墙段/);
+ assert.match(game,/if\(floorHit&&floorRoot\)\{stage\.querySelector\('\.house-wall-context-action'\)\?\.remove\(\)/);
+ assert.match(game,/clearEditSelection:[\s\S]*?stage\.querySelector\('\.house-wall-context-action'\)\?\.remove\(\)/);
 });
 
 
