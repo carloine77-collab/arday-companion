@@ -3794,7 +3794,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
      ctx.fillStyle='#c8b99f';ctx.fillRect(0,0,512,512);
      for(let i=0;i<90;i++){const x=rand()*512,y=rand()*512,r=4+rand()*18;ctx.fillStyle=rand()>.5?'rgba(255,255,255,.08)':'rgba(70,55,39,.06)';ctx.beginPath();ctx.ellipse(x,y,r,r*.42,rand(),0,Math.PI*2);ctx.fill()}
     }
-   }   }else{
+   }else{
     const backgrounds={'buy-wallpaper-warm-white':'#e9e2d7','buy-wallpaper-deepblue':'#34485b','buy-wallpaper-mist':'#aab2a7','buy-wallpaper-botanical':'#e6dfcf','buy-wallpaper-deco':'#d7c5aa','buy-wallpaper-wainscot':'#e8dfd0','buy-wallpaper-brick':'#b77f69','buy-wallpaper-floral':'#eee5d8','buy-wallpaper-stripe':'#e9e0d3'};
     ctx.fillStyle=backgrounds[id]||'#e9e2d7';ctx.fillRect(0,0,512,512);
     if(id==='buy-wallpaper-botanical'||id==='buy-wallpaper-floral'){
