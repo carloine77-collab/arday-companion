@@ -156,7 +156,7 @@ function migrate(state){
  floor.ceilings=Array.isArray(floor.ceilings)?floor.ceilings:[];
  floor.openings=Array.isArray(floor.openings)?floor.openings:[];
  floor.objects=Array.isArray(floor.objects)?floor.objects:[];
- floor.openings=floor.openings.filter(item=>item&&item.representation!=='legacy-wall-mounted-entity');
+ floor.openings=floor.openings.filter(item=>item&&(item.representation!=='legacy-wall-mounted-entity'||floor.walls.some(wall=>wall.id===item.wallId&&wall.side==='custom')));
  for(const spec of ROOM_SPECS){
   let room=floor.rooms.find(item=>item&&item.id===spec.id);
   if(!room){
@@ -193,10 +193,10 @@ function migrate(state){
   room.objectIds=roomObjects.map(item=>item.id);
   const openingObjects=roomObjects.filter(item=>item.kind==='scene'||item.isDoor||/门|窗/.test(String(item.name||'')));
   for(const item of openingObjects){
-   const side=inferWall(item);if(!side)continue;
-   const openingId='opening-'+item.id;
-   if(!floor.openings.some(opening=>opening&&opening.id===openingId)){
-    floor.openings.push({id:openingId,roomId:spec.id,wallId:spec.id+'-wall-'+side,sourceObjectId:item.id,kind:/门/.test(String(item.name||''))||item.isDoor?'door':'window',representation:'legacy-wall-mounted-entity',cutsWall:false});
+   const side=inferWall(item),openingId='opening-'+item.id,existing=floor.openings.find(opening=>opening&&opening.id===openingId),boundWall=existing?.wallId?floor.walls.find(wall=>wall.id===existing.wallId&&wall.roomId===spec.id):null;
+   if(!side&&!boundWall)continue;
+   if(!existing){
+    floor.openings.push({id:openingId,roomId:spec.id,wallId:boundWall?.id||spec.id+'-wall-'+side,sourceObjectId:item.id,kind:/门/.test(String(item.name||''))||item.isDoor?'door':'window',representation:'legacy-wall-mounted-entity',cutsWall:false});
    }
    if(!room.openingIds.includes(openingId))room.openingIds.push(openingId);
   }
