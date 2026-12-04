@@ -3791,22 +3791,11 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
   const canvas=renderer.domElement,gestureSurface=stage;
   canvas.style.touchAction='none';canvas.style.pointerEvents='none';
   gestureSurface.style.touchAction='none';
-  gestureSurface.addEventListener('pointerdown',e=>{
-   if((wallDrag&&wallDrag.pointerId!==e.pointerId)||(furnitureDrag&&furnitureDrag.pointerId!==e.pointerId)){e.preventDefault();return}
-   if(e.target.closest('button,[role="button"],input,select,textarea,a,.calendar-view,.drawer,.decorate-tools'))return;
-   if(e.pointerType==='mouse'&&e.button!==0)return;
-   sceneDismissTap=$('drawer').classList.contains('furniture-drawer')&&$('drawer').classList.contains('open')?{pointerId:e.pointerId,x:e.clientX,y:e.clientY}:null;
-   const rect=stage.getBoundingClientRect();pointerNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
-   raycaster.setFromCamera(pointerNdc,camera);
-   if(!decorating&&roomMode!=='hall'){const stairHits=raycaster.intersectObjects([...stairSceneRoots.values()].filter(root=>root.visible),true);let stairNode=stairHits[0]?.object;while(stairNode&&!stairNode.userData?.stairId)stairNode=stairNode.parent;if(stairNode?.userData?.stairId){const stair=s.house.stairs.find(x=>x.id===stairNode.userData.stairId),direction=stair?.lowerFloorId===activeFloorId?'up':'down';if(stair)climbStair(stair.id,direction);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return}}
-   const activeRoom=roomMode==='hall'?hall:roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living;
-   // Arday is attached to the scene root, not to any room group. Include the character explicitly so its meshes can receive tap hits in every room.
-   const hits=raycaster.intersectObjects(roomMode==='hall'?hallRaycastTargets:[...activeRoom.children,person],true);
-   const visibleRoomIds=new Set([...roomSceneRoots.values()].filter(root=>root.visible).map(root=>root.userData.houseRoomId));
-   if(building&&roomMode!=='hall'){
+  function handleBuildModePointerDown(e){if(constructionMode!=='build'||roomMode==='hall')return false;const visibleRoomIds=new Set([...roomSceneRoots.values()].filter(root=>root.visible).map(root=>root.userData.houseRoomId));selectedCustomWall=null;selectedFloorRoomId=null;selectedFloorSlabSelected=false;selectFurniture(null);if(building&&roomMode!=='hall'){
     const buildRoots=[...roomSceneRoots.values()].filter(root=>root.visible),architecturalHits=raycaster.intersectObjects(buildRoots,true);
-    let wallMesh=null,wallRecord=null;
-    for(const hit of architecturalHits){let node=hit.object,hasFurniture=false;while(node&&!node.userData?.architecturalSourceWallId){if(node.userData?.furnitureKey){hasFurniture=true;break}node=node.parent}if(hasFurniture)break;if(node?.userData?.architecturalSourceWallId){const ownerRoot=buildRoots.find(root=>{let p=node;while(p&&p!==root)p=p.parent;return p===root});const floor=s.house?.floors?.find(f=>f.rooms?.some(r=>r.id===ownerRoot?.userData.houseRoomId));wallRecord=floor?.walls?.find(w=>w.id===node.userData.architecturalSourceWallId);if(wallRecord){wallMesh=node;wallDragRoomId=ownerRoot.userData.houseRoomId;break}}}
+    let wallMesh=null,wallRecord=null,hitFurniture=false;
+    for(const hit of architecturalHits){let node=hit.object,hasFurniture=false;while(node&&!node.userData?.architecturalSourceWallId){if(node.userData?.furnitureKey){hasFurniture=true;break}node=node.parent}if(hasFurniture){hitFurniture=true;break}if(node?.userData?.architecturalSourceWallId){const ownerRoot=buildRoots.find(root=>{let p=node;while(p&&p!==root)p=p.parent;return p===root});const floor=s.house?.floors?.find(f=>f.rooms?.some(r=>r.id===ownerRoot?.userData.houseRoomId));wallRecord=floor?.walls?.find(w=>w.id===node.userData.architecturalSourceWallId);if(wallRecord){wallMesh=node;wallDragRoomId=ownerRoot.userData.houseRoomId;break}}}
+    if(hitFurniture){e.preventDefault();return true}
     if(!wallRecord){
      let floorHit=null,floorRoot=null;
      for(const hit of architecturalHits){let node=hit.object;while(node){const owner=buildRoots.find(root=>root.userData.houseRoomId===node.userData?.houseRoomId)||buildRoots.find(root=>{let p=hit.object;while(p&&p!==root)p=p.parent;return p===root});if(owner&&node.userData?.architecturalRole==='floor-slab'){floorHit=hit;floorRoot=owner;break}node=node.parent}if(floorHit)break}
@@ -3823,19 +3812,19 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
        const endpointIndex=Math.hypot(dragPoint.x-start[0],dragPoint.z-start[1])<=Math.hypot(dragPoint.x-end[0],dragPoint.z-end[1])?0:1;
        selectedCustomWall={wallId:wallRecord.id,roomId:room.id};selectedFloorRoomId=room.id;
        wallDrag={pointerId:e.pointerId,roomId:room.id,wallId:wallRecord.id,wallSide:'custom',custom:true,endpointIndex,customStart:start.slice(),customEnd:end.slice(),plane,root,startPoint:dragPoint.clone(),lastUpdate:0,moved:false,lastReject:''};
-       arday3D?.houseEditor?.beginGroup?.();selectFurniture(null);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return;
+       arday3D?.houseEditor?.beginGroup?.();selectFurniture(null);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return true;
       }
      }else{
       const normal=camera.getWorldDirection(new T.Vector3()).normalize(),plane=new T.Plane().setFromNormalAndCoplanarPoint(normal,wallMesh.getWorldPosition(new T.Vector3()));
       if(raycaster.ray.intersectPlane(plane,dragPoint)){
        const edgeAxis=side==='back'||side==='front'?'z':'x',bounds=window.ArdayHouseEditor.roomRect(room),startEdge=side==='back'?bounds.minZ:side==='front'?bounds.maxZ:side==='left'?bounds.minX:bounds.maxX;
        wallDrag={pointerId:e.pointerId,roomId:room.id,side,wallId:wallRecord.id,wallSide:wallRecord.side,plane,root:wallMesh.parent,startPoint:dragPoint.clone(),startEdge,edgeAxis,lastUpdate:0,moved:false,lastReject:''};
-       wallDragRoomId=null;arday3D?.houseEditor?.beginGroup?.();selectFurniture(null);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return;
+       wallDragRoomId=null;arday3D?.houseEditor?.beginGroup?.();selectFurniture(null);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return true;
       }
      }
     }
-   }
-   if(decorating&&!building){
+   }return false;}
+  function handleFurnishingModePointerDown(e){if(constructionMode!=='decorate')return false;const visibleRoomIds=new Set([...roomSceneRoots.values()].filter(root=>root.visible).map(root=>root.userData.houseRoomId));if(decorating&&!building){
     // Ignore scene occlusion while selecting furniture: a sofa can be covered
     // by another mesh but must remain directly selectable for repositioning.
     const roomFurniture=furnitureRegistry.filter(entry=>(visibleRoomIds.has(entry.room)||entry.room===roomMode)&&entry.group?.visible);
@@ -3868,12 +3857,13 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
       const plane=item.wallAxis?(item.wallSide==='back'||item.wallSide==='front'?new T.Plane(new T.Vector3(0,0,1),-furniture.position.z):new T.Plane(new T.Vector3(1,0,0),-furniture.position.x)):new T.Plane(new T.Vector3(0,1,0),-furniture.position.y);
       if(raycaster.ray.intersectPlane(plane,dragPoint)){
        dragOffset.copy(furniture.position).sub(dragPoint);if(!item.pendingPlacement)arday3D?.houseEditor?.beginGroup?.();furnitureDrag={pointerId:e.pointerId,group:furniture,item,plane,rect:stage.getBoundingClientRect(),startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,lastUpdate:performance.now(),moved:false,initial:furniture.position[item.wallAxis||'x'],offsetX:furniture.position.x-dragPoint.x,offsetZ:furniture.position.z-dragPoint.z,wallOffsetDelta:item.wallAxis?wallOffset(item)-((item.wallSide==='back'||item.wallSide==='front'?dragPoint.x:dragPoint.z)-((s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===item.room)?.origin||[0,0,0])[item.wallSide==='back'||item.wallSide==='front'?0:2])):0,wallYOffset:item.wallAxis?furniture.position.y-dragPoint.y:0};
-       gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return;
+       gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return true;
       }
      }
     }
-   }
-   let targetRoom=null,hallAction=null,hallFloorHit=null;
+   }return false;}
+  function handleNormalStairPointerDown(e){if(constructionMode!=='play'||roomMode==='hall')return false;if(!decorating&&roomMode!=='hall'){const stairHits=raycaster.intersectObjects([...stairSceneRoots.values()].filter(root=>root.visible),true);let stairNode=stairHits[0]?.object;while(stairNode&&!stairNode.userData?.stairId)stairNode=stairNode.parent;if(stairNode?.userData?.stairId){const stair=s.house.stairs.find(x=>x.id===stairNode.userData.stairId),direction=stair?.lowerFloorId===activeFloorId?'up':'down';if(stair)climbStair(stair.id,direction);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return}}return false;}
+  function handleNormalScenePointerDown(e,hits,activeRoom){if(constructionMode!=='play')return false;const visibleRoomIds=new Set([...roomSceneRoots.values()].filter(root=>root.visible).map(root=>root.userData.houseRoomId));let targetRoom=null,hallAction=null,hallFloorHit=null;
    for(const hit of hits){let node=hit.object;while(node&&node!==activeRoom){if(node.userData?.roomTarget){targetRoom=node.userData.roomTarget;break}if(node.userData?.hallAction){hallAction=node.userData.hallAction;break}if(node.userData?.hallFloor){hallFloorHit=hit;break}node=node.parent}if(targetRoom||hallAction||hallFloorHit)break}
    furnitureTap=null;characterTap=null;
    if(!decorating){
@@ -3896,7 +3886,21 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    if(targetRoom){doorTap={target:targetRoom,pointerId:e.pointerId,x:e.clientX,y:e.clientY};e.preventDefault();return}
    if(roomMode==='hall'&&(hallAction||hallFloorHit)){
     const point=new T.Vector3();if(hallAction)hallTap={action:hallAction,pointerId:e.pointerId,x:e.clientX,y:e.clientY};else if(raycaster.ray.intersectPlane(floorPlane,point))hallTap={point,pointerId:e.pointerId,x:e.clientX,y:e.clientY};
-   }
+   }return false;}
+  const constructionPointerHandlers={play:{beforeScene:handleNormalStairPointerDown,scene:handleNormalScenePointerDown},build:{scene:handleBuildModePointerDown},decorate:{scene:handleFurnishingModePointerDown}};
+  gestureSurface.addEventListener('pointerdown',e=>{
+   if((wallDrag&&wallDrag.pointerId!==e.pointerId)||(furnitureDrag&&furnitureDrag.pointerId!==e.pointerId)){e.preventDefault();return}
+   if(e.target.closest('button,[role="button"],input,select,textarea,a,.calendar-view,.drawer,.decorate-tools'))return;
+   if(e.pointerType==='mouse'&&e.button!==0)return;
+   sceneDismissTap=$('drawer').classList.contains('furniture-drawer')&&$('drawer').classList.contains('open')?{pointerId:e.pointerId,x:e.clientX,y:e.clientY}:null;
+   const rect=stage.getBoundingClientRect();pointerNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
+   raycaster.setFromCamera(pointerNdc,camera);
+   if(constructionPointerHandlers[constructionMode]?.beforeScene?.(e))return;
+   const activeRoom=roomMode==='hall'?hall:roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living;
+   // Arday is attached to the scene root, not to any room group. Include the character explicitly so its meshes can receive tap hits in every room.
+   const hits=raycaster.intersectObjects(roomMode==='hall'?hallRaycastTargets:[...activeRoom.children,person],true);
+   const visibleRoomIds=new Set([...roomSceneRoots.values()].filter(root=>root.visible).map(root=>root.userData.houseRoomId));
+   if(constructionPointerHandlers[constructionMode]?.scene?.(e,hits,activeRoom))return;
    doorTap=null;inertiaTheta=0;inertiaPhi=0;
    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
    if(pointers.size===1){drag={x:e.clientX,y:e.clientY};activeCameraGesture=e.clientX<rect.left+rect.width/2?'orbit':'pan';}
