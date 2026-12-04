@@ -2782,6 +2782,16 @@ function initArday3D(){
     const meshes=buildArchitecturalWall(groups[side],record,side==='back'?base:base.clone(),openings);
     root.userData.wallMeshes.push(...meshes);root.userData.wallVisibilityRecords.push({side,container:groups[side],record});
    }
+   // Recreate trim with the wall meshes so live previews cannot leave stale strips.
+   const back=wallRecords.back,left=wallRecords.left,right=wallRecords.right;
+   if(back){
+    const z=back.center[2]+back.size[2]/2+.04;
+    const lower=box(root,back.center[0],.12,z,Math.max(.1,back.size[0]-.1),.16,.12,m.oak);lower.userData.architecturalTrim=true;
+    const upperTrim=box(root,back.center[0],.24,z+.03,Math.max(.1,back.size[0]-.15),.12,.12,M(0xd7b990));upperTrim.userData.architecturalTrim=true;
+   }
+   const trimMaterial=M(0xe7d4ba);trimMaterial.transparent=false;trimMaterial.depthWrite=true;
+   if(left){const trim=box(groups.left,left.center[0]+left.size[0]/2-.02,.13,left.center[2],.12,.18,left.size[2],trimMaterial);trim.userData.architecturalTrim=true}
+   if(right){const trim=box(groups.right,right.center[0]-right.size[0]/2+.02,.13,right.center[2],.12,.18,right.size[2],trimMaterial.clone());trim.userData.architecturalTrim=true}
    return true;
   }
   const roomSceneRoots=new Map();
