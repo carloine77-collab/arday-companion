@@ -368,3 +368,30 @@ test("grouped wall drags report only the affected room for incremental rendering
   assert.equal(events.at(-1).operationLabel, "resize-room-edge");
   assert.deepEqual(Array.from(events.at(-1).affectedRoomIds), ["living"]);
 });
+
+
+test("room resizing cannot shrink through a stair footprint", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  assert.equal(editor.createFloor("floor-1").ok, true);
+  assert.equal(editor.createStaircase("floor-1", "living", [0, 0, 0], 1.2, 3.6).ok, true);
+  const result = editor.resizeEdge("living", "right", -5.1);
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /挤压楼梯/);
+  assert.equal(editor.validate().ok, true);
+});
+
+test("moving furniture into a stair footprint is rejected", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  assert.equal(editor.createFloor("floor-1").ok, true);
+  assert.equal(editor.createStaircase("floor-1", "living", [0, 0, 0], 1.2, 3.6).ok, true);
+  const item = state.placed.find(entry => entry.room === "living" && !entry.wallSide);
+  assert.ok(item);
+  const result = editor.moveObject(item.id, { x: 0, z: 0 });
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /楼梯结构/);
+  assert.equal(editor.validate().ok, true);
+});

@@ -82,6 +82,10 @@ function create(house,placed=[],onCommit=()=>{}){
    if(Math.abs(step)<EPS)return '移动距离太小';
    if(side==='back')b.minZ+=step;if(side==='front')b.maxZ+=step;if(side==='left')b.minX+=step;if(side==='right')b.maxX+=step;
    const width=b.maxX-b.minX,depth=b.maxZ-b.minZ;
+   for(const stair of (h.stairs||[]).filter(stair=>stair.lowerRoomId===roomId||stair.upperRoomId===roomId)){
+    const rotated=[90,270].includes(Number(stair.direction)),hx=(rotated?finite(stair.run,3.6):finite(stair.width,1.2))/2+.15,hz=(rotated?finite(stair.width,1.2):finite(stair.run,3.6))/2+.15,p0=stair.origin||[0,0,0];
+    if(finite(p0[0])-hx<b.minX+EPS||finite(p0[0])+hx>b.maxX-EPS||finite(p0[2])-hz<b.minZ+EPS||finite(p0[2])+hz>b.maxZ-EPS)return '墙体移动会挤压楼梯，请先调整楼梯';
+   }
    for(const other of floor.rooms||[]){
     if(other.id===room.id||other.layoutMode==='isolated-overlay'||room.layoutMode==='isolated-overlay')continue;
     const a=roomRect(other);if(b.minX<a.maxX-EPS&&b.maxX>a.minX+EPS&&b.minZ<a.maxZ-EPS&&b.maxZ>a.minZ+EPS)return '墙体移动会与相邻房间重叠';
@@ -306,6 +310,10 @@ function create(house,placed=[],onCommit=()=>{}){
     const x=finite(transform.x,item.x),z=finite(transform.z,item.z);
     if(x<b.minX+.26||x>b.maxX-.26||z<b.minZ+.28||z>b.maxZ-.28)return '家具位置超出房间范围';
     const angle=finite(transform.rotation,item.rotation),halfW=Math.max(.12,finite(item.width,.5)/2),halfD=Math.max(.12,finite(item.depth,.5)/2),extentX=Math.abs(Math.cos(angle))*halfW+Math.abs(Math.sin(angle))*halfD,extentZ=Math.abs(Math.sin(angle))*halfW+Math.abs(Math.cos(angle))*halfD;
+    for(const stair of (h.stairs||[]).filter(stair=>stair.lowerRoomId===room.id||stair.upperRoomId===room.id)){
+     const rotated=[90,270].includes(Number(stair.direction)),hx=(rotated?finite(stair.run,3.6):finite(stair.width,1.2))/2+.15,hz=(rotated?finite(stair.width,1.2):finite(stair.run,3.6))/2+.15,p0=stair.origin||[0,0,0];
+     if(x+extentX>finite(p0[0])-hx&&x-extentX<finite(p0[0])+hx&&z+extentZ>finite(p0[2])-hz&&z-extentZ<finite(p0[2])+hz)return '家具与楼梯结构发生碰撞';
+    }
     for(const wall of found.floor.walls.filter(w=>w.roomId===room.id&&w.side==='custom'))for(const segment of wall.segments||[])if(segmentIntersectsBounds(segment.start?.[0]??segment.center[0],segment.start?.[1]??segment.center[2],segment.end?.[0]??segment.center[0],segment.end?.[1]??segment.center[2],{minX:x-extentX,maxX:x+extentX,minZ:z-extentZ,maxZ:z+extentZ}))return '家具与自定义墙段发生碰撞';
     item.x=x;item.z=z;item.y=Math.max(0,finite(transform.y,item.y));if(Number.isFinite(Number(transform.rotation)))item.rotation=Number(transform.rotation);
    }
