@@ -2797,7 +2797,7 @@ function initArday3D(){
    }
    const customWalls=new T.Group();customWalls.name='build-wall-custom';root.add(customWalls);root.userData.customWallGroup=customWalls;
    for(const record of floor.walls.filter(w=>w.roomId===room.id&&w.side==='custom'&&w.segmentMode==='custom'))for(const segment of record.segments||[]){
-    const customMaterial=base.clone();customMaterial.userData.houseOwnedMaterial=true;const mesh=buildArchitecturalBox(customWalls,segment,customMaterial,'custom-wall-segment');mesh.rotation.y=Number(segment.rotationY)||0;root.userData.wallMeshes.push(mesh);
+    const customMaterial=base.clone();customMaterial.userData.houseOwnedMaterial=true;const mesh=buildArchitecturalBox(customWalls,segment,customMaterial,'custom-wall-segment');mesh.userData.architecturalSourceWallId=record.id;mesh.userData.architecturalRoomId=room.id;mesh.rotation.y=Number(segment.rotationY)||0;root.userData.wallMeshes.push(mesh);
    }
    // Recreate trim with the wall meshes so live previews cannot leave stale strips.
    const back=wallRecords.back,left=wallRecords.left,right=wallRecords.right;
