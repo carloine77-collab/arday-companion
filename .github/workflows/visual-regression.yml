@@ -44,6 +44,8 @@ jobs:
           done
           cat /tmp/arday-http.log
           exit 1
+      - name: Run multi-floor house regression tests
+        run: node --test tests/house-multifloor.cjs
       - name: Run viewport regression checks
         run: node tests/visual-regression.cjs
       - name: Upload viewport screenshots
