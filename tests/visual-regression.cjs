@@ -162,6 +162,25 @@ const viewports = [
         await page.screenshot({ path:path.join(outputDir, viewport.name + "-decorate-click-failure.png"), fullPage:true }).catch(()=>{});
         throw error;
       }
+      const furnishingMode = await page.evaluate(() => ({
+        mode: window.ArdayInteractionMode?.mode,
+        canFurniture: window.ArdayInteractionMode?.can("furniture"),
+        canArchitecture: window.ArdayInteractionMode?.can("architecture"),
+        canGameplay: window.ArdayInteractionMode?.can("gameplay")
+      }));
+      if (furnishingMode.mode !== "furnishing" || !furnishingMode.canFurniture || furnishingMode.canArchitecture || furnishingMode.canGameplay) {
+        problems.push("furnishing mode permissions are not exclusive: " + JSON.stringify(furnishingMode));
+      }
+      await decorateButton.click({ timeout: 5000 });
+      const buildMode = await page.evaluate(() => ({
+        mode: window.ArdayInteractionMode?.mode,
+        canFurniture: window.ArdayInteractionMode?.can("furniture"),
+        canArchitecture: window.ArdayInteractionMode?.can("architecture"),
+        canGameplay: window.ArdayInteractionMode?.can("gameplay")
+      }));
+      if (buildMode.mode !== "build" || buildMode.canFurniture || !buildMode.canArchitecture || buildMode.canGameplay) {
+        problems.push("build mode permissions are not exclusive: " + JSON.stringify(buildMode));
+      }
       await page.locator(".house-resize-handle").first().waitFor({ state: "visible", timeout: 5000 });
       const buildUi = await page.evaluate(() => {
         const handles = [...document.querySelectorAll(".house-resize-handle")];
@@ -181,6 +200,16 @@ const viewports = [
       if (!buildUi.dockHidden) problems.push("the standalone build dock should remain hidden until a scene object is selected");
       if (!buildUi.structureToolsHidden || !buildUi.furnitureToolsHidden) problems.push("context actions should remain hidden before a scene selection");
       if (!buildUi.buildTitleRemoved) problems.push("the standalone build menu title is still present");
+      await decorateButton.click({ timeout: 5000 });
+      const normalMode = await page.evaluate(() => ({
+        mode: window.ArdayInteractionMode?.mode,
+        canFurniture: window.ArdayInteractionMode?.can("furniture"),
+        canArchitecture: window.ArdayInteractionMode?.can("architecture"),
+        canGameplay: window.ArdayInteractionMode?.can("gameplay")
+      }));
+      if (normalMode.mode !== "normal" || normalMode.canFurniture || normalMode.canArchitecture || !normalMode.canGameplay) {
+        problems.push("normal mode permissions are not exclusive: " + JSON.stringify(normalMode));
+      }
     }
     }
   } finally {
