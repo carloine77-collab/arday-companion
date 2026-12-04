@@ -543,6 +543,8 @@ test("normal, build and furnishing pointer events use mutually exclusive handler
  assert.match(source,/pointermove:handleFurnishingModePointerMove/);
  assert.match(source,/pointerup:handleBuildModePointerUp/);
  assert.match(source,/pointerup:handleFurnishingModePointerUp/);
+ assert.match(source,/gestureSurface\.addEventListener\('lostpointercapture',endPointer\)/);
+ assert.match(source,/const owned=wallDrag\?\.pointerId===e\.pointerId/);
  assert.match(source,/if\(hitFurniture\)\{e\.preventDefault\(\);return true\}/);
  assert.match(source,/architecturalRole==='floor-slab'\|\|node\.userData\?\.architecturalRole==='floor-surface'/);
  assert.match(source,/function handleFurnishingModePointerDown\(e\)\{if\(constructionMode!=='decorate'\)return false/);
@@ -575,7 +577,7 @@ test("editor deletes the selected floor surface by canonical surface ID",()=>{
 test("scene interaction permissions are enforced by the active construction mode",()=>{
  const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(source,/let constructionMode='play',decorating=false,building=false/);
- assert.match(source,/function setConstructionMode\(next\)\{\s*constructionMode=next==='build'\?'build':next==='decorate'\?'decorate':'play';\s*decorating=constructionMode!=='play';building=constructionMode==='build';/);
+ assert.match(source,/function setConstructionMode\(next\)\{\s*arday3D\?\.cancelGesture\?\.\(\);\s*constructionMode=next==='build'/);
  assert.match(source,/function handleBuildModePointerDown\(e\)\{if\(constructionMode!=='build'/);
  assert.match(source,/function handleFurnishingModePointerDown\(e\)\{if\(constructionMode!=='decorate'/);
  assert.match(source,/function handleNormalScenePointerDown\(e,hits,activeRoom\)\{if\(constructionMode!=='play'/);
@@ -598,6 +600,8 @@ test("legacy top-level construction panels remain absent while contextual tools 
  assert.match(game,/const showContextDock=!!decorating&&\(structureSelected\|\|\(!building&&!!selectedFurniture\)\)/);
  assert.match(game,/structureContextTools\.hidden=!structureSelected/);
  assert.match(game,/furnitureContextTools\.hidden=building\|\|!selectedFurniture/);
+ assert.match(game,/structureContextTools\\.append\\(createFloorButton,createStairButton,removeFloorButton,buildUndoButton,buildRedoButton\\)/);
+ assert.doesNotMatch(game,/structureContextTools\\.append\\(floorTools/);
 });
 
 
