@@ -230,7 +230,7 @@ function create(house,placed=[],onCommit=()=>{}){
  }
  function mergeRooms(roomAId,roomBId){
   return commit('merge-rooms',(h,p)=>{
-   const a=findRoom(h,roomAId),b=findRoom(h,roomBId);if(!a||!b||a.floor.id!==b.floor.id)return '只能合并同一楼层的房间';if(a.room.layoutMode!=='rectilinear'||b.room.layoutMode!=='rectilinear')return '请先将房间转换为可编辑的矩形布局';
+   const a=findRoom(h,roomAId),b=findRoom(h,roomBId);if(!a||!b||a.floor.id!==b.floor.id)return '只能合并同一楼层的房间';
    const A=roomRect(a.room),B=roomRect(b.room),sameZ=Math.abs(A.minZ-B.minZ)<EPS&&Math.abs(A.maxZ-B.maxZ)<EPS,sameX=Math.abs(A.minX-B.minX)<EPS&&Math.abs(A.maxX-B.maxX)<EPS;
    let rect;
    if(sameZ&&(Math.abs(A.maxX-B.minX)<EPS||Math.abs(B.maxX-A.minX)<EPS))rect={minX:Math.min(A.minX,B.minX),maxX:Math.max(A.maxX,B.maxX),minZ:A.minZ,maxZ:A.maxZ};

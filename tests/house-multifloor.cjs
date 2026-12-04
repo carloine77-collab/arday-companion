@@ -214,3 +214,52 @@ test("free wall placement rejects intersections with placed furniture", () => {
   assert.match(result.reason, /家具/);
   assert.equal(house.floors[0].walls.some(wall => wall.side === "custom"), false);
 });
+
+
+test("room split refuses to discard custom wall geometry", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  assert.equal(editor.addWallSegment("living", [1, -2], [1, 2]).ok, true);
+  const result = editor.splitRoom("living", "x", 0);
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /自定义墙段/);
+  assert.equal(house.floors[0].walls.filter(wall => wall.roomId === "living" && wall.side === "custom").length, 1);
+});
+
+test("room merge preserves custom walls from both adjacent rooms", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  assert.equal(editor.createRoom("floor-1", "甲室", [0, 0, 0], 6, 6).ok, true);
+  const first = house.floors[0].rooms.find(room => room.name === "甲室");
+  assert.equal(editor.createRoom("floor-1", "乙室", [6, 0, 0], 6, 6).ok, true);
+  const second = house.floors[0].rooms.find(room => room.name === "乙室");
+  assert.equal(editor.addWallSegment(second.id, [6, -2], [6, 2]).ok, true);
+  assert.equal(editor.mergeRooms(first.id, second.id).ok, true);
+  const preserved = house.floors[0].walls.find(wall => wall.side === "custom" && wall.roomId === first.id);
+  assert.ok(preserved);
+  assert.deepEqual(Array.from(preserved.segments[0].start), [6, -2]);
+  assert.equal(editor.validate().ok, true);
+});
+
+test("resizing a room cannot strand a custom wall outside its new bounds", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  assert.equal(editor.addWallSegment("living", [4.8, -2], [4.8, 2]).ok, true);
+  const result = editor.resizeEdge("living", "right", -1.2);
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /自定义墙段/);
+  assert.equal(editor.validate().ok, true);
+});
+
+test("wall endpoint inputs reject blank numeric values instead of coercing them to zero", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  const result = editor.addWallSegment("living", ["", "0"], ["1", "2"]);
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /有效数字/);
+  assert.equal(house.floors[0].walls.some(wall => wall.side === "custom"), false);
+});

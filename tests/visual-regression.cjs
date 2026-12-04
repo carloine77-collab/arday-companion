@@ -142,6 +142,20 @@ const viewports = [
         const selected = await page.locator('[data-build-tab="' + key + '"]').getAttribute("aria-pressed");
         if (selected !== "true") problems.push("build category " + key + " did not activate");
       }
+      await page.locator('[data-build-tab="space"]').click();
+      const newRoomButton = page.locator('button[aria-label="新房间房间"]');
+      if (await newRoomButton.count()) await newRoomButton.click();
+      const roomSelect = page.locator("#houseRoomEditSelect");
+      const roomCount = await roomSelect.locator("option").count();
+      if (roomCount < 5) problems.push("new room was not added to the active floor selector");
+      if (roomCount >= 5) {
+        await roomSelect.selectOption({ index: roomCount - 1 });
+        await page.locator("#houseWallStartX").fill("8.4");
+        await page.locator("#houseWallStartZ").fill("-3.6");
+        await page.locator("#houseWallEndX").fill("8.4");
+        await page.locator("#houseWallEndZ").fill("3.6");
+        await page.getByRole("button", { name: "绘制墙段" }).click();
+      }
       await page.locator('[data-build-tab="floors"]').click();
       const fitButton = page.getByRole("button", { name: "适应房屋" });
       if (await fitButton.count()) await fitButton.click();
