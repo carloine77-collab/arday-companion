@@ -105,3 +105,49 @@ test("stair placement rejects overlapping stair footprints across rooms on one f
   assert.equal(house.stairs.length, 1);
   assert.equal(editor.validate().ok, true);
 });
+
+
+test("stair direction and dimensions update the opening and traversal route", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  assert.equal(editor.createFloor("floor-1").ok, true);
+  const created = editor.createStaircase("floor-1", "living", [0, 0, 0], 1.2, 3.6);
+  assert.equal(created.ok, true);
+  const stair = house.stairs[0];
+  const changed = editor.updateStaircase(stair.id, { direction: 90, width: 1.5, run: 4.2 });
+  assert.equal(changed.ok, true);
+  assert.equal(stair.direction, 90);
+  assert.equal(stair.width, 1.5);
+  assert.equal(stair.run, 4.2);
+  const upper = house.floors.find(floor => floor.id === stair.upperFloorId);
+  const slab = upper.floorSlabs.find(item => item.roomId === stair.upperRoomId);
+  const opening = slab.openings.find(item => item.stairId === stair.id);
+  assert.ok(opening);
+  assert.ok(Math.abs(opening.size[0] - Math.min(4.2 * 0.58, 2.25)) < 0.001);
+  assert.ok(Math.abs(opening.size[1] - 1.78) < 0.001);
+  const route = editor.traverseStair(stair.id, "up");
+  assert.ok(route.target[0] < 0);
+  assert.equal(editor.validate().ok, true);
+});
+
+test("deleting a stair restores its upper floor slab and is undoable", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  assert.equal(editor.createFloor("floor-1").ok, true);
+  assert.equal(editor.createStaircase("floor-1", "living", [0, 0, 0], 1.2, 3.6).ok, true);
+  const stair = house.stairs[0];
+  const upper = house.floors.find(floor => floor.id === stair.upperFloorId);
+  const slab = upper.floorSlabs.find(item => item.roomId === stair.upperRoomId);
+  assert.equal(slab.openings.some(item => item.stairId === stair.id), true);
+  assert.equal(editor.deleteStaircase(stair.id).ok, true);
+  assert.equal(house.stairs.length, 0);
+  assert.equal(slab.openings.some(item => item.stairId === stair.id), false);
+  assert.equal(editor.undo().ok, true);
+  assert.equal(house.stairs.length, 1);
+  assert.equal(slab.openings.some(item => item.stairId === stair.id), true);
+  assert.equal(editor.redo().ok, true);
+  assert.equal(house.stairs.length, 0);
+  assert.equal(editor.validate().ok, true);
+});
