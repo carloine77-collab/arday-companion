@@ -57,5 +57,5 @@ test("furniture shader and shadow setup excludes transparent and contact-shadow 
 
 test("service worker parses and is explicitly cache-busted on registration", () => {
   assert.doesNotThrow(() => new vm.Script(serviceWorker, { filename: "service-worker.js" }));
-  assert.match(index, /serviceWorker\.register\("\.\/service-worker\.js\?v=20261204-render-fix2"/);
+  assert.match(index, /serviceWorker\.register\("\.\/service-worker\.js\?v=20261204-build-direct2"/);
 });
