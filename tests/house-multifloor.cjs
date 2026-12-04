@@ -600,8 +600,8 @@ test("legacy top-level construction panels remain absent while contextual tools 
  assert.match(game,/const showContextDock=!!decorating&&\(structureSelected\|\|\(!building&&!!selectedFurniture\)\)/);
  assert.match(game,/structureContextTools\.hidden=!structureSelected/);
  assert.match(game,/furnitureContextTools\.hidden=building\|\|!selectedFurniture/);
- assert.match(game,/structureContextTools\\.append\\(createFloorButton,createStairButton,removeFloorButton,buildUndoButton,buildRedoButton\\)/);
- assert.doesNotMatch(game,/structureContextTools\\.append\\(floorTools/);
+ assert.match(game,/structureContextTools\.append\(createFloorButton,createStairButton,removeFloorButton,buildUndoButton,buildRedoButton\)/);
+ assert.doesNotMatch(game,/structureContextTools\.append\(floorTools/);
 });
 
 
