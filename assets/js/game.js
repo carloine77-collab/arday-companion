@@ -2844,7 +2844,7 @@ function initArday3D(){
    }
    for(const item of furnitureRegistry||[]){
     const saved=s.placed?.find(entry=>entry.id===item.id);if(!saved)continue;
-    item.room=saved.room||item.room;
+    item.room=saved.room||item.room;const ownerFloor=s.house.floors.find(f=>(f.rooms||[]).some(r=>r.id===item.room));item.group.visible=!ownerFloor||ownerFloor.id===activeFloorId;if(item.button)item.button.style.visibility=item.group.visible?'visible':'hidden';
     if(Number.isFinite(Number(saved.x)))item.group.position.x=Number(saved.x);
     if(Number.isFinite(Number(saved.y)))item.group.position.y=Number(saved.y)+floorElevationForRoom(item.room);
     if(Number.isFinite(Number(saved.z)))item.group.position.z=Number(saved.z);
@@ -3686,10 +3686,10 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    basePose=requestedPose;seatedHeight=requestedPose==='sit'?Math.max(.12,Math.min(1.05,resolveSeatSurfaceY(seatFurniture))):0;
    activityTargetY=['sleep','bedRead','bedRest'].includes(requestedPose)?p[1]:0;activityScaleY=requestedPose==='sleep'&&sleepingOnLoftBed?.76:1;
    walkRoute=[];walkIndex=0;walkPauseUntil=0;
-   if(act==='walk'){walkRoute=['outside','window','rug','sofa','center'].map(k=>positions[k]);walkIndex=0;target.set(...walkRoute[0]);pose='walk';basePose='walk'}
+   if(act==='walk'){walkRoute=['outside','window','rug','sofa','center'].map(k=>[positions[k][0],floorElevation,positions[k][2]]);walkIndex=0;target.set(...walkRoute[0]);pose='walk';basePose='walk'}
    if(act==='idle'){
     // Idle begins in a canonical neutral pose; the frame loop adds only subtle breathing.
-    person.position.y=0;target.y=0;activityTargetY=0;activityScaleY=1;
+    person.position.y=floorElevation;target.y=floorElevation;activityTargetY=floorElevation;activityScaleY=1;
     rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1,1);
     body.position.set(0,0,0);body.rotation.set(0,0,0);
     pelvis.rotation.set(0,0,0);spine.rotation.set(0,0,0);spineUpper.rotation.set(0,0,0);head.rotation.set(0,0,0);
