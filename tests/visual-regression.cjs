@@ -209,6 +209,37 @@ const viewports = [
       if (!buildUi.dockHidden) problems.push("the contextual dock should remain hidden until a structural object is selected");
       if (!buildUi.structureToolsHidden || !buildUi.furnitureToolsHidden) problems.push("context actions should remain hidden before a structural selection");
       if (!buildUi.buildTitleRemoved) problems.push("the standalone build menu title is still present");
+
+      const stageBox = await page.locator(".stage").boundingBox();
+      if (stageBox) {
+        const cx = stageBox.x + stageBox.width * .52, cy = stageBox.y + stageBox.height * .52;
+        await page.mouse.move(cx, cy);
+        await page.mouse.down();
+        await page.mouse.move(cx + Math.min(92, stageBox.width * .12), cy + Math.min(38, stageBox.height * .08), { steps: 8 });
+        await page.mouse.up();
+        await page.waitForTimeout(350);
+        await page.screenshot({
+          path: path.join(outputDir, `${viewport.name}-build-orbit.png`),
+          fullPage: false,
+          animations: "disabled"
+        });
+      }
+      const clippedGridCheck = await page.evaluate(() => {
+        const polygon = [[0,0],[6,0],[6,2],[2,2],[2,6],[0,6]];
+        const segments = window.ArdayHouseEditor.gridSegments([polygon], 1);
+        const inside = point => {
+          let hit = false;
+          for (let i=0,j=polygon.length-1;i<polygon.length;j=i++) {
+            const a=polygon[i],b=polygon[j];
+            if ((a[1]>point[1]) !== (b[1]>point[1]) &&
+                point[0] < (b[0]-a[0])*(point[1]-a[1])/(b[1]-a[1])+a[0]) hit=!hit;
+          }
+          return hit;
+        };
+        return segments.every(([a,b]) => inside([(a[0]+b[0])/2,(a[1]+b[1])/2]));
+      });
+      if (!clippedGridCheck) problems.push("build grid crossed outside a concave room boundary");
+      if (pageErrors.length) problems.push(`uncaught page errors after build/orbit interaction: ${pageErrors.join(" | ")}`);
     }
     }
   } finally {
