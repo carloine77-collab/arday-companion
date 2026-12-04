@@ -2771,7 +2771,7 @@ function initArday3D(){
    const materials=root.userData.architecturalMaterials||{floorMaterial:M(room.floorColor??0xc4a783),wallMaterial:M(room.wallColor??0xd5d1c9),wallColor:room.wallColor??0xd5d1c9};
    const removeNode=node=>{if(!node)return;node.parent?.remove(node);node.traverse?.(child=>{child.geometry?.dispose?.()})};root.children.filter(node=>node.userData?.architecturalTrim).forEach(removeNode);
    removeNode(root.userData.floorMesh);removeNode(root.userData.ceilingMesh);
-   ['backWall','frontWall','leftWall','rightWall'].forEach(key=>removeNode(root.userData[key]));
+   ['backWall','frontWall','leftWall','rightWall','customWallGroup'].forEach(key=>removeNode(root.userData[key]));
    root.position.y=Number(floor.elevation)||0;root.userData.houseFloorId=floor.id;root.userData.houseFloorElevation=root.position.y;root.userData.houseRoomId=room.id;
    const slab=floor.floorSlabs?.find(x=>x.id===room.floorSlabId||x.roomId===room.id);
    const ceiling=floor.ceilings?.find(x=>x.id===room.ceilingId||x.roomId===room.id);
@@ -2793,6 +2793,10 @@ function initArday3D(){
     const record=wallRecords[side];if(!record)continue;
     const meshes=buildArchitecturalWall(groups[side],record,side==='back'?base:base.clone(),openings);
     root.userData.wallMeshes.push(...meshes);root.userData.wallVisibilityRecords.push({side,container:groups[side],record});
+   }
+   const customWalls=new T.Group();customWalls.name='build-wall-custom';root.add(customWalls);root.userData.customWallGroup=customWalls;
+   for(const record of floor.walls.filter(w=>w.roomId===room.id&&w.side==='custom'&&w.segmentMode==='custom'))for(const segment of record.segments||[]){
+    const mesh=buildArchitecturalBox(customWalls,segment,base.clone(),'custom-wall-segment');mesh.rotation.y=Number(segment.rotationY)||0;root.userData.wallMeshes.push(mesh);
    }
    // Recreate trim with the wall meshes so live previews cannot leave stale strips.
    const back=wallRecords.back,left=wallRecords.left,right=wallRecords.right;
@@ -2831,7 +2835,7 @@ function initArday3D(){
      const colors=window.ArdayHouseData.roomSpecs.find(spec=>spec.id===room.legacySceneKey)||{wallColor:room.wallColor??0xd5d1c9,floorColor:room.floorColor??0xc4a783};
      root=new T.Group();root.name='house-room-'+room.id;scene.add(root);
      roomShell(root,room.wallColor??colors.wallColor,room.floorColor??colors.floorColor,room.id);
-     roomSceneRoots.set(room.id,root);
+     roomSceneRoots.set(room.id,root);rebuildRoomArchitecture(root,room.id);
     }else rebuildRoomArchitecture(root,room.id);
    }
    const activeBase=roomMode;
