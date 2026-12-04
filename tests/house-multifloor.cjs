@@ -851,7 +851,8 @@ test("indoor staircase placement succeeds between matching lower and upper room 
 test("stair placement closes the inventory drawer and can ray-pick a floor behind a wall hit",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(game,/if\(isStair\)\{save\(\);\$\('drawer'\)\.classList\.remove\('open'\);return\}/);
- assert.match(game,/if\(constructionMode!=='build'&&pendingStairPlacement\?\.entity\)/);
+ assert.match(game,/cancelPendingStairPlacement/);
+ assert.doesNotMatch(game.match(/function setConstructionMode\(next\)\{([\\s\\S]*?)\\n \}/)?.[1]||"",/pendingStairPlacement/);
  assert.match(game,/if\(record\)\{wallMesh=wallNode;wallRecord=record;wallDragRoomId=ownerRoot\?\.userData\.houseRoomId;if\(!pendingStairPlacement\)break\}/);
  assert.match(game,/if\(floorHit&&floorRoot&&\(!wallMesh\|\|pendingStairPlacement\)\)/);
 });
