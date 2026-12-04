@@ -12,7 +12,7 @@ for (const file of ["assets/js/house-topology.js", "assets/js/house-data.js", "a
   vm.runInContext(source, context, { filename: file });
 }
 
-function createLegacyState() {
+function createFreshState() {
   return {
     placed: [
       { id: "legacy-sofa", name: "沙发", room: "living", x: -2.5, y: 0, z: 0.3 },
@@ -27,44 +27,43 @@ test("service worker shell remains valid JavaScript", () => {
   assert.doesNotThrow(() => new vm.Script(source));
 });
 
-test("legacy save migration preserves first-floor rooms and placed objects", () => {
-  const state = createLegacyState();
+test("fresh house initialization creates one canonical room and discards old parallel-room records", () => {
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
-  assert.equal(house.schemaVersion, 6);
+  assert.equal(house.schemaVersion, 7);
   assert.equal(house.floors.length, 1);
-  assert.deepEqual(
-    Array.from(house.floors[0].rooms, room => room.legacySceneKey).sort(),
-    ["bathroom", "bedroom", "kitchen", "living"]
-  );
+  assert.deepEqual(Array.from(house.floors[0].rooms, room => room.id), ["living"]);
+  assert.equal(house.floors[0].rooms[0].roomStackId, "living");
+  assert.equal(house.floors[0].rooms.some(room => room.layoutMode === "isolated-overlay"), false);
   assert.equal(house.objects.some(item => item.id === "legacy-sofa" && item.roomId === "living"), true);
   assert.equal(state.placed.length, 2);
 });
 
 test("second, third and additional floors are generated with linked rooms and valid elevations", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   assert.equal(editor.createFloor("floor-1").ok, true);
   const second = house.floors.find(floor => floor.name === "2层");
   assert.ok(second);
-  assert.equal(second.rooms.length, 4);
+  assert.equal(second.rooms.length, 1);
   assert.ok(second.elevation > house.floors[0].elevation);
 
   assert.equal(editor.createFloor(second.id).ok, true);
   const third = house.floors.find(floor => floor.name === "3层");
   assert.ok(third);
-  assert.equal(third.rooms.length, 4);
+  assert.equal(third.rooms.length, 1);
   assert.ok(third.elevation > second.elevation);
   assert.equal(editor.createFloor(third.id).ok, true);
   const fourth = house.floors.find(floor => floor.name === "4层");
   assert.ok(fourth);
-  assert.equal(fourth.rooms.length, 4);
+  assert.equal(fourth.rooms.length, 1);
   assert.ok(fourth.elevation > third.elevation);
   assert.equal(editor.validate().ok, true);
 });
 
 test("stair creation cuts the upper slab and exposes reciprocal traversal routes", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   assert.equal(editor.createFloor("floor-1").ok, true);
@@ -77,7 +76,7 @@ test("stair creation cuts the upper slab and exposes reciprocal traversal routes
   // Editor commits replace nested house records with cloned snapshots.
   // Resolve the upper floor again after the commit instead of retaining a stale room reference.
   const currentSecond = house.floors.find(floor => floor.id === second.id);
-  const upperRoom = currentSecond.rooms.find(room => room.legacySceneKey === "living");
+  const upperRoom = currentSecond.rooms.find(room => room.roomStackId === "living");
   const upperSlab = currentSecond.floorSlabs.find(slab => slab.roomId === upperRoom.id);
   assert.equal(upperSlab.openings.some(opening => opening.stairId === stair.id), true);
 
@@ -92,14 +91,14 @@ test("stair creation cuts the upper slab and exposes reciprocal traversal routes
 
 
 test("room splitting accepts an explicit off-center world coordinate", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   const original = house.floors[0].rooms.find(room => room.id === "living");
   const bounds = context.ArdayHouseEditor.roomRect(original);
   const result = editor.splitRoom("living", "x", -1.5);
   assert.equal(result.ok, true);
-  const rooms = house.floors[0].rooms.filter(room => room.legacySceneKey === "living");
+  const rooms = house.floors[0].rooms.filter(room => room.roomStackId === "living");
   assert.equal(rooms.length, 2);
   const widths = rooms.map(room => room.footprint.width).sort((a, b) => a - b);
   const expected = [-1.5 - bounds.minX, bounds.maxX + 1.5].sort((a, b) => a - b);
@@ -109,12 +108,12 @@ test("room splitting accepts an explicit off-center world coordinate", () => {
 });
 
 test("stair placement rejects overlapping stair footprints across rooms on one floor", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   assert.equal(editor.createFloor("floor-1").ok, true);
   assert.equal(editor.createStaircase("floor-1", "living", [0, 0, 0], 1.2, 3.6).ok, true);
-  const collision = editor.createStaircase("floor-1", "bathroom", [0, 0, 0], 1.2, 3.6);
+  const collision = editor.createStaircase("floor-1", "living", [0, 0, 0], 1.2, 3.6);
   assert.equal(collision.ok, false);
   assert.match(collision.reason, /重叠/);
   assert.equal(house.stairs.length, 1);
@@ -123,7 +122,7 @@ test("stair placement rejects overlapping stair footprints across rooms on one f
 
 
 test("stair direction and dimensions update the opening and traversal route", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   assert.equal(editor.createFloor("floor-1").ok, true);
@@ -151,7 +150,7 @@ test("stair direction and dimensions update the opening and traversal route", ()
 });
 
 test("deleting a stair restores its upper floor slab and is undoable", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   assert.equal(editor.createFloor("floor-1").ok, true);
@@ -177,7 +176,7 @@ test("deleting a stair restores its upper floor slab and is undoable", () => {
 
 
 test("free wall segments preserve chosen endpoints and reject crossing walls", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   const room = house.floors[0].rooms.find(item => item.id === "living");
@@ -199,7 +198,7 @@ test("free wall segments preserve chosen endpoints and reject crossing walls", (
 
 
 test("custom wall segments can be edited and removed with history support", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   const room = house.floors[0].rooms.find(item => item.id === "living");
@@ -218,7 +217,7 @@ test("custom wall segments can be edited and removed with history support", () =
 
 
 test("generated room walls can be removed, disappear from topology, and be restored by undo", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   const wall = house.floors[0].walls.find(item => item.roomId === "living" && item.side === "back");
@@ -236,7 +235,7 @@ test("generated room walls can be removed, disappear from topology, and be resto
 
 
 test("free wall placement rejects intersections with placed furniture", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   const result = editor.addWallSegment("living", [-2.5, -1], [-2.5, 1]);
@@ -247,7 +246,7 @@ test("free wall placement rejects intersections with placed furniture", () => {
 
 
 test("room split refuses to discard custom wall geometry", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   assert.equal(editor.addWallSegment("living", [1, -2], [1, 2]).ok, true);
@@ -258,24 +257,24 @@ test("room split refuses to discard custom wall geometry", () => {
 });
 
 test("room merge preserves custom walls from both adjacent rooms", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
-  assert.equal(editor.createRoom("floor-1", "甲室", [0, 0, 0], 6, 6).ok, true);
-  const first = house.floors[0].rooms.find(room => room.name === "甲室");
-  assert.equal(editor.createRoom("floor-1", "乙室", [6, 0, 0], 6, 6).ok, true);
+  assert.equal(editor.createRoom("floor-1", "甲室", [0, 0, 0], 6, 6).ok, false);
+  const first = house.floors[0].rooms.find(room => room.id === "living");
+  assert.equal(editor.createRoom("floor-1", "乙室", [9, 0, 0], 6, 6).ok, true);
   const second = house.floors[0].rooms.find(room => room.name === "乙室");
-  assert.equal(editor.addWallSegment(second.id, [6, -2], [6, 2]).ok, true);
+  assert.equal(editor.addWallSegment(second.id, [9, -2], [9, 2]).ok, true);
   const merged = editor.mergeRooms(first.id, second.id);
   assert.equal(merged.ok, true, merged.reason);
   const preserved = house.floors[0].walls.find(wall => wall.side === "custom" && wall.roomId === first.id);
   assert.ok(preserved);
-  assert.deepEqual(Array.from(preserved.segments[0].start), [6, -2]);
+  assert.deepEqual(Array.from(preserved.segments[0].start), [9, -2]);
   assert.equal(editor.validate().ok, true);
 });
 
 test("resizing a room cannot strand a custom wall outside its new bounds", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   assert.equal(editor.addWallSegment("living", [4.8, -2], [4.8, 2]).ok, true);
@@ -286,7 +285,7 @@ test("resizing a room cannot strand a custom wall outside its new bounds", () =>
 });
 
 test("wall endpoint inputs reject blank numeric values instead of coercing them to zero", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   const result = editor.addWallSegment("living", ["", "0"], ["1", "2"]);
@@ -297,7 +296,7 @@ test("wall endpoint inputs reject blank numeric values instead of coercing them 
 
 
 test("floor deletion is top-down, guarded, and undoable", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   assert.equal(editor.createFloor("floor-1").ok, true);
@@ -315,7 +314,7 @@ test("floor deletion is top-down, guarded, and undoable", () => {
 });
 
 test("floor deletion refuses to orphan placed furniture or connected stairs", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   assert.equal(editor.createFloor("floor-1").ok, true);
@@ -333,7 +332,7 @@ test("floor deletion refuses to orphan placed furniture or connected stairs", ()
 });
 
 test("house supports up to eight floors and rejects a ninth", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   let topId = "floor-1";
@@ -348,7 +347,7 @@ test("house supports up to eight floors and rejects a ninth", () => {
 
 
 test("custom wall edits cannot move a wall through a connected staircase", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   assert.equal(editor.createFloor("floor-1").ok, true);
@@ -362,7 +361,7 @@ test("custom wall edits cannot move a wall through a connected staircase", () =>
 });
 
 test("serialized multi-floor house round-trip preserves stair openings and custom walls", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   assert.equal(editor.createFloor("floor-1").ok, true);
@@ -370,7 +369,7 @@ test("serialized multi-floor house round-trip preserves stair openings and custo
   assert.equal(editor.addWallSegment("living", [3, -2], [3, 2]).ok, true);
   const restoredState = JSON.parse(JSON.stringify(state));
   const restoredHouse = context.ArdayHouseData.migrate(restoredState);
-  assert.equal(restoredHouse.schemaVersion, 6);
+  assert.equal(restoredHouse.schemaVersion, 7);
   assert.equal(restoredHouse.stairs.length, 1);
   const upper = restoredHouse.floors.find(floor => floor.id === restoredHouse.stairs[0].upperFloorId);
   const slab = upper.floorSlabs.find(item => item.roomId === restoredHouse.stairs[0].upperRoomId);
@@ -382,7 +381,7 @@ test("serialized multi-floor house round-trip preserves stair openings and custo
 
 
 test("grouped wall drags report only the affected room for incremental rendering", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const events = [];
   const editor = context.ArdayHouseEditor.create(house, state.placed, event => events.push(event));
@@ -398,7 +397,7 @@ test("grouped wall drags report only the affected room for incremental rendering
 
 
 test("room resizing cannot shrink through a stair footprint", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   assert.equal(editor.createFloor("floor-1").ok, true);
@@ -410,7 +409,7 @@ test("room resizing cannot shrink through a stair footprint", () => {
 });
 
 test("moving furniture into a stair footprint is rejected", () => {
-  const state = createLegacyState();
+  const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   assert.equal(editor.createFloor("floor-1").ok, true);
@@ -426,13 +425,13 @@ test("moving furniture into a stair footprint is rejected", () => {
 
 test("shared topology deduplicates coincident edges and maintains reciprocal adjacency",()=>{const graph=context.ArdayHouseTopology.build({walls:[{id:"a",roomId:"r1",side:"custom",segments:[{start:[0,0],end:[4,0]}]},{id:"b",roomId:"r2",side:"custom",segments:[{start:[4,0],end:[0,0]}]}]});assert.equal(graph.nodes.length,2);assert.equal(graph.edges.length,1);assert.deepEqual(Array.from(graph.edges[0].roomIds).sort(),["r1","r2"]);assert.equal(graph.adjacency.every(n=>n.neighbors.length===1),true);assert.equal(context.ArdayHouseTopology.validate(graph).ok,true)});
 test("polygon primitives calculate area and containment for non-rectangular rooms",()=>{const p=[[0,0],[4,0],[3,2],[1,3]];assert.equal(context.ArdayHouseTopology.polygonArea(p),7.5);assert.equal(context.ArdayHouseTopology.pointInPolygon([2,1],p),true);assert.equal(context.ArdayHouseTopology.pointInPolygon([5,1],p),false)});
-test("house migration and every editor transaction keep topology and navigation synchronized",()=>{const state=createLegacyState(),house=context.ArdayHouseData.migrate(state);assert.ok(house.floors[0].topology);assert.equal(house.navigation.nodes.length,4);const editor=context.ArdayHouseEditor.create(house,state.placed);assert.equal(editor.createFloor("floor-1").ok,true);assert.equal(house.floors.every(f=>context.ArdayHouseTopology.validate(f.topology).ok),true);assert.equal(house.navigation.nodes.length,8)});
+test("house migration and every editor transaction keep topology and navigation synchronized",()=>{const state=createFreshState(),house=context.ArdayHouseData.migrate(state);assert.ok(house.floors[0].topology);assert.equal(house.navigation.nodes.length,1);const editor=context.ArdayHouseEditor.create(house,state.placed);assert.equal(editor.createFloor("floor-1").ok,true);assert.equal(house.floors.every(f=>context.ArdayHouseTopology.validate(f.topology).ok),true);assert.equal(house.navigation.nodes.length,2)});
 
 
 test("closed custom wall loops are extracted as room faces",()=>{const walls=[[[0,0],[4,0]],[[4,0],[4,3]],[[4,3],[0,3]],[[0,3],[0,0]]].map((pair,i)=>({id:"w"+i,roomId:"polygon-room",side:"custom",segments:[{start:pair[0],end:pair[1]}]}));const graph=context.ArdayHouseTopology.build({walls});assert.equal(graph.faces.length,1);assert.equal(graph.faces[0].roomIds[0],"polygon-room");assert.equal(Math.abs(graph.faces[0].area),12)});
 
 test("legacy migration creates canonical node-wall-surface data",()=>{
- const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0];
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0];
  assert.equal(house.buildingModel.version,1);assert.equal(house.buildingModel.geometryAuthority,"nodes-wall-segments-floor-surfaces");assert.ok(house.metadata.id);assert.equal(house.buildingSettings.gridSize,.3);
  assert.ok(floor.nodes.length>=4);assert.ok(floor.wallSegments.length>=4);assert.ok(floor.floorSurfaces.length>=1);assert.ok(floor.topologyRooms.length>=1);
  for(const segment of floor.wallSegments){assert.ok(floor.nodes.some(n=>n.id===segment.startNodeId));assert.ok(floor.nodes.some(n=>n.id===segment.endNodeId))}
@@ -450,7 +449,7 @@ test("closed free wall loops create topology rooms without roomRect",()=>{
  assert.equal(rooms.length,1);assert.ok(Math.abs(rooms[0].area-16)<.001);assert.equal(rooms[0].polygon.length,4);
 });
 test("legacy scene geometry is a one-way projection after canonical migration",()=>{
- const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0];
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0];
  const wall=floor.wallSegments[0],surface=floor.floorSurfaces[0],wallStart=wall.start.slice(),polygon=surface.polygon.map(point=>point.slice());
  floor.walls[0].center=[999,999,999];floor.floorSlabs[0].center=[888,888,888];
  context.ArdayHouseTopology.syncHouse(house);
@@ -460,14 +459,14 @@ test("legacy scene geometry is a one-way projection after canonical migration",(
  assert.notDeepEqual(Array.from(floor.floorSlabs[0].center),[888,888,888]);
 });
 test("canonical floor polygons and wall coordinates survive JSON save-load",()=>{
- const state=createLegacyState();context.ArdayHouseData.migrate(state);const floor=state.house.floors[0],surface=floor.floorSurfaces[0],polygon=[[0,0],[4,0],[4,1],[1,1],[1,4],[0,4]];
+ const state=createFreshState();context.ArdayHouseData.migrate(state);const floor=state.house.floors[0],surface=floor.floorSurfaces[0],polygon=[[0,0],[4,0],[4,1],[1,1],[1,4],[0,4]];
  surface.polygon=polygon.map(p=>p.slice());surface.geometryEdited=true;const walls=Array.from(floor.wallSegments,s=>[s.id,Array.from(s.start),Array.from(s.end)]);floor.rooms[0].footprint.width=22;
  const loaded=JSON.parse(JSON.stringify(state));context.ArdayHouseData.migrate(loaded);const restored=loaded.house.floors[0];
  assert.deepEqual(Array.from(restored.floorSurfaces[0].polygon,p=>Array.from(p)),polygon);assert.deepEqual(Array.from(restored.wallSegments,s=>[s.id,Array.from(s.start),Array.from(s.end)]),walls);
  assert.equal(restored.rooms[0].footprint.width,22);assert.ok(Math.abs(context.ArdayHouseTopology.surfaceArea(restored.floorSurfaces[0])-7)<.001);
 });
 test("canonical floor geometry undo redo and save-load use the same polygon",()=>{
- const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed);
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed);
  const surface=house.floors[0].floorSurfaces.find(item=>item.legacyRoomId==="living");
  const initial=Math.max(...surface.polygon.map(point=>point[0]));
  assert.equal(editor.setFloorSlabEdge("living","right",initial+.6).ok,true);
@@ -505,7 +504,7 @@ test("canonical wall segment API maintains node references",()=>{
 
 
 test("room bounds are derived from topology polygons rather than legacy rectangles",()=>{
- const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living");
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living");
  assert.ok(Array.isArray(room.topologyPolygon)&&room.topologyPolygon.length>=4);
  const polygon=Array.from(room.topologyPolygon,point=>Array.from(point));
  room.origin=[900,0,900];room.footprint={width:120,depth:120};
@@ -517,7 +516,7 @@ test("room bounds are derived from topology polygons rather than legacy rectangl
 });
 
 test("moving a floor polygon vertex moves connected wall endpoints and survives save-load",()=>{
- const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),surface=floor.floorSurfaces.find(item=>item.legacyRoomId==="living");
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),surface=floor.floorSurfaces.find(item=>item.legacyRoomId==="living");
  const index=0,old=surface.polygon[index].slice(),next=[old[0]+.3,old[1]+.3];
  const linkedBefore=floor.wallSegments.filter(segment=>[segment.start,segment.end].some(point=>Math.hypot(point[0]-old[0],point[1]-old[1])<=.24));
  assert.ok(linkedBefore.length>=2);
@@ -563,7 +562,7 @@ test("build mode exposes polygon vertex handles and routes edits through the hou
 
 
 test("editor deletes the selected floor surface by canonical surface ID",()=>{
- const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),source=floor.floorSurfaces.find(item=>item.legacyRoomId==="living");
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),source=floor.floorSurfaces.find(item=>item.legacyRoomId==="living");
  const extra=context.ArdayHouseTopology.createFloorSurface(floor,source.polygon,{id:"living-extra-surface",roomId:room.id});
  assert.equal(extra.ok,true);
  const editor=context.ArdayHouseEditor.create(house,state.placed);
@@ -604,7 +603,7 @@ test("legacy top-level construction panels remain absent while contextual tools 
 
 
 test("standalone floor surfaces can be edited without changing room wall geometry",()=>{
- const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living");
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living");
  const created=context.ArdayHouseTopology.createFloorSurface(floor,[[0,0],[1.2,0],[1.2,1.2],[0,1.2]],{id:"independent-living-platform",roomId:room.id});
  assert.equal(created.ok,true);
  const editor=context.ArdayHouseEditor.create(house,state.placed);
@@ -617,7 +616,7 @@ test("standalone floor surfaces can be edited without changing room wall geometr
 
 
 test("legacy room render geometry is projected directly from topologyRooms",()=>{
- const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0];
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0];
  for(const room of floor.rooms){
   const sourceRooms=floor.topologyRooms.filter(item=>(item.roomIds||[]).includes(room.id));
   assert.equal(JSON.stringify(Array.from(room.topologyRoomIds||[])),JSON.stringify(Array.from(sourceRooms,item=>String(item.id))));
@@ -663,7 +662,7 @@ test("build grid segments stay inside a concave room polygon",()=>{
 });
 
 test("room geometry rebuild preserves multiple topology faces instead of filling their bounding box",()=>{
- const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(x=>x.id==="living");
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(x=>x.id==="living");
  room.topologyPolygons=[[[0,0],[6,0],[6,2],[2,2],[2,6],[0,6]],[[8,0],[10,0],[10,2],[8,2]]];
  context.ArdayHouseEditor.rebuildRoomGeometry(floor,room);
  const surfaces=floor.floorSurfaces.filter(x=>x.legacyRoomId===room.id);
