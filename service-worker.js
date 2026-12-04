@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v457-canonical-geometry1";
+const CACHE_NAME = "arday-shell-v458-building-mode-router2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -48,11 +48,11 @@ const APP_SHELL = [
   "./assets/js/exchange-system.js?v=20261204-action-feedback4",
   "./assets/js/organization-system.js?v=20261204-action-feedback4",
   "./assets/js/goal-view.js?v=20261204-action-feedback4",
-  "./assets/js/house-topology.js?v=20261204-canonical-geometry1",
-  "./assets/js/house-data.js?v=20261204-building-model1",
-  "./assets/js/house-editor.js?v=20261204-canonical-editor1",
+  "./assets/js/house-topology.js?v=20261204-topology-rooms2",
+  "./assets/js/house-data.js?v=20261204-topology-rooms2",
+  "./assets/js/house-editor.js?v=20261204-polygon-vertex2",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261204-canonical-render2",
+  "./assets/js/game.js?v=20261204-mode-router2",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
