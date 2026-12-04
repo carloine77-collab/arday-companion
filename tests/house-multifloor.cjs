@@ -46,9 +46,11 @@ test("dragging a room wall expands the room and its floor slab together", () => 
   const oldWidth = room.footprint.width;
   const result = editor.moveWall(room.id, "right", before.maxX + 1.2);
   assert.equal(result.ok, true);
-  assert.ok(Math.abs(room.footprint.width - (oldWidth + 1.2)) < .001);
-  assert.ok(Math.abs(slab.size[0] - room.footprint.width) < .001);
-  assert.ok(Math.abs(slab.center[0] - room.origin[0]) < .001);
+  const updatedRoom = house.floors[0].rooms.find(item => item.id === room.id);
+  const updatedSlab = house.floors[0].floorSlabs.find(item => item.roomId === room.id);
+  assert.ok(Math.abs(updatedRoom.footprint.width - (oldWidth + 1.2)) < .001);
+  assert.ok(Math.abs(updatedSlab.size[0] - updatedRoom.footprint.width) < .001);
+  assert.ok(Math.abs(updatedSlab.center[0] - updatedRoom.origin[0]) < .001);
 });
 
 test("second, third and additional floors are generated with linked rooms and valid elevations", () => {
