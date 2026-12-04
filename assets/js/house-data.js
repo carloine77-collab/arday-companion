@@ -110,8 +110,8 @@ function normalizeEditableHouse(house,placed,previousVersion=VERSION){
    room.wallIds=room.wallIds.filter(id=>floor.walls.some(w=>w.id===id&&w.roomId===room.id));
    const slabId=room.floorSlabId||room.id+'-floor';room.floorSlabId=slabId;
    let slab=floor.floorSlabs.find(item=>item.id===slabId||item.roomId===room.id);
-   if(!slab){slab={id:slabId,roomId:room.id};floor.floorSlabs.push(slab)}
-   slab.roomId=room.id;if(!canonicalModel){slab.center=[ox,-.14,oz];slab.size=[width,.28,depth];slab.structuralRole='inter-floor-slab';}
+   if(!slab&&!canonicalModel){slab={id:slabId,roomId:room.id};floor.floorSlabs.push(slab)}
+   if(slab){slab.roomId=room.id;if(!canonicalModel){slab.center=[ox,-.14,oz];slab.size=[width,.28,depth];slab.structuralRole='inter-floor-slab';}}
    const ceilingId=room.ceilingId||room.id+'-ceiling';room.ceilingId=ceilingId;
    let ceiling=floor.ceilings.find(item=>item.id===ceilingId||item.roomId===room.id);
    if(!ceiling){ceiling={id:ceilingId,roomId:room.id};floor.ceilings.push(ceiling)}
