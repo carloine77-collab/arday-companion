@@ -1048,3 +1048,16 @@ test("construction mode cancels stair placement through the scene bridge and res
  assert.match(game,/applySavedRoomFinishesToRoot\(root,room\)/);
  assert.match(game,/function setFloorDisplayMode\(mode='play'\)\{[^}]*invalidateShadowMap\(\)/);
 });
+
+
+test("all room floor finishes use lower-density, matte material textures", () => {
+  const source = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
+  assert.match(source, /texture\.repeat\.set\(type==='floor'\?1\.25:2\.5,type==='floor'\?1\.1:1\)/);
+  assert.match(source, /bumpMap:type==='floor'\?texture:null,bumpScale:type==='floor'\?\.004:0/);
+  assert.match(source, /roughness:type==='floor'\?\.94:\.96,metalness:0/);
+  assert.match(source, /const rows=6,rowHeight=512\/rows/);
+  assert.match(source, /const size=256/);
+  assert.match(source, /for\(let i=0;i<150;i\+\+\)/);
+  assert.match(source, /arday-shell-v498-floor-material-density1/);
+  assert.match(source, /game\.js\?v=20261205-floor-material-density1/);
+});
