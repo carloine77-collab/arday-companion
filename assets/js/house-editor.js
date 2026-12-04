@@ -129,9 +129,12 @@ function create(house,placed=[],onCommit=()=>{}){
   }
   // Shared topology nodes can be referenced by walls owned by adjacent rooms.
   // Move all segments attached to a changed node before topology is rebuilt.
-  if(movedNodes.size)for(const segment of floor.wallSegments||[])for(const key of ['start','end']){
-   const oldPoint=movedNodes.get(segment[key+'NodeId']),point=segment[key];
-   if(!oldPoint||!Array.isArray(point))continue;
+  const originalMovedPoints=movedPoints.slice();
+  for(const segment of floor.wallSegments||[])for(const key of ['start','end']){
+   const point=segment[key];if(!Array.isArray(point))continue;
+   const linkedNode=movedNodes.has(segment[key+'NodeId']);
+   const linkedCoordinate=originalMovedPoints.some(oldPoint=>Math.hypot(finite(point[0])-finite(oldPoint[0]),finite(point[1])-finite(oldPoint[1]))<EPS);
+   if(!linkedNode&&!linkedCoordinate)continue;
    movedPoints.push(point.slice());point[axis]=newValue;
   }
   for(const surface of floor.floorSurfaces||[])if(Array.isArray(surface.polygon)&&surface.polygon.length>=3){
