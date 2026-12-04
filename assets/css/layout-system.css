@@ -157,7 +157,10 @@ footer.bottom .toolbar {
 }
 
 footer.bottom .bottom-actions {
-  flex: 0 0 clamp(148px, 22vw, 218px) !important;
+  /* Let both action buttons keep their intrinsic width; the toolbar absorbs the remaining space. */
+  flex: 0 0 auto !important;
+  width: max-content !important;
+  max-width: 48% !important;
 }
 
 /* Tablet: compact header and adapt the status rail to the available orientation. */
