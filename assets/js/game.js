@@ -4018,7 +4018,7 @@ if(wallMesh&&wallRecord){
   const constructionPointerHandlers={play:{beforeScene:handleNormalStairPointerDown,scene:handleNormalScenePointerDown,pointermove:handleNormalModePointerMove,pointerup:handleNormalModePointerUp},build:{scene:handleBuildModePointerDown,pointermove:handleBuildModePointerMove,pointerup:handleBuildModePointerUp},decorate:{scene:handleFurnishingModePointerDown,pointermove:handleFurnishingModePointerMove,pointerup:handleFurnishingModePointerUp}};
   gestureSurface.addEventListener('pointerdown',e=>{
    if((wallDrag&&wallDrag.pointerId!==e.pointerId)||(floorVertexDrag&&floorVertexDrag.pointerId!==e.pointerId)||(furnitureDrag&&furnitureDrag.pointerId!==e.pointerId)){e.preventDefault();return}
-   if(e.target.closest('button,[role="button"],input,select,textarea,a,.calendar-view,.drawer,.decorate-tools,.edit-mode-switch,.edit-tutorial,.house-build-action-tools'))return;
+   if(e.target.closest('button,[role="button"],input,select,textarea,a,.calendar-view,.drawer,.decorate-tools,.edit-tutorial,.house-build-action-tools'))return;
    if(e.pointerType==='mouse'&&e.button!==0)return;
    sceneDismissTap=$('drawer').classList.contains('furniture-drawer')&&$('drawer').classList.contains('open')?{pointerId:e.pointerId,x:e.clientX,y:e.clientY}:null;
    const rect=stage.getBoundingClientRect();pointerNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
