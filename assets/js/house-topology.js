@@ -14,6 +14,24 @@ function segmentOf(wall,segment,nodes){
  if(wall.side==='left'||wall.side==='right')return {start:[c[0],c[2]-s[2]/2],end:[c[0],c[2]+s[2]/2]};
  return null;
 }
+function legacyThickness(wall,part=wall){
+ const size=part?.size||wall?.size||[],side=wall?.side||part?.legacySide;
+ let value=side==='left'||side==='right'?Number(size[0]):side==='front'||side==='back'?Number(size[2]):Math.min(...size.map(Number).filter(n=>Number.isFinite(n)&&n>0));
+ if(!Number.isFinite(value)||value<=0||value>1)value=Math.min(...size.map(Number).filter(n=>Number.isFinite(n)&&n>0&&n<=1));
+ if(!Number.isFinite(value)||value<=0)value=.2;
+ return Math.max(.02,Math.min(1,value));
+}
+function repairLegacySegmentThickness(floor){
+ const walls=new Map((floor.walls||[]).filter(Boolean).map(wall=>[wall.id,wall]));
+ for(const segment of floor.wallSegments||[]){
+  if(segment.kind==='custom')continue;
+  const thickness=Number(segment.thickness);
+  if(Number.isFinite(thickness)&&thickness>0&&thickness<=1)continue;
+  const wall=walls.get(segment.sourceWallId)||{side:segment.legacySide};
+  const side=wall.side||segment.legacySide;
+  segment.thickness=legacyThickness({...wall,side},{size:wall.size||segment.size,legacySide:side});
+ }
+}
 function importLegacyWalls(floor){
  const nodeMap=new Map(),segments=[];
  const nodeFor=point=>{const x=Number((Math.round(point[0]/SNAP)*SNAP).toFixed(3)),z=Number((Math.round(point[1]/SNAP)*SNAP).toFixed(3)),key=keyPoint([x,z]);let node=nodeMap.get(key);if(!node){node={id:'node-'+cleanId(key),x,z,position:[x,z],wallSegmentIds:[]};nodeMap.set(key,node)}return node};
@@ -21,7 +39,7 @@ function importLegacyWalls(floor){
   const list=Array.isArray(wall.segments)&&wall.segments.length?wall.segments:[wall];
   list.forEach((part,index)=>{const line=segmentOf(wall,part,floor.nodes);if(!line||Math.hypot(line.end[0]-line.start[0],line.end[1]-line.start[1])<SNAP)return;
    const a=nodeFor(line.start),b=nodeFor(line.end),segmentId=String(part.id||wall.id+'-segment-'+index);
-   const record={id:segmentId,sourceSegmentId:part.sourceSegmentId||segmentId,sourceT0:finite(part.sourceT0,0),sourceT1:finite(part.sourceT1,1),floorId:floor.id,startNodeId:a.id,endNodeId:b.id,start:[a.x,a.z],end:[b.x,b.z],sourceWallId:wall.id,roomId:wall.roomId||null,legacySide:wall.side||null,segmentMode:wall.segmentMode||'generated',kind:wall.side==='custom'?'custom':'generated',height:finite(part.size?.[1],finite(wall.size?.[1],finite(floor.wallHeight,4.8))),thickness:finite(part.size?.[2],finite(wall.size?.[2],.2)),material:wall.material||null};
+   const record={id:segmentId,sourceSegmentId:part.sourceSegmentId||segmentId,sourceT0:finite(part.sourceT0,0),sourceT1:finite(part.sourceT1,1),floorId:floor.id,startNodeId:a.id,endNodeId:b.id,start:[a.x,a.z],end:[b.x,b.z],sourceWallId:wall.id,roomId:wall.roomId||null,legacySide:wall.side||null,segmentMode:wall.segmentMode||'generated',kind:wall.side==='custom'?'custom':'generated',height:finite(part.size?.[1],finite(wall.size?.[1],finite(floor.wallHeight,4.8))),thickness:legacyThickness(wall,part),material:wall.material||null};
    segments.push(record);a.wallSegmentIds.push(segmentId);b.wallSegmentIds.push(segmentId);
   });
  }
@@ -121,7 +139,7 @@ function syncHouse(house,options={}){
  house.buildingModel={...(house.buildingModel||{}),version:1,coordinateSystem:'world-xz',geometryAuthority:'nodes-wall-segments-floor-surfaces'};house.metadata=house.metadata||{id:house.id||'arday-house',name:house.name||'ARDAY',version:1};house.metadata.id=house.metadata.id||house.id||'arday-house';house.metadata.name=house.metadata.name||house.name||'ARDAY';house.metadata.version=1;
  house.buildingSettings={gridSize:finite(house.buildingSettings?.gridSize,.3),wallHeight:finite(house.buildingSettings?.wallHeight,4.8),floorHeight:finite(house.buildingSettings?.floorHeight,5)};
  house.verticalConnections=house.verticalConnections||{};house.verticalConnections.stairs=house.stairs||[];house.verticalConnections.floorOpenings=[];
- for(const floor of house?.floors||[]){const previous=options.previousHouse?.floors?.find(x=>x.id===floor.id);if(!Array.isArray(floor.wallSegments)||floor.wallSegmentsVersion!==1)importLegacyWalls(floor);
+ for(const floor of house?.floors||[]){const previous=options.previousHouse?.floors?.find(x=>x.id===floor.id);if(!Array.isArray(floor.wallSegments)||floor.wallSegmentsVersion!==1)importLegacyWalls(floor);repairLegacySegmentThickness(floor);
   if(!Array.isArray(floor.floorSurfaces)||floor.floorSurfacesVersion!==1)importLegacySurfaces(floor,previous);
   const nodeMap=new Map(),segmentIds=new Set();for(const segment of floor.wallSegments||[]){segment.floorId=floor.id;segmentIds.add(segment.id);for(const [key,point] of [['startNodeId',segment.start],['endNodeId',segment.end]]){const id=segment[key]||'node-'+cleanId(keyPoint(point||[0,0]));segment[key]=id;let node=nodeMap.get(id);if(!node){node={id,x:finite(point?.[0]),z:finite(point?.[1]),position:[finite(point?.[0]),finite(point?.[1])],wallSegmentIds:[]};nodeMap.set(id,node)}if(!node.wallSegmentIds.includes(segment.id))node.wallSegmentIds.push(segment.id)}}
   floor.nodes=[...nodeMap.values()];floor.topology=build(floor);const result=validate(floor.topology);if(!result.ok)throw new Error('House topology invalid: '+result.errors.join('; '));
