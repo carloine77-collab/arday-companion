@@ -26,7 +26,9 @@ const viewports = [
         deviceScaleFactor: 1
       });
       const pageErrors = [];
+      const consoleErrors = [];
       page.on("pageerror", error => pageErrors.push(error.message));
+      page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
 
       const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
       if (!response || !response.ok()) {
@@ -120,8 +122,19 @@ const viewports = [
 
       if (viewport.name.startsWith("ipad-mini-")) {
       // Exercise the unified build-mode surface on both iPad mini orientations.
-      await page.locator(".stage").waitFor({ state: "visible" });
-      await page.waitForFunction(() => document.querySelector(".stage")?.classList.contains("three-ready"), null, { timeout: 30000 });
+      const threeReady = await page.waitForFunction(() => document.querySelector(".stage")?.classList.contains("three-ready"), null, { timeout: 20000 }).then(() => true).catch(async error => {
+        const diagnostic = await page.evaluate(() => ({
+          stageClass: document.querySelector(".stage")?.className || "missing",
+          threeGlobal: typeof window.THREE,
+          threeStatus: document.querySelector(".three-status")?.textContent || "",
+          sceneError: window.arday3DError || "",
+          canvasCount: document.querySelectorAll(".three-scene canvas").length
+        }));
+        problems.push("3D scene did not become ready: " + JSON.stringify({ ...diagnostic, timeout: error.message, pageErrors, consoleErrors }));
+        await page.screenshot({ path: path.join(outputDir, viewport.name + "-3d-not-ready.png"), fullPage: false, animations: "disabled" });
+        return false;
+      });
+      if (threeReady) {
       await page.locator("#decorate").evaluate(button => button.click());
       await page.locator(".decorate-tools").waitFor({ state: "visible", timeout: 15000 });
       const buildUi = await page.evaluate(() => {
@@ -163,6 +176,7 @@ const viewports = [
         fullPage: false,
         animations: "disabled"
       });
+      }
       }
 
 
