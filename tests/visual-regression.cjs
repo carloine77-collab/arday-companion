@@ -37,7 +37,12 @@ const viewports = [
       }
 
       try {
-        await page.locator(".stage").waitFor({ state: "visible", timeout: 30000 });
+        await page.waitForFunction(() => {
+          const stage=document.querySelector(".stage");
+          if(!stage||stage.hidden)return false;
+          const rect=stage.getBoundingClientRect(),style=getComputedStyle(stage);
+          return style.display!=="none"&&style.visibility!=="hidden"&&rect.width>0&&rect.height>0;
+        }, {timeout:30000});
       } catch (error) {
         const diagnostics = await page.evaluate(() => {
           const rect = element => { const r=element?.getBoundingClientRect(); return r ? {x:r.x,y:r.y,width:r.width,height:r.height,top:r.top,bottom:r.bottom} : null; };
