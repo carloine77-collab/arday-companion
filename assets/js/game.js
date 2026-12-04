@@ -2814,7 +2814,7 @@ function initArday3D(){
      let root=stairSceneRoots.get(stair.id);if(!root){root=new T.Group();root.name='house-stair-'+stair.id;root.userData.stairId=stair.id;scene.add(root);stairSceneRoots.set(stair.id,root)}
      while(root.children.length){const child=root.children.pop();child.parent=null;child.geometry?.dispose?.()}
      const lower=s.house.floors.find(x=>x.id===stair.lowerFloorId),upper=s.house.floors.find(x=>x.id===stair.upperFloorId),n=Math.max(6,Math.min(20,Number(stair.steps)||12)),rise=Number(stair.rise)||((Number(upper?.elevation)||0)-(Number(lower?.elevation)||0)),run=Number(stair.run)||3.6,w=Number(stair.width)||1.2;
-     root.position.set(Number(stair.origin?.[0])||0,Number(lower?.elevation)||0,Number(stair.origin?.[2])||0);
+     root.position.set(Number(stair.origin?.[0])||0,Number(lower?.elevation)||0,Number(stair.origin?.[2])||0);root.rotation.y=(Number(stair.direction)||0)*Math.PI/180;
      const materials=root.userData.stairMaterials||(root.userData.stairMaterials={tread:M(0x9b7857),riser:M(0x73563f),rail:M(0x5d5147)}),{tread,riser,rail}=materials;
      for(let i=0;i<n;i++){const y=rise*(i+.5)/n,z=run/2-run*(i+.5)/n,d=run/n*1.18;box(root,0,y,z,w,.11,d,tread);box(root,0,y-.075,z-d*.43,w,.15,.08,riser)}
      for(const side of [-1,1]){const x=side*(w/2+.055);box(root,x,rise/2+.48,0,.07,rise+.96,.07,rail);for(let i=0;i<=n;i++){const y=rise*i/n,z=run/2-run*i/n;box(root,x,y+.42,z,.055,.84,.055,rail)}}
@@ -2993,10 +2993,10 @@ function initArday3D(){
   function climbStair(stairId,direction='up'){
    const route=arday3D?.houseEditor?.traverseStair?.(stairId,direction);if(!route?.ok)return false;
    const stair=route.stair,up=direction!=='down',lower=s.house.floors.find(x=>x.id===stair.lowerFloorId),upper=s.house.floors.find(x=>x.id===stair.upperFloorId);
-   const fromY=Number((up?lower:upper)?.elevation)||0,toY=Number((up?upper:lower)?.elevation)||0,x=Number(stair.origin?.[0])||0,z=Number(stair.origin?.[2])||0,run=Math.max(2.4,Number(stair.run)||3.6),startZ=z+(up?run/2:-run/2),endZ=z+(up?-run/2:run/2);
+   const fromY=Number((up?lower:upper)?.elevation)||0,toY=Number((up?upper:lower)?.elevation)||0,x=Number(stair.origin?.[0])||0,z=Number(stair.origin?.[2])||0,run=Math.max(2.4,Number(stair.run)||3.6),angle=(Number(stair.direction)||0)*Math.PI/180,dx=Math.sin(angle),dz=-Math.cos(angle),startX=x+dx*(up?run/2:-run/2),startZ=z+dz*(up?run/2:-run/2),endX=x+dx*(up?-run/2:run/2),endZ=z+dz*(up?-run/2:run/2);
    if(!setActiveFloor(route.floorId))return false;
-   person.visible=true;person.position.set(x,fromY,startZ);target.set(x,toY,endZ);
-   stairTraversal={startX:x,startZ,endX:x,endZ,fromY,toY,run};
+   person.visible=true;person.position.set(startX,fromY,startZ);target.set(endX,toY,endZ);
+   stairTraversal={startX,startZ,endX,endZ,fromY,toY,run};
    pose='walk';basePose='idle';activeActivity='stairs';activityTargetY=toY;walkRoute=[];walkIndex=0;return true;
   }
   function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
@@ -4261,10 +4261,12 @@ if(moving)phase+=dt*9;
   [[createRoomButton,'新房间'],[splitRoomButton,'拆分'],[mergeRoomButton,'合并']].forEach(([button,label])=>{button.type='button';button.textContent=label;button.setAttribute('aria-label',label+'房间');Object.assign(button.style,{border:'0',borderRadius:'10px',padding:'8px 10px',fontFamily:'inherit',fontSize:'12px',fontWeight:'600',background:'#e4d8c7',color:'#554839',cursor:'pointer',touchAction:'manipulation'})});
   const getBuildRoom=()=>s.house?.floors?.flatMap(f=>f.rooms||[]).find(r=>r.id===roomMode&&r.floorId===activeFloorId)||s.house?.floors?.flatMap(f=>f.rooms||[]).find(r=>r.legacySceneKey===roomMode&&r.floorId===activeFloorId);
   createFloorButton.onclick=()=>{const result=arday3D.houseEditor.createFloor(activeFloorId);if(!result.ok){toast(result.reason);return}const top=s.house.floors.slice().sort((a,b)=>Number(b.elevation)-Number(a.elevation))[0];renderFloorButtons();if(top)setActiveFloor(top.id);renderFloorButtons();toast('已增建'+(top?.name||'楼层'))};
-  const stairXRange=document.createElement('input'),stairZRange=document.createElement('input');
+  const stairXRange=document.createElement('input'),stairZRange=document.createElement('input'),stairWidthRange=document.createElement('input'),stairRunRange=document.createElement('input'),stairDirection=document.createElement('select');
   [stairXRange,stairZRange].forEach(control=>{control.type='range';control.min='20';control.max='80';control.step='5';control.value='50';Object.assign(control.style,{width:'76px',height:'28px',accentColor:'#8d6d52',touchAction:'pan-y'})});
+  [[stairWidthRange,'0.9','2.4','0.1','1.2','楼梯宽度'],[stairRunRange,'2.4','5.4','0.2','3.6','楼梯长度']].forEach(([control,min,max,step,value,title])=>{control.type='range';control.min=min;control.max=max;control.step=step;control.value=value;control.title=title;Object.assign(control.style,{width:'76px',height:'28px',accentColor:'#8d6d52',touchAction:'pan-y'})});
+  stairDirection.innerHTML='<option value="0">朝前</option><option value="90">朝右</option><option value="180">朝后</option><option value="270">朝左</option>';Object.assign(stairDirection.style,{height:'30px',border:'1px solid #cbbba7',borderRadius:'8px',background:'#f2e9dc',color:'#554839',fontSize:'11px'});
   stairXRange.title='楼梯左右位置';stairZRange.title='楼梯前后位置';
-  createStairButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可连接的房间');const b=window.ArdayHouseEditor.roomRect(room),x=b.minX+(b.maxX-b.minX)*Number(stairXRange.value)/100,z=b.minZ+(b.maxZ-b.minZ)*Number(stairZRange.value)/100,result=arday3D.houseEditor.createStaircase(activeFloorId,room.id,[x,0,z],1.2,3.6);if(!result.ok)toast(result.reason);else{renderFloorButtons();toast('楼梯及对应楼板洞口已建成')}};
+  createStairButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可连接的房间');const b=window.ArdayHouseEditor.roomRect(room),x=b.minX+(b.maxX-b.minX)*Number(stairXRange.value)/100,z=b.minZ+(b.maxZ-b.minZ)*Number(stairZRange.value)/100,result=arday3D.houseEditor.createStaircase(activeFloorId,room.id,[x,0,z],Number(stairWidthRange.value),Number(stairRunRange.value),Number(stairDirection.value));if(!result.ok)toast(result.reason);else{renderFloorButtons();toast('楼梯及对应楼板洞口已建成')}};
   createRoomButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可编辑房间');const b=window.ArdayHouseEditor.roomRect(room),width=6,depth=b.maxZ-b.minZ,origin=[b.maxX+width/2,0,(b.minZ+b.maxZ)/2];const result=arday3D.houseEditor.createRoom(activeFloorId,'新房间',origin,width,depth,{legacySceneKey:roomMode,wallColor:room.wallColor,floorColor:room.floorColor});if(!result.ok)toast(result.reason);else toast('已创建相邻房间')};
   const splitAxisSelect=document.createElement('select'),splitPositionRange=document.createElement('input'),splitPositionLabel=document.createElement('span');
   splitAxisSelect.innerHTML='<option value="x">横向拆分</option><option value="z">纵向拆分</option>';
@@ -4275,7 +4277,7 @@ if(moving)phase+=dt*9;
   splitPositionRange.addEventListener('input',()=>{splitPositionLabel.textContent=splitPositionRange.value+'%'});
   splitRoomButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可拆分房间');const b=window.ArdayHouseEditor.roomRect(room),axis=splitAxisSelect.value,ratio=Number(splitPositionRange.value)/100,at=axis==='x'?b.minX+(b.maxX-b.minX)*ratio:b.minZ+(b.maxZ-b.minZ)*ratio,result=arday3D.houseEditor.splitRoom(room.id,axis,at);if(!result.ok)toast(result.reason);else toast('已按'+splitPositionRange.value+'%位置拆分房间')};
   mergeRoomButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可合并房间');const b=window.ArdayHouseEditor.roomRect(room),adjacent=s.house.floors.flatMap(f=>f.rooms||[]).find(other=>other.id!==room.id&&other.floorId===room.floorId&&other.legacySceneKey===room.legacySceneKey&&(()=>{const x=window.ArdayHouseEditor.roomRect(other);return Math.abs(x.maxX-b.minX)<.001||Math.abs(b.maxX-x.minX)<.001||Math.abs(x.maxZ-b.minZ)<.001||Math.abs(b.maxZ-x.minZ)<.001})());if(!adjacent)return toast('没有可合并的相邻房间');const result=arday3D.houseEditor.mergeRooms(room.id,adjacent.id);if(!result.ok)toast(result.reason);else toast('房间已合并')};
-  decorateTools.append(floorTools,stairXRange,stairZRange,createFloorButton,createStairButton,createRoomButton,splitAxisSelect,splitPositionRange,splitPositionLabel,splitRoomButton,mergeRoomButton,buildUndoButton,buildRedoButton,dyePalette,doorDestinationButton,rotateFurnitureButton,removeFurnitureButton);stage.appendChild(decorateTools);renderFloorButtons();
+  decorateTools.append(floorTools,stairXRange,stairZRange,stairDirection,stairWidthRange,stairRunRange,createFloorButton,createStairButton,createRoomButton,splitAxisSelect,splitPositionRange,splitPositionLabel,splitRoomButton,mergeRoomButton,buildUndoButton,buildRedoButton,dyePalette,doorDestinationButton,rotateFurnitureButton,removeFurnitureButton);stage.appendChild(decorateTools);renderFloorButtons();
   stage.classList.add('three-ready');resize();setRoom('living');updateActivity(s.currentActivity||'idle');
   if(window.ResizeObserver){arday3D.ro=new ResizeObserver(resize);arday3D.ro.observe(stage)}window.addEventListener('resize',resize);
   arday3D.raf=requestAnimationFrame(frame);return true;
