@@ -103,6 +103,37 @@ function extractFaces(topology){
  }
  return faces;
 }
+function splitPolygonByLine(polygon,lineStart,lineEnd){
+ const errors=validatePolygon(polygon);if(errors.length)return {ok:false,reason:errors.join('；')};
+ const p=[finite(lineStart?.[0]),finite(lineStart?.[1])],d=[finite(lineEnd?.[0])-finite(lineStart?.[0]),finite(lineEnd?.[1])-finite(lineStart?.[1])];
+ if(Math.hypot(d[0],d[1])<SNAP)return {ok:false,reason:'分割线长度过短'};
+ const cross=(a,b)=>a[0]*b[1]-a[1]*b[0],hits=[];
+ for(let i=0;i<polygon.length;i++){
+  const a=polygon[i],b=polygon[(i+1)%polygon.length],edge=[b[0]-a[0],b[1]-a[1]],offset=[a[0]-p[0],a[1]-p[1]],den=cross(d,edge);
+  if(Math.abs(den)<SNAP*SNAP)continue;
+  const t=cross(offset,edge)/den,u=cross(offset,d)/den;
+  if(u>=-SNAP&&u<=1+SNAP){const point=[p[0]+d[0]*t,p[1]+d[1]*t];if(!hits.some(item=>Math.hypot(item.point[0]-point[0],item.point[1]-point[1])<SNAP*2))hits.push({t,point})}
+ }
+ hits.sort((a,b)=>a.t-b.t);
+ if(hits.length<2)return {ok:false,reason:'分割线没有穿过地板边界'};
+ const cuts=[];
+ for(let i=0;i<hits.length-1;i++){const a=hits[i].point,b=hits[i+1].point,mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(pointInPolygon(mid,polygon)&&Math.hypot(b[0]-a[0],b[1]-a[1])>=SNAP)cuts.push([a,b])}
+ if(!cuts.length)return {ok:false,reason:'分割线没有在地板内部形成有效切割'};
+ const segments=polygon.map((point,index)=>({id:'boundary-'+index,start:point,end:polygon[(index+1)%polygon.length]})).concat(cuts.map((cut,index)=>({id:'cut-'+index,start:cut[0],end:cut[1]})));
+ const graph=build({wallSegments:segments.map(segment=>({...segment,startNodeId:null,endNodeId:null})),nodes:[]});
+ const faces=(graph.faces||[]).filter(face=>pointInPolygon(face.polygon.reduce((sum,point)=>[sum[0]+point[0]/face.polygon.length,sum[1]+point[1]/face.polygon.length],[0,0]),polygon)&&face.area>SNAP*SNAP);
+ const total=faces.reduce((sum,face)=>sum+face.area,0),expected=Math.abs(polygonArea(polygon));
+ if(faces.length<2||Math.abs(total-expected)>Math.max(.02,expected*.002))return {ok:false,reason:'切割未能形成完整且无重叠的地板区域'};
+ return {ok:true,polygons:faces.map(face=>face.polygon.map(point=>point.slice())),cuts:cuts.map(cut=>cut.map(point=>point.slice()))};
+}
+function translateWallSegment(house,floorId,segmentId,delta,options={}){
+ const floor=house?.floors?.find(item=>item.id===floorId),segment=floor?.wallSegments?.find(item=>item.id===segmentId||item.sourceWallId===segmentId||item.sourceSegmentId===segmentId);
+ if(!floor||!segment)return {ok:false,reason:'找不到墙段'};
+ if(!Array.isArray(delta)||!Number.isFinite(Number(delta[0]))||!Number.isFinite(Number(delta[1])))return {ok:false,reason:'墙段位移无效'};
+ const dx=Number(delta[0]),dz=Number(delta[1]),ids=[segment.startNodeId,segment.endNodeId],updates=ids.map(nodeId=>{const node=floor.nodes?.find(item=>item.id===nodeId);return node?{id:nodeId,position:[node.x+dx,node.z+dz]}:null});
+ if(updates.some(item=>!item))return {ok:false,reason:'墙段端点节点不存在'};
+ return moveNodes(house,floorId,updates,options);
+}
 function validate(topology){const errors=[],nodes=new Set((topology?.nodes||[]).map(n=>n.id)),edges=new Set();for(const e of topology?.edges||[]){if(edges.has(e.id))errors.push('重复墙段 '+e.id);edges.add(e.id);if(!nodes.has(e.a)||!nodes.has(e.b))errors.push('墙段端点缺失 '+e.id);if(e.a===e.b)errors.push('墙段两端重合 '+e.id)}for(const n of topology?.nodes||[])for(const id of n.edgeIds||[])if(!edges.has(id))errors.push('节点引用不存在的墙段 '+id);return {ok:!errors.length,errors}}
 function pointInPolygon(p,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside}return inside}
 function polygonArea(poly){let area=0;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];area+=a[0]*b[1]-b[0]*a[1]}return area/2}
@@ -217,5 +248,5 @@ function syncHouse(house,options={}){
  }
  house.navigation=navigationGraph(house);const result=validateHouse(house);if(!result.ok)throw new Error('House building model invalid: '+result.errors.join('; '));return house;
 }
-window.ArdayHouseTopology={version:5,build,validate,validateHouse,extractFaces,pointInPolygon,polygonArea,surfaceArea,validatePolygon,addWallSegment,removeWallSegment,replaceWallSegment,moveNode,moveNodes,mergeNodes,splitWallSegment,deleteNode,createFloorSurface,updateFloorSurface,deleteFloorSurface,wallVisibility,navigationGraph,syncHouse,importLegacyWalls,importLegacySurfaces,projectCanonicalWalls,projectCanonicalSurfaces};
+window.ArdayHouseTopology={version:6,build,validate,validateHouse,extractFaces,pointInPolygon,polygonArea,surfaceArea,validatePolygon,splitPolygonByLine,addWallSegment,removeWallSegment,replaceWallSegment,moveNode,moveNodes,translateWallSegment,mergeNodes,splitWallSegment,deleteNode,createFloorSurface,updateFloorSurface,deleteFloorSurface,wallVisibility,navigationGraph,syncHouse,importLegacyWalls,importLegacySurfaces,projectCanonicalWalls,projectCanonicalSurfaces};
 })();
