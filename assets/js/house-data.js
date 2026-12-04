@@ -66,8 +66,8 @@ function normalizeEditableHouse(house,placed){
   for(const room of floor.rooms){
    room.floorId=floor.id;
    room.origin=Array.isArray(room.origin)?[Number(room.origin[0])||0,0,Number(room.origin[2])||0]:[0,0,0];
-   room.footprint=room.footprint&&typeof room.footprint==='object'?room.footprint:{width:10.8,depth:8.4};
-   const width=Math.max(.6,Number(room.footprint.width)||10.8),depth=Math.max(.6,Number(room.footprint.depth)||8.4),ox=room.origin[0],oz=room.origin[2];
+   room.footprint=room.footprint&&typeof room.footprint==='object'?room.footprint:{width:7.2,depth:7.2};
+   const width=Math.max(.6,Number(room.footprint.width)||7.2),depth=Math.max(.6,Number(room.footprint.depth)||7.2),ox=room.origin[0],oz=room.origin[2];
    room.footprint={width,depth};room.bounds={minX:-width/2,maxX:width/2,minZ:-depth/2,maxZ:depth/2};
    room.wallIds=(floor.walls||[]).filter(wall=>wall.roomId===room.id).map(wall=>wall.id);
    room.floorSlabId=room.floorSlabId||room.id+'-floor';
