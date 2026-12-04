@@ -220,7 +220,7 @@ if(!s.roomUnlockMigrationV2){
 const legacySharedWallpaper=typeof s.roomFinishes.wallpaper==='string'?s.roomFinishes.wallpaper:null;
 for(const roomName of ['living','bedroom','kitchen','bathroom']){
  const finish=s.roomFinishes[roomName]&&typeof s.roomFinishes[roomName]==='object'?s.roomFinishes[roomName]:{};
- finish.floor=typeof finish.floor==='string'&&finish.floor.startsWith('buy-floor-')?finish.floor:'buy-floor-oak-plank';
+ finish.floor=typeof finish.floor==='string'&&finish.floor.startsWith('buy-floor-')?finish.floor:null;
  finish.wallpaper=typeof finish.wallpaper==='string'&&finish.wallpaper.startsWith('buy-wallpaper-')?finish.wallpaper:(legacySharedWallpaper||'buy-wallpaper-warm-white');
  s.roomFinishes[roomName]=finish;
 }
@@ -2817,7 +2817,7 @@ function initArday3D(){
    // Newly expanded rooms inherit the original room finish instead of
    // rendering their slabs as a flat, mismatched color patch.
    const finishKey=room.legacySceneKey||room.id,finish=s.roomFinishes?.[finishKey];
-   applyFloorToRoom(root,finish?.floor||'buy-floor-oak-plank');
+   applyFloorToRoom(root,finish?.floor||null);
    applyWallpaperToRoom(root,finish?.wallpaper||'buy-wallpaper-warm-white');
    return true;
   }
@@ -3510,7 +3510,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
   }
   const doorDestinationButton=document.createElement('button');doorDestinationButton.type='button';doorDestinationButton.id='doorDestinationButton';doorDestinationButton.textContent='去向';doorDestinationButton.title='设置门的去向';doorDestinationButton.setAttribute('aria-label','设置门的去向');doorDestinationButton.hidden=true;
   doorDestinationButton.onclick=()=>{if(selectedFurniture?.isDoor&&!selectedFurniture.pendingPlacement)openDoorWheel(selectedFurniture)};
-  function selectFurniture(item){selectedFurniture=item;doorDestinationButton.hidden=!(item?.isDoor&&!item.pendingPlacement);rotateFurnitureButton.disabled=!item||!!item.wallAxis;removeFurnitureButton.disabled=!item?.owned;refreshDyePalette();}
+  function selectFurniture(item){selectedFurniture=item;doorDestinationButton.hidden=!(item?.isDoor&&!item.pendingPlacement);rotateFurnitureButton.disabled=!item||!!item.wallAxis;removeFurnitureButton.disabled=!item?.owned;rotateFurnitureButton.hidden=!item;removeFurnitureButton.hidden=!item?.owned;refreshDyePalette();}
   const rotateFurnitureButton=document.createElement('button');
   rotateFurnitureButton.type='button';rotateFurnitureButton.id='rotateFurnitureButton';rotateFurnitureButton.textContent='↻';rotateFurnitureButton.disabled=true;
   const removeFurnitureButton=document.createElement('button');removeFurnitureButton.type='button';removeFurnitureButton.id='removeFurnitureButton';removeFurnitureButton.textContent='⌫';removeFurnitureButton.disabled=true;removeFurnitureButton.setAttribute('aria-label','回收家具');
@@ -4385,7 +4385,7 @@ if(moving)phase+=dt*9;
   [buildUndoButton,buildRedoButton].forEach(button=>Object.assign(button.style,{minWidth:'34px',minHeight:'34px',width:'34px',padding:'0',fontSize:'14px',borderRadius:'9px'}));
   createFloorButton.textContent='+ 楼层';createStairButton.textContent='+ 楼梯';
   Object.assign(buildHeader.style,{gap:'5px',minHeight:'34px'});
-  buildHeader.replaceChildren(buildTitle,floorTools,createFloorButton,createStairButton,buildUndoButton,buildRedoButton,pendingPlacementTools);
+  buildHeader.replaceChildren(buildTitle,floorTools,createFloorButton,createStairButton,buildUndoButton,buildRedoButton,rotateFurnitureButton,removeFurnitureButton,doorDestinationButton,dyePalette,pendingPlacementTools);
   Object.assign(buildPanel.style,{display:'none',alignItems:'center',gap:'4px',minWidth:'0'});
   // Furniture remains manipulated in-place. Object-specific actions are not
   // part of the permanent construction toolbar.
