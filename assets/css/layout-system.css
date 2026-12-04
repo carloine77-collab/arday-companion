@@ -500,3 +500,133 @@ footer.bottom .bottom-actions {
 /* Combat attribute numerals follow the same compact metric typography as emotion and survival values. */
 .stats .combat-attribute b{font-family:inherit;font-size:10px;font-weight:700;line-height:1.2;letter-spacing:0}
 @media(min-width:701px){.stats .combat-attribute b{font-size:11px}}
+
+
+/* House construction payment is a true viewport modal and must cover the fixed game dock. */
+body > .house-payment-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483647 !important;
+  display: grid !important;
+  place-items: center !important;
+  box-sizing: border-box !important;
+  width: 100vw !important;
+  width: 100dvw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: max(20px, var(--ui-safe-top)) max(20px, var(--ui-safe-right)) max(20px, var(--ui-safe-bottom)) max(20px, var(--ui-safe-left)) !important;
+  overflow: auto !important;
+  background: rgba(18, 16, 15, .76) !important;
+  -webkit-backdrop-filter: blur(9px) !important;
+  backdrop-filter: blur(9px) !important;
+  pointer-events: auto !important;
+  isolation: isolate !important;
+}
+body > .house-payment-backdrop > .house-payment-dialog {
+  position: relative !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  width: min(380px, 100%) !important;
+  max-height: min(88dvh, 680px) !important;
+  margin: auto !important;
+  padding: 27px 25px 22px 29px !important;
+  overflow: auto !important;
+  border: 1px solid #b98b72 !important;
+  border-radius: 5px !important;
+  background: linear-gradient(145deg, #f2e7d4 0%, #e8d8c0 100%) !important;
+  color: #292522 !important;
+  box-shadow: 0 26px 80px rgba(9, 8, 7, .58) !important;
+  text-align: left !important;
+  font-family: var(--ui-font-family) !important;
+}
+body > .house-payment-backdrop > .house-payment-dialog::before {
+  position: absolute !important;
+  inset: 0 auto 0 0 !important;
+  width: 5px !important;
+  content: "" !important;
+  background: #a3473c !important;
+  pointer-events: none !important;
+}
+body > .house-payment-backdrop > .house-payment-dialog > small:first-child {
+  display: block !important;
+  margin: 0 !important;
+  color: #a3473c !important;
+  font-family: ui-monospace, monospace !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 2px !important;
+}
+body > .house-payment-backdrop > .house-payment-dialog > h3 {
+  margin: 10px 0 8px !important;
+  color: #292522 !important;
+  font-family: var(--ui-font-serif) !important;
+  font-size: 22px !important;
+  font-weight: 750 !important;
+  letter-spacing: .02em !important;
+}
+body > .house-payment-backdrop > .house-payment-dialog > p {
+  margin: 0 0 20px !important;
+  color: #65594d !important;
+  font-size: 12px !important;
+  line-height: 1.75 !important;
+}
+body > .house-payment-backdrop .house-payment-amount {
+  display: block !important;
+  margin: 0 0 7px !important;
+  color: #a3473c !important;
+  font-family: var(--ui-font-serif) !important;
+  font-size: 32px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+body > .house-payment-backdrop .house-payment-balance {
+  display: block !important;
+  margin: 0 !important;
+  color: #74685b !important;
+  font-size: 11px !important;
+}
+body > .house-payment-backdrop .house-payment-actions {
+  display: flex !important;
+  justify-content: flex-end !important;
+  flex-wrap: wrap !important;
+  gap: 9px !important;
+  margin: 24px 0 0 !important;
+}
+body > .house-payment-backdrop .house-payment-actions button {
+  min-width: 92px !important;
+  min-height: 42px !important;
+  padding: 0 15px !important;
+  border: 1px solid #b8a38a !important;
+  border-radius: 3px !important;
+  background: #e1d1b9 !important;
+  color: #51463b !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+  letter-spacing: .03em !important;
+}
+body > .house-payment-backdrop .house-payment-actions button.primary {
+  border-color: #963f36 !important;
+  background: #963f36 !important;
+  color: #fff2df !important;
+  box-shadow: 0 3px 0 #632a25 !important;
+}
+body > .house-payment-backdrop .house-payment-actions button:disabled {
+  border-color: #c9bda9 !important;
+  background: #d9cfbf !important;
+  color: #958878 !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
+footer.bottom {
+  z-index: 2147483000 !important;
+}
+@media (max-width: 430px) {
+  body > .house-payment-backdrop > .house-payment-dialog {
+    padding: 23px 19px 19px 24px !important;
+  }
+  body > .house-payment-backdrop .house-payment-actions button {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+}
