@@ -165,6 +165,8 @@ function create(house,placed=[],onCommit=()=>{}){
    const [x1,z1,x2,z2]=raw.map(Number),dx=x2-x1,dz=z2-z1,length=Math.hypot(dx,dz),segment=wall.segments?.[0];
    if(!segment)return '墙段几何数据不存在';
    if(length<.3)return '墙段长度至少为 0.3';
+   const boundOpenings=floor.openings.filter(opening=>opening.wallId===wallId);
+   for(const opening of boundOpenings){const width=Math.max(.1,finite(opening.width,1)),t=finite(opening.anchorT,.5);if(length<width+EPS||t*length<width/2-EPS||(1-t)*length<width/2-EPS)return '墙段尺寸不足以容纳已绑定的门窗，请先调整门窗位置';}
    if([x1,x2].some(x=>x<b.minX-EPS||x>b.maxX+EPS)||[z1,z2].some(z=>z<b.minZ-EPS||z>b.maxZ+EPS))return '墙段起止点必须位于当前房间范围内';
    const hgt=finite(segment.size?.[1],4.8),thick=finite(segment.size?.[2],.2),halfThickness=thick/2;
    for(const item of p.filter(item=>item.room===room.id)){
@@ -188,7 +190,7 @@ function create(house,placed=[],onCommit=()=>{}){
  }
  function deleteWallSegment(wallId){
   return commit('delete-wall-segment',(h)=>{
-   for(const floor of h.floors||[]){const index=(floor.walls||[]).findIndex(w=>w.id===wallId&&w.side==='custom');if(index<0)continue;const wall=floor.walls[index],room=floor.rooms.find(r=>r.id===wall.roomId);floor.walls.splice(index,1);if(room)room.wallIds=(room.wallIds||[]).filter(id=>id!==wallId);return true}
+   for(const floor of h.floors||[]){const index=(floor.walls||[]).findIndex(w=>w.id===wallId&&w.side==='custom');if(index<0)continue;if(floor.openings.some(opening=>opening.wallId===wallId))return '墙段仍绑定门窗，请先移动或删除门窗';const wall=floor.walls[index],room=floor.rooms.find(r=>r.id===wall.roomId);floor.walls.splice(index,1);if(room)room.wallIds=(room.wallIds||[]).filter(id=>id!==wallId);return true}
    return '找不到自定义墙段';
   });
  }
@@ -303,9 +305,11 @@ function create(house,placed=[],onCommit=()=>{}){
    const t=Math.max(width/(2*length),Math.min(1-width/(2*length),finite(anchorT,.5))),sill=Math.max(0,finite(sillHeight,opening.sillHeight||0));
    if(sill+finite(opening.height,2)>finite(floor.wallHeight,4.8)+EPS)return '门窗高度超出墙体';
    opening.wallId=wall.id;opening.segmentId=custom?(segment.id||wall.id+'-segment-0'):wall.id+'-segment-0';opening.anchorT=t;opening.offset=(t-.5)*length;opening.sillHeight=sill;opening.cutsWall=true;opening.normalSide=finite(opening.normalSide,1);
-   const room=floor.rooms.find(item=>item.id===opening.roomId);if(!room)return '门窗所属房间不存在';
+   const room=floor.rooms.find(item=>item.id===wall.roomId);if(!room)return '门窗目标墙体缺少所属房间';
+   const previousRoom=floor.rooms.find(item=>item.id===opening.roomId);if(previousRoom&&previousRoom.id!==room.id)previousRoom.openingIds=(previousRoom.openingIds||[]).filter(id=>id!==opening.id);
+   opening.roomId=room.id;room.openingIds=Array.isArray(room.openingIds)?room.openingIds:[];if(!room.openingIds.includes(opening.id))room.openingIds.push(opening.id);
    const item=p.find(entry=>entry.id===opening.sourceObjectId);
-   if(item){item.wallId=wall.id;item.wallSegmentId=opening.segmentId;item.wallAnchorT=t;item.wallOffset=opening.offset;item.wallSide=custom?'custom':wall.side;item.y=sill;}
+   if(item){item.room=room.id;item.wallId=wall.id;item.wallSegmentId=opening.segmentId;item.wallAnchorT=t;item.wallOffset=opening.offset;item.wallSide=custom?'custom':wall.side;item.y=sill;}
    return true;
   });
  }
@@ -457,6 +461,7 @@ function create(house,placed=[],onCommit=()=>{}){
     if(!(Number(segment.size?.[1])>0&&Number(segment.size?.[2])>0))errors.push('自定义墙段 '+wall.id+' 的墙体尺寸无效');
    }
   }
+  for(const floor of house.floors||[])for(const opening of floor.openings||[]){const wall=floor.walls.find(item=>item.id===opening.wallId);if(!wall)errors.push('门窗 '+opening.id+' 引用了不存在的墙体');else if(wall.side==='custom'&&opening.segmentId&&!wall.segments?.some(segment=>segment.id===opening.segmentId))errors.push('门窗 '+opening.id+' 引用了不存在的墙段');if(Number.isFinite(Number(opening.anchorT))&&(Number(opening.anchorT)<0||Number(opening.anchorT)>1))errors.push('门窗 '+opening.id+' 的墙段锚点超出范围');}
   const stairIds=new Set();
   for(const stair of house.stairs||[]){
    if(stairIds.has(stair.id))errors.push('重复楼梯ID：'+stair.id);stairIds.add(stair.id);
