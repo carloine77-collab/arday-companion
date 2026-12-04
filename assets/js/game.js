@@ -3962,7 +3962,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    if(constructionPointerHandlers[constructionMode]?.scene?.(e,hits,activeRoom))return;
    doorTap=null;inertiaTheta=0;inertiaPhi=0;
    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-   if(pointers.size===1){drag={x:e.clientX,y:e.clientY};activeCameraGesture=e.clientX<rect.left+rect.width/2?'orbit':'pan';try{gestureSurface.setPointerCapture(e.pointerId)}catch(_){}}
+   if(pointers.size===1){drag={x:e.clientX,y:e.clientY};activeCameraGesture=e.clientX<rect.left+rect.width/2?'orbit':'pan';}try{gestureSurface.setPointerCapture(e.pointerId)}catch(_){}
    if(pointers.size===2){const p=[...pointers.values()];pinchStart=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);pinchRadius=targetRadius;pinchCenter={x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2};pinchAngle=Math.atan2(p[1].y-p[0].y,p[1].x-p[0].x)}
    lastPointerTime=e.timeStamp;e.preventDefault();
   });
