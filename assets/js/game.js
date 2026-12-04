@@ -2761,7 +2761,7 @@ function initArday3D(){
    const containers={back:backWallGroup,front:frontWallGroup,left:leftWallGroup,right:rightWallGroup,custom:customWallGroup};
    for(const segment of (houseFloor?.wallSegments||[]).filter(item=>item.roomId===roomId)){
     const side=['back','front','left','right'].includes(segment.legacySide)?segment.legacySide:'custom',container=containers[side],meshes=buildCanonicalWallSegment(container,segment,wallMaterials[side],openings);group.userData.wallMeshes.push(...meshes);if(side==='back')group.userData.backWallSegments.push(...meshes);
-    if(meshes.length){const a=segment.start,b=segment.end,record={id:segment.sourceWallId||segment.id,side,center:[(a[0]+b[0])/2,(Number(segment.height)||4.8)/2,(a[1]+b[1])/2],size:[Math.hypot(b[0]-a[0],b[1]-a[1]),Number(segment.height)||4.8,Number(segment.thickness)||.2]};group.userData.wallVisibilityRecords.push({side,container,record})}
+    if(meshes.length){const a=segment.start,b=segment.end,record={id:segment.sourceWallId||segment.id,side,center:[(a[0]+b[0])/2,(Number(segment.height)||4.8)/2,(a[1]+b[1])/2],size:[Math.hypot(b[0]-a[0],b[1]-a[1]),Number(segment.height)||4.8,Number(segment.thickness)||.2]};group.userData.wallVisibilityRecords.push({side,container,record,meshes})}
    }
    const backRecord=wallRecords.back,leftRecord=wallRecords.left,rightRecord=wallRecords.right;
    if(backRecord&&!backRecord.suppressedByUser&&!backRecord.suppressedBySharedBoundary){
@@ -2801,7 +2801,7 @@ function initArday3D(){
    const wallMaterials={back:base,front:base.clone(),left:base.clone(),right:base.clone(),custom:base.clone()};for(const material of Object.values(wallMaterials))if(material!==base)material.userData.houseOwnedMaterial=true;
    for(const segment of (floor.wallSegments||[]).filter(item=>item.roomId===room.id)){
     const side=['back','front','left','right'].includes(segment.legacySide)?segment.legacySide:'custom',container=groups[side],meshes=buildCanonicalWallSegment(container,segment,wallMaterials[side],openings);root.userData.wallMeshes.push(...meshes);
-    if(meshes.length){const a=segment.start,b=segment.end,record={id:segment.sourceWallId||segment.id,side,center:[(a[0]+b[0])/2,(Number(segment.height)||4.8)/2,(a[1]+b[1])/2],size:[Math.hypot(b[0]-a[0],b[1]-a[1]),Number(segment.height)||4.8,Number(segment.thickness)||.2]};root.userData.wallVisibilityRecords.push({side,container,record})}
+    if(meshes.length){const a=segment.start,b=segment.end,record={id:segment.sourceWallId||segment.id,side,center:[(a[0]+b[0])/2,(Number(segment.height)||4.8)/2,(a[1]+b[1])/2],size:[Math.hypot(b[0]-a[0],b[1]-a[1]),Number(segment.height)||4.8,Number(segment.thickness)||.2]};root.userData.wallVisibilityRecords.push({side,container,record,meshes})}
    }
    // Recreate trim with the wall meshes so live previews cannot leave stale strips.
    const back=wallRecords.back,left=wallRecords.left,right=wallRecords.right;
@@ -3019,7 +3019,7 @@ function initArday3D(){
      g.updateMatrixWorld(true);
      const localCamera=g.worldToLocal(camera.position.clone());
      const cameraPoint=[localCamera.x,localCamera.y,localCamera.z];
-     for(const entry of g.userData.wallVisibilityRecords)entry.container.visible=active&&window.ArdayHouseData.shouldShowWall(entry.record,cameraPoint,.04);
+     for(const entry of g.userData.wallVisibilityRecords){entry.container.visible=active;const visible=active&&window.ArdayHouseData.shouldShowWall(entry.record,cameraPoint,.04);for(const mesh of entry.meshes||[])mesh.visible=visible;}
     });
    }
   }
