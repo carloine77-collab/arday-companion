@@ -4029,8 +4029,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
     pointers.delete(e.pointerId);drag=null;pinchCenter=null;inertiaTheta=0;inertiaPhi=0;
     return true;
    }return false;}
-  function handleNormalModePointerUp(e){if(constructionMode!=='play')return false;if(doorTap&&doorTap.pointerId===e.pointerId){
-    const tap=doorTap,dist=MterHandlers[constructionMode]?.pointerup?.(e))return;
+  function handleNormalModePointerUp(e){if(constructionMode!=='play')return false;
    if(doorTap&&doorTap.pointerId===e.pointerId){
     const tap=doorTap,dist=Math.hypot(e.clientX-tap.x,e.clientY-tap.y);doorTap=null;sceneDismissTap=null;
     if(e.type==='pointerup'&&dist<18){
@@ -4072,6 +4071,11 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    pointers.delete(e.pointerId);
    if(pointers.size===0){drag=null;pinchCenter=null;pinchAngle=0;if(e.type==='pointerup'){inertiaTheta=dragVelocityTheta;inertiaPhi=dragVelocityPhi}dragVelocityTheta=0;dragVelocityPhi=0}
    if(pointers.size===1){const p=[...pointers.values()][0];drag={x:p.x,y:p.y}}
+  }
+  function endPointer(e){
+   if(constructionMode==='build'){handleBuildModePointerUp(e);return}
+   if(constructionMode==='decorate'){handleFurnishingModePointerUp(e);return}
+   handleNormalModePointerUp(e);
   }
   gestureSurface.addEventListener('pointerup',endPointer);gestureSurface.addEventListener('pointercancel',endPointer);
   window.addEventListener('pointerup',e=>{if(pointers.has(e.pointerId))endPointer(e)});
