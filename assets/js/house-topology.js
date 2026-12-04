@@ -116,7 +116,9 @@ function moveNodes(house,floorId,updates,options={}){
  if(!Array.isArray(updates))return {ok:false,reason:'节点更新列表无效'};
  const changes=new Map();
  for(const update of updates){if(!update||typeof update.id!=='string'||!Array.isArray(update.position)||!Number.isFinite(Number(update.position[0]))||!Number.isFinite(Number(update.position[1])))return {ok:false,reason:'节点坐标无效'};changes.set(update.id,[Number(update.position[0]),Number(update.position[1])])}
- for(const [nodeId,position] of changes){const node=floor.nodes?.find(item=>item.id===nodeId);if(!node)return {ok:false,reason:'找不到墙角节点 '+nodeId};node.x=position[0];node.z=position[1];node.position=position.slice()}
+ const nodeMap=new Map((floor.nodes||[]).map(node=>[node.id,node]));
+ for(const nodeId of changes.keys())if(!nodeMap.has(nodeId))return {ok:false,reason:'找不到墙角节点 '+nodeId};
+ for(const [nodeId,position] of changes){const node=nodeMap.get(nodeId);node.x=position[0];node.z=position[1];node.position=position.slice()}
  for(const segment of floor.wallSegments||[]){const a=changes.get(segment.startNodeId),b=changes.get(segment.endNodeId);if(a)segment.start=a.slice();if(b)segment.end=b.slice()}
  if(options.sync!==false)syncHouse(house);
  return {ok:true,nodes:floor.nodes.filter(node=>changes.has(node.id))};
