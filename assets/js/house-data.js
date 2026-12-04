@@ -122,6 +122,7 @@ function normalizeEditableHouse(house,placed,previousVersion=VERSION){
   floor.objects=placed.filter(item=>item&&ids.has(item.room)&&typeof item.id==='string').map(item=>({id:item.id,roomId:item.room,kind:item.kind||'furniture'}));
  }
  house.objects=placed.filter(item=>item&&typeof item.id==='string'&&floors.some(f=>f.rooms.some(room=>room.id===item.room))).map(item=>({id:item.id,roomId:item.room,kind:item.kind||'furniture'}));
+ house.stairs=Array.isArray(house.stairs)?house.stairs.filter(stair=>stair&&stair.id&&floors.some(f=>f.id===stair.lowerFloorId)&&floors.some(f=>f.id===stair.upperFloorId)&&floors.some(f=>f.id===stair.lowerFloorId&&f.rooms.some(r=>r.id===stair.lowerRoomId))&&floors.some(f=>f.id===stair.upperFloorId&&f.rooms.some(r=>r.id===stair.upperRoomId))):[];
 }
 function migrate(state){
  if(!state||typeof state!=='object')throw new TypeError('Arday house migration requires a save-state object');
@@ -195,6 +196,7 @@ function migrate(state){
  house.layoutMode=house.layoutMode||'legacy-overlaid';
  house.floors=existingFloors;
  linkCeilingSurfaces(house);
+ for(const stair of house.stairs||[]){const upper=house.floors.find(f=>f.id===stair.upperFloorId),slab=upper?.floorSlabs.find(x=>x.roomId===stair.upperRoomId);if(slab){slab.openings=Array.isArray(slab.openings)?slab.openings:[];if(!slab.openings.some(x=>x.stairId===stair.id))slab.openings.push({stairId:stair.id,center:stair.opening?.center?.slice?.()||[stair.origin?.[0]||0,stair.origin?.[2]||0],size:[Number(stair.opening?.width)||Number(stair.width)||1.2,Number(stair.opening?.depth)||2.1]})}}
  house.migration={...(house.migration||{}),legacyRoomsImported:true,editableHouseGeometryV3:true,sourceSaveVersion:'arday-save-v2'};
  state.house=house;
  return house;
