@@ -3798,7 +3798,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
     if(hitFurniture){e.preventDefault();return true}
     if(!wallRecord){
      let floorHit=null,floorRoot=null;
-     for(const hit of architecturalHits){let node=hit.object;while(node){const owner=buildRoots.find(root=>root.userData.houseRoomId===node.userData?.houseRoomId)||buildRoots.find(root=>{let p=hit.object;while(p&&p!==root)p=p.parent;return p===root});if(owner&&node.userData?.architecturalRole==='floor-slab'){floorHit=hit;floorRoot=owner;break}node=node.parent}if(floorHit)break}
+     for(const hit of architecturalHits){let node=hit.object;while(node){const owner=buildRoots.find(root=>root.userData.houseRoomId===node.userData?.houseRoomId)||buildRoots.find(root=>{let p=hit.object;while(p&&p!==root)p=p.parent;return p===root});if(owner&&(node.userData?.architecturalRole==='floor-slab'||node.userData?.architecturalRole==='floor-surface')){floorHit=hit;floorRoot=owner;break}node=node.parent}if(floorHit)break}
      if(floorHit&&floorRoot){selectedCustomWall=null;selectedFloorRoomId=floorRoot.userData.houseRoomId;selectedFloorSlabSelected=true;showBuildContextHint();selectFurniture(null);e.preventDefault();return}
     }
     if(wallMesh&&wallRecord){
