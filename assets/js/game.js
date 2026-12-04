@@ -2956,7 +2956,7 @@ function initArday3D(){
    else if(side==='left'){group.position.set(bounds.minX+.24,y,(room?.origin?.[2]||0)+clamped);group.rotation.y=Math.PI/2}
    else if(side==='right'){group.position.set(bounds.maxX-.24,y,(room?.origin?.[2]||0)+clamped);group.rotation.y=-Math.PI/2}
   }
-  function wallOffset(item){return item.wallSide==='back'||item.wallSide==='front'?item.group.position.x:item.group.position.z}
+  function wallOffset(item){const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===item.room),origin=room?.origin||[0,0,0];return item.wallSide==='back'||item.wallSide==='front'?item.group.position.x-origin[0]:item.group.position.z-origin[2]}
   function canPlaceOnWall(item,side,offset){
    // Validate the full wall-mounted object's span, not only its center.
    // Wall-mounted cabinets were previously allowed to overhang room edges.
@@ -3731,7 +3731,7 @@ function persistFurniture(item){
       selectFurniture(item);
       const plane=item.wallAxis?(item.wallSide==='back'||item.wallSide==='front'?new T.Plane(new T.Vector3(0,0,1),-furniture.position.z):new T.Plane(new T.Vector3(1,0,0),-furniture.position.x)):new T.Plane(new T.Vector3(0,1,0),-furniture.position.y);
       if(raycaster.ray.intersectPlane(plane,dragPoint)){
-       dragOffset.copy(furniture.position).sub(dragPoint);if(!item.pendingPlacement)arday3D?.houseEditor?.beginGroup?.();furnitureDrag={pointerId:e.pointerId,group:furniture,item,plane,rect:stage.getBoundingClientRect(),startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,lastUpdate:performance.now(),moved:false,initial:furniture.position[item.wallAxis||'x'],offsetX:furniture.position.x-dragPoint.x,offsetZ:furniture.position.z-dragPoint.z,wallOffsetDelta:item.wallAxis?wallOffset(item)-(item.wallSide==='back'||item.wallSide==='front'?dragPoint.x:dragPoint.z):0,wallYOffset:item.wallAxis?furniture.position.y-dragPoint.y:0};
+       dragOffset.copy(furniture.position).sub(dragPoint);if(!item.pendingPlacement)arday3D?.houseEditor?.beginGroup?.();furnitureDrag={pointerId:e.pointerId,group:furniture,item,plane,rect:stage.getBoundingClientRect(),startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,lastUpdate:performance.now(),moved:false,initial:furniture.position[item.wallAxis||'x'],offsetX:furniture.position.x-dragPoint.x,offsetZ:furniture.position.z-dragPoint.z,wallOffsetDelta:item.wallAxis?wallOffset(item)-((item.wallSide==='back'||item.wallSide==='front'?dragPoint.x:dragPoint.z)-((s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===item.room)?.origin||[0,0,0])[item.wallSide==='back'||item.wallSide==='front'?0:2])):0,wallYOffset:item.wallAxis?furniture.position.y-dragPoint.y:0};
        gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return;
       }
      }
@@ -3796,7 +3796,7 @@ function persistFurniture(item){
        if(!candidate.visible())continue;
        const point=raycaster.ray.intersectPlane(candidate.plane,new T.Vector3());if(!point)continue;
        const alongX=candidate.side==='back'||candidate.side==='front';
-       const offset=(alongX?point.x:point.z)+furnitureDrag.wallOffsetDelta;
+       const origin=roomRecord?.origin||[0,0,0],offset=(alongX?point.x-origin[0]:point.z-origin[2])+furnitureDrag.wallOffsetDelta;
        const half=(alongX?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2,width=item.isDoor?1.24:item.id?.includes('window')?2.1:(Number(item.width)||.35);
        if(Math.abs(offset)>half-width/2-.02)continue;
        if(point.y<.1||point.y>4.7)continue;
