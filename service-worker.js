@@ -1,10 +1,10 @@
-const CACHE_NAME = "arday-shell-v495-build-context-ui4";
+const CACHE_NAME = "arday-shell-v496-build-cycle-floor-grid1";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./assets/css/game.css?v=20261123-css-dedupe1",
-  "./assets/css/game-panels.css?v=20261205-build-context-ui4",
+  "./assets/css/game-panels.css?v=20261205-build-cycle-floor-grid1",
   "./assets/css/game-interactions.css?v=20261123-balloon-poster1",
   "./assets/css/game-world.css?v=20261123-recruit-reply2",
   "./assets/css/game-career.css?v=20261130-guild-training1",
@@ -52,7 +52,7 @@ const APP_SHELL = [
   "./assets/js/house-data.js?v=20261205-house-v7-single-room2",
   "./assets/js/house-editor.js?v=20261205-canonical-room-links1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261205-build-context-ui4",
+  "./assets/js/game.js?v=20261205-build-cycle-floor-grid1",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
