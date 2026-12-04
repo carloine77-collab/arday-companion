@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v498-floor-material-density1";
+const CACHE_NAME = "arday-shell-v499-floor-material-unlock1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -42,7 +42,7 @@ const APP_SHELL = [
   "./assets/js/dungeon-board.js?v=20261121-global-balance4",
   "./assets/js/game-data/exchange-data.js?v=20261122-exchange-terminal1",
   "./assets/js/action-feedback.js?v=20261204-action-feedback4",
-  "./assets/js/inventory-system.js?v=20261204-action-feedback4",
+  "./assets/js/inventory-system.js?v=20261205-floor-material-unlock1",
   "./assets/js/mailbox-view.js?v=20261204-feature-modules1",
   "./assets/js/career-rules.js?v=20261204-feature-modules1",
   "./assets/js/exchange-system.js?v=20261204-action-feedback4",
@@ -52,7 +52,7 @@ const APP_SHELL = [
   "./assets/js/house-data.js?v=20261205-house-v7-single-room2",
   "./assets/js/house-editor.js?v=20261205-canonical-room-links1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261205-floor-material-density1",
+  "./assets/js/game.js?v=20261205-floor-material-unlock1",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
