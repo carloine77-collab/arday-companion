@@ -317,7 +317,7 @@ function create(house,placed=[],onCommit=()=>{}){
    if(x-halfX<b.minX+.3||x+halfX>b.maxX-.3||z-halfZ<b.minZ+.3||z+halfZ>b.maxZ-.3)return '楼梯及其平台必须完整位于房间内';
    const upperRoom=upper.rooms.find(r=>(r.legacySceneKey||r.id)===(room.legacySceneKey||room.id))||upper.rooms.find(r=>{const a=roomRect(r);return x>=a.minX&&x<=a.maxX&&z>=a.minZ&&z<=a.maxZ});
    if(!upperRoom)return '上层没有与楼梯位置对应的房间，无法开设楼板洞口';
-   const upperBounds=roomRect(upperRoom),holeRun=Math.min(length*.58,2.25),holeWidth=rotated?holeRun:w+.28,holeDepth=rotated?w+.28:holeRun,angle=dir*Math.PI/180,holeCenterX=x-Math.sin(angle)*length*.22,holeCenterZ=z+Math.cos(angle)*length*.22;
+   const upperBounds=roomRect(upperRoom),holeRun=Math.min(length*.58,2.25),holeWidth=rotated?holeRun:w+.28,holeDepth=rotated?w+.28:holeRun,angle=dir*Math.PI/180,holeCenterX=x-Math.sin(angle)*length*.22,holeCenterZ=z-Math.cos(angle)*length*.22;
    if(holeCenterX-holeWidth/2<upperBounds.minX+.02||holeCenterX+holeWidth/2>upperBounds.maxX-.02||holeCenterZ-holeDepth/2<upperBounds.minZ+.02||holeCenterZ+holeDepth/2>upperBounds.maxZ-.02)return '楼梯洞口超出上层楼板范围，请调整楼梯位置';
    const overlaps=(a,b)=>a.minX<b.maxX-EPS&&a.maxX>b.minX+EPS&&a.minZ<b.maxZ-EPS&&a.maxZ>b.minZ+EPS;
    const stairBounds={minX:x-halfX-.14,maxX:x+halfX+.14,minZ:z-halfZ-.14,maxZ:z+halfZ+.14};
@@ -345,7 +345,7 @@ function create(house,placed=[],onCommit=()=>{}){
    const origin=Array.isArray(changes.origin)?[finite(changes.origin[0]),0,finite(changes.origin[2])]:stair.origin.slice();
    const rotated=direction===90||direction===270,halfX=(rotated?run:width)/2,halfZ=(rotated?width:run)/2,b=roomRect(room);
    if(origin[0]-halfX<b.minX+.3||origin[0]+halfX>b.maxX-.3||origin[2]-halfZ<b.minZ+.3||origin[2]+halfZ>b.maxZ-.3)return '调整后的楼梯超出下层房间边界';
-   const holeRun=Math.min(run*.58,2.25),holeWidth=rotated?holeRun:width+.28,holeDepth=rotated?width+.28:holeRun,angle=direction*Math.PI/180,holeCenter=[origin[0]-Math.sin(angle)*run*.22,origin[2]+Math.cos(angle)*run*.22];
+   const holeRun=Math.min(run*.58,2.25),holeWidth=rotated?holeRun:width+.28,holeDepth=rotated?width+.28:holeRun,angle=direction*Math.PI/180,holeCenter=[origin[0]-Math.sin(angle)*run*.22,origin[2]-Math.cos(angle)*run*.22];
    const ub=roomRect(upperRoom);
    if(holeCenter[0]-holeWidth/2<ub.minX+.02||holeCenter[0]+holeWidth/2>ub.maxX-.02||holeCenter[1]-holeDepth/2<ub.minZ+.02||holeCenter[1]+holeDepth/2>ub.maxZ-.02)return '调整后的楼梯洞口超出上层楼板范围';
    const slab=upper.floorSlabs.find(item=>item.roomId===upperRoom.id);if(!slab)return '上层楼板不存在';
@@ -367,7 +367,7 @@ function create(house,placed=[],onCommit=()=>{}){
   const stair=(house.stairs||[]).find(item=>item.id===stairId);if(!stair)return {ok:false,reason:'找不到楼梯'};
   const up=direction!=='down',floor=findFloor(house,up?stair.upperFloorId:stair.lowerFloorId);
   if(!floor)return {ok:false,reason:'楼梯连接的楼层不存在'};
-  const angle=(finite(stair.direction)/180)*Math.PI,dx=Math.sin(angle),dz=-Math.cos(angle),sign=up?1:-1;
+  const angle=(finite(stair.direction)/180)*Math.PI,dx=-Math.sin(angle),dz=-Math.cos(angle),sign=up?1:-1;
   return {ok:true,floorId:floor.id,target:[stair.origin[0]+dx*sign*stair.run/2,finite(floor.elevation),stair.origin[2]+dz*sign*stair.run/2],stair};
  }
  function validate(){
