@@ -475,3 +475,5 @@ test("custom wall visibility follows its actual segment normal",()=>{
  assert.equal(context.ArdayHouseData.shouldShowWall(wall,[2,1,1],.04),true);
  assert.equal(context.ArdayHouseData.shouldShowWall(wall,[2,1,-1],.04),false);
 });
+
+require("./build-mode-regression.cjs");
