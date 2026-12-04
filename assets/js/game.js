@@ -2815,7 +2815,7 @@ function initArday3D(){
      while(root.children.length){const child=root.children.pop();child.parent=null;child.geometry?.dispose?.()}
      const lower=s.house.floors.find(x=>x.id===stair.lowerFloorId),upper=s.house.floors.find(x=>x.id===stair.upperFloorId),n=Math.max(6,Math.min(20,Number(stair.steps)||12)),rise=Number(stair.rise)||((Number(upper?.elevation)||0)-(Number(lower?.elevation)||0)),run=Number(stair.run)||3.6,w=Number(stair.width)||1.2;
      root.position.set(Number(stair.origin?.[0])||0,Number(lower?.elevation)||0,Number(stair.origin?.[2])||0);
-     const tread=M(0x9b7857),riser=M(0x73563f),rail=M(0x5d5147);
+     const materials=root.userData.stairMaterials||(root.userData.stairMaterials={tread:M(0x9b7857),riser:M(0x73563f),rail:M(0x5d5147)}),{tread,riser,rail}=materials;
      for(let i=0;i<n;i++){const y=rise*(i+.5)/n,z=run/2-run*(i+.5)/n,d=run/n*1.18;box(root,0,y,z,w,.11,d,tread);box(root,0,y-.075,z-d*.43,w,.15,.08,riser)}
      for(const side of [-1,1]){const x=side*(w/2+.055);box(root,x,rise/2+.48,0,.07,rise+.96,.07,rail);for(let i=0;i<=n;i++){const y=rise*i/n,z=run/2-run*i/n;box(root,x,y+.42,z,.055,.84,.055,rail)}}
      const a=lower?.rooms?.find(x=>x.id===stair.lowerRoomId),b=upper?.rooms?.find(x=>x.id===stair.upperRoomId),related=(a?.legacySceneKey||a?.id)===roomMode||(b?.legacySceneKey||b?.id)===roomMode;
