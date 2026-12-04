@@ -732,12 +732,12 @@ test("floor switching resolves the matching room stack on every floor",()=>{
  assert.match(game,/floor\.rooms\?\.find\(room=>\(room\.roomStackId\|\|room\.id\)===roomMode\)/);
 });
 
-test("room, furniture and build visibility are keyed to the selected room id",()=>{
+test("room, furniture and build visibility follow the selected room stack on the active floor",()=>{
  const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(source,/function getActiveHouseRoomRecord\(/);
  assert.match(source,/function syncHouseRoomVisibility\(/);
- assert.match(source,/id===record\.id&&owner\?\.id===activeFloorId/);
- assert.match(source,/roomId===activeRoomId/);
+ assert.match(source,/sameRoomType&&owner\?\.id===activeFloorId/);
+ assert.match(source,/activeFloorRoomIds\.has\(entry\.room\)/);
  assert.match(source,/syncHouseRoomVisibility\(\)/);
  assert.match(source,/refreshHouseArchitecture\(\);stage\.classList\.add\('three-ready'\)/);
 });
