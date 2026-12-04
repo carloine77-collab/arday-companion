@@ -2709,7 +2709,7 @@ function initArday3D(){
    group.userData.architecturalRole=role;group.userData.architecturalId=record.id||null;return group;
   }
   function buildArchitecturalWall(parent,wall,material,openings){
-   if(wall?.suppressedBySharedBoundary)return [];
+   if(wall?.suppressedBySharedBoundary||wall?.suppressedByUser)return [];
    const segments=window.ArdayHouseData.getWallSegments(wall,openings);
    return segments.map(segment=>buildArchitecturalBox(parent,segment,material,'wall-segment'));
   }
@@ -4005,7 +4005,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    stage.appendChild(action);
   }
   function endPointer(e){
-   if(wallDrag&&wallDrag.pointerId===e.pointerId){const state=wallDrag;wallDrag=null;wallDragRoomId=null;if(e.type==='pointercancel'||!state.moved)arday3D?.houseEditor?.cancelGroup?.();else arday3D?.houseEditor?.endGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(state.moved&&e.type==='pointerup')toast('墙体位置已更新');else if(e.type==='pointerup'&&state.wallSide==='custom'){showBuildContextHint('墙段节点已选中 · 拖动端点控制柄调整形状');showWallContextAction(state.wallId,e.clientX,e.clientY)}return}
+   if(wallDrag&&wallDrag.pointerId===e.pointerId){const state=wallDrag;wallDrag=null;wallDragRoomId=null;if(e.type==='pointercancel'||!state.moved)arday3D?.houseEditor?.cancelGroup?.();else arday3D?.houseEditor?.endGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(state.moved&&e.type==='pointerup')toast('墙体位置已更新');else if(e.type==='pointerup'){if(state.wallSide==='custom')showBuildContextHint('墙段节点已选中 · 拖动端点控制柄调整形状');else showBuildContextHint('墙段已选中 · 可拆除或拖动边缘调整尺寸');showWallContextAction(state.wallId,e.clientX,e.clientY)}return}
    if(furnitureDrag&&furnitureDrag.pointerId===e.pointerId){
     const dragState=furnitureDrag,g=dragState.group,item=furnitureRegistry.find(x=>x.group===g);furnitureDrag=null;
     if(e.type==='pointercancel'&&!dragState.item?.pendingPlacement){arday3D?.houseEditor?.cancelGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;return}
