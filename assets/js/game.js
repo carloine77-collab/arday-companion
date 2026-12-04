@@ -3895,7 +3895,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    for(const hit of hits){let node=hit.object;while(node&&node!==activeRoom){if(node.userData?.roomTarget){targetRoom=node.userData.roomTarget;break}if(node.userData?.hallAction){hallAction=node.userData.hallAction;break}if(node.userData?.hallFloor){hallFloorHit=hit;break}node=node.parent}if(targetRoom||hallAction||hallFloorHit)break}
    furnitureTap=null;characterTap=null;
    if(gameMode==='normal'){
-    for(const hit of hits):
+    for(const hit of hits){
      let node=hit.object,foundTarget=null;
      while(node&&node!==activeRoom){
       if(node.userData?.furnitureKey){const item=furnitureRegistry.find(x=>x.id===node.userData.furnitureKey&&(visibleRoomIds.has(x.room)||x.room===roomMode));if(item?.action)foundTarget={type:'furniture',item};break}
