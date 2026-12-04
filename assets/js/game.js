@@ -4007,7 +4007,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    stage.appendChild(action);
   }
   function endPointer(e){
-   if(wallDrag&&wallDrag.pointerId===e.pointerId){const state=wallDrag;wallDrag=null;wallDragRoomId=null;if(e.type==='pointercancel'||!state.moved)arday3D?.houseEditor?.cancelGroup?.();else arday3D?.houseEditor?.endGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(state.moved&&e.type==='pointerup')toast(state.node?'墙角节点已更新':state.segment?'墙段位置已更新':'墙体位置已更新');else if(e.type==='pointerup'){if(state.wallSide==='custom')showBuildContextHint('墙段节点已选中 · 拖动端点控制柄调整形状');else showBuildContextHint('墙段已选中 · 可拆除或拖动边缘调整尺寸');showWallContextAction(state.wallId,e.clientX,e.clientY)}return}
+   if(wallDrag&&wallDrag.pointerId===e.pointerId){const state=wallDrag;wallDrag=null;wallDragRoomId=null;if(e.type==='pointercancel'||!state.moved)arday3D?.houseEditor?.cancelGroup?.();else arday3D?.houseEditor?.endGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(state.moved&&e.type==='pointerup')toast(state.node?'墙角节点已更新':state.segment?'墙段位置已更新':'墙体位置已更新');else if(e.type==='pointerup'&&!state.node&&!state.segment){if(state.wallSide==='custom')showBuildContextHint('墙段节点已选中 · 拖动端点控制柄调整形状');else showBuildContextHint('墙段已选中 · 可拆除或拖动边缘调整尺寸');showWallContextAction(state.wallId,e.clientX,e.clientY)}return}
    if(furnitureDrag&&furnitureDrag.pointerId===e.pointerId){
     const dragState=furnitureDrag,g=dragState.group,item=furnitureRegistry.find(x=>x.group===g);furnitureDrag=null;
     if(e.type==='pointercancel'&&!dragState.item?.pendingPlacement){arday3D?.houseEditor?.cancelGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;return}
