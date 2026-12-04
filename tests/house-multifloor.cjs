@@ -601,3 +601,16 @@ test("legacy top-level construction panels remain absent while contextual tools 
  assert.match(game,/structureContextTools\.hidden=!structureSelected/);
  assert.match(game,/furnitureContextTools\.hidden=building\|\|!selectedFurniture/);
 });
+
+
+test("standalone floor surfaces can be edited without changing room wall geometry",()=>{
+ const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living");
+ const created=context.ArdayHouseTopology.createFloorSurface(floor,[[0,0],[1.2,0],[1.2,1.2],[0,1.2]],{id:"independent-living-platform",roomId:room.id});
+ assert.equal(created.ok,true);
+ const wallSnapshot=JSON.stringify(floor.wallSegments.map(segment=>[segment.id,segment.start,segment.end]));
+ const editor=context.ArdayHouseEditor.create(house,state.placed);
+ assert.equal(editor.moveFloorVertex(room.id,created.surface.id,0,[.3,.3]).ok,true);
+ const updated=house.floors[0].floorSurfaces.find(item=>item.id===created.surface.id);
+ assert.ok(Math.abs(updated.polygon[0][0]-.3)<.001&&Math.abs(updated.polygon[0][1]-.3)<.001);
+ assert.equal(JSON.stringify(house.floors[0].wallSegments.map(segment=>[segment.id,segment.start,segment.end])),wallSnapshot);
+});
