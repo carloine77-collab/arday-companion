@@ -14,6 +14,18 @@ function roomRect(room){
  const o=room.origin||[0,0,0],w=finite(room.footprint?.width,10.8),d=finite(room.footprint?.depth,8.4);
  return {minX:finite(o[0])-w/2,maxX:finite(o[0])+w/2,minZ:finite(o[2])-d/2,maxZ:finite(o[2])+d/2};
 }
+function gridTileCount(bounds,module=FLOOR_MODULE_GRID){
+ const step=Math.max(.05,finite(module,FLOOR_MODULE_GRID)),width=Math.max(0,Math.round((finite(bounds?.maxX)-finite(bounds?.minX))/step)),depth=Math.max(0,Math.round((finite(bounds?.maxZ)-finite(bounds?.minZ))/step));
+ return width*depth;
+}
+function countAddedGridTiles(before,after,module=FLOOR_MODULE_GRID){return Math.max(0,gridTileCount(after,module)-gridTileCount(before,module))}
+function expansionCost(tileCount){
+ let remaining=Math.max(0,Math.floor(finite(tileCount))),total=0;
+ for(const tier of [{limit:6,price:100},{limit:12,price:150},{limit:18,price:220},{limit:30,price:300},{limit:Infinity,price:400}]){
+  const count=Math.min(remaining,tier.limit);total+=count*tier.price;remaining-=count;if(remaining<=0)break;
+ }
+ return total;
+}
 function gridSegments(polygons,step=GRID){
  const valid=(polygons||[]).filter(poly=>Array.isArray(poly)&&poly.length>=3&&poly.every(p=>Array.isArray(p)&&Number.isFinite(Number(p[0]))&&Number.isFinite(Number(p[1]))));
  const segments=[],seen=new Set(),spacing=Math.max(.05,finite(step,GRID));
@@ -580,5 +592,5 @@ function mergeRooms(roomAId,roomBId){
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
  return {resizeEdge,moveWall,moveOpening,moveObject,gridSegments,addWallSegment,updateWallSegment,deleteWallSegment,deleteFloorSlab,restoreFloorSlab,setFloorSlabEdge,moveFloorVertex,setCeilingEdge,createRoom,createFloor,deleteFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
 }
-window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,gridSegments,grid:GRID,floorModuleGrid:FLOOR_MODULE_GRID};
+window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,gridSegments,grid:GRID,floorModuleGrid:FLOOR_MODULE_GRID,gridTileCount,countAddedGridTiles,expansionCost};
 })();
