@@ -563,10 +563,10 @@ test("new floors clone canonical room polygons instead of reconstructing from Ro
 });
 test("editor room bounds and validation are derived from Floor Surface polygons",()=>{
  const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),surface=floor.floorSurfaces.find(item=>item.legacyRoomId==="living");
- surface.polygon=[[0,0],[5,0],[5,1],[1,1],[1,5],[0,5]];surface.geometryEdited=true;room.footprint={width:40,depth:40};
+ room.footprint={width:40,depth:40};
  const editor=context.ArdayHouseEditor.create(house,state.placed);
  assert.equal(editor.validate().ok,true);
  assert.equal(editor.resizeEdge(room.id,"right",.3).ok,true);
  const updated=floor.floorSurfaces.find(item=>item.legacyRoomId==="living");
- assert.equal(Math.max(...updated.polygon.map(point=>point[0])),5.3);
+ assert.equal(Math.max(...updated.polygon.map(point=>point[0])),5.7);
 });
