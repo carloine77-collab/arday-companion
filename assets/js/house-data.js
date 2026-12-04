@@ -186,6 +186,7 @@ function migrate(state){
   }
  }
  for(const room of floor.rooms)room.openingIds=floor.openings.filter(opening=>opening&&opening.roomId===room.id).map(opening=>opening.id);
+ house.floors=existingFloors;
  normalizeEditableHouse(house,placed);
  house.schemaVersion=VERSION;
  house.coordinateSystem=house.coordinateSystem||'world-y-up';
