@@ -536,7 +536,7 @@ test("moving a floor polygon vertex moves connected wall endpoints and survives 
 
 test("normal, build and furnishing pointer events use mutually exclusive handlers",()=>{
  const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
- assert.match(source,/const constructionPointerHandlers=\{play:\{beforeScene:handleNormalStairPointerDown,scene:handleNormalScenePointerDown\},build:\{scene:handleBuildModePointerDown\},decorate:\{scene:handleFurnishingModePointerDown\}\}/);
+ assert.match(source,/const constructionPointerHandlers=\{play:\{beforeScene:handleNormalStairPointerDown,scene:handleNormalScenePointerDown,pointermove:handleNormalModePointerMove,pointerup:handleNormalModePointerUp\},build:\{scene:handleBuildModePointerDown,pointermove:handleBuildModePointerMove,pointerup:handleBuildModePointerUp\},decorate:\{scene:handleFurnishingModePointerDown,pointermove:handleFurnishingModePointerMove,pointerup:handleFurnishingModePointerUp\}\}/);
  assert.match(source,/function handleBuildModePointerDown\(e\)/);
  assert.match(source,/function handleFurnishingModePointerDown\(e\)/);
  assert.match(source,/function handleNormalScenePointerDown\(e,hits,activeRoom\)/);
