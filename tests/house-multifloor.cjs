@@ -644,7 +644,7 @@ test("camera-side wall visibility hides inward-facing walls from the room interi
 
 test("camera visibility does not activate legacy shell geometry when canonical room roots exist",()=>{
  const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
- assert.match(source,/const canonicalRoots=new Set\\(roomSceneRoots\\.values\\(\\)\\)/);
+ assert.ok(source.includes("const canonicalRoots=new Set(roomSceneRoots.values())"));
  assert.match(source,/const isActiveLegacy=g===activeRoot&&!hasCanonicalActiveRoom/);
- assert.match(source,/const isActiveBuildRoom=canonicalRoots\\.has\\(g\\)/);
+ assert.ok(source.includes("const isActiveBuildRoom=canonicalRoots.has(g)"));
 });
