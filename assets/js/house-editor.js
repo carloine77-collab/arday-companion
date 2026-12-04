@@ -230,6 +230,14 @@ function create(house,placed=[],onCommit=()=>{}){
    const first=members[0],rootId=first.sourceSegmentId||first.id;
    const ordered=members.slice().sort((a,b)=>finite(a.sourceT0)-finite(b.sourceT0)),oldStart=ordered[0].start?.slice(),oldEnd=ordered[ordered.length-1].end?.slice();
    if(room&&oldStart&&oldEnd){
+    for(const segment of floor.wallSegments||[]){
+     if(members.includes(segment)||segment.roomId!==room.id)continue;
+     for(const key of ['start','end']){
+      const point=segment[key];if(!Array.isArray(point))continue;
+      if(Math.hypot(finite(point[0])-finite(oldStart[0]),finite(point[1])-finite(oldStart[1]))<.24)segment[key]=[x1,z1];
+      else if(Math.hypot(finite(point[0])-finite(oldEnd[0]),finite(point[1])-finite(oldEnd[1]))<.24)segment[key]=[x2,z2];
+     }
+    }
     for(const surface of floor.floorSurfaces||[]){
      if(surface.roomId!==room.id||!Array.isArray(surface.polygon))continue;
      const polygon=surface.polygon.map(point=>point.slice());let changed=false;
