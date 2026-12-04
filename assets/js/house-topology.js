@@ -48,12 +48,11 @@ function importLegacySurfaces(floor,previousFloor){
 
 function projectCanonicalWalls(floor){
  const groups=new Map();for(const segment of floor.wallSegments||[]){const key=segment.sourceWallId||segment.id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(segment)}
- const tombstones=(floor.walls||[]).filter(wall=>wall?.suppressedByUser||wall?.suppressedBySharedBoundary);floor.walls=[...groups.entries()].map(([wallId,items])=>{
+ floor.walls=[...groups.entries()].map(([wallId,items])=>{
   const first=items[0],height=finite(first.height,floor.wallHeight||4.8),thickness=finite(first.thickness,.2),segments=items.map(segment=>{const a=segment.start,b=segment.end,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);return {id:segment.id,sourceSegmentId:segment.sourceSegmentId||segment.id,sourceT0:finite(segment.sourceT0,0),sourceT1:finite(segment.sourceT1,1),sourceWallId:wallId,start:a.slice(),end:b.slice(),center:[(a[0]+b[0])/2,height/2,(a[1]+b[1])/2],size:[length,height,finite(segment.thickness,thickness)],rotationY:Math.atan2(-dz,dx)}}),xs=items.flatMap(x=>[x.start[0],x.end[0]]),zs=items.flatMap(x=>[x.start[1],x.end[1]]),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs),side=first.legacySide||'custom',single=items.length===1,segmentMode=single?(first.segmentMode||'generated'):'custom';
   const center=single?segments[0].center:[(minX+maxX)/2,height/2,(minZ+maxZ)/2],size=single?(Math.abs(segments[0].end[0]-segments[0].start[0])>=Math.abs(segments[0].end[1]-segments[0].start[1])?[segments[0].size[0],height,thickness]:[thickness,height,segments[0].size[0]]):[Math.max(thickness,maxX-minX),height,Math.max(thickness,maxZ-minZ)];
   return {id:wallId,roomId:first.roomId||null,side,center,size,segmentMode,segments:segmentMode==='custom'?segments:[],material:first.material||null};
  });
- const projectedIds=new Set(floor.walls.map(wall=>wall.id));for(const wall of tombstones)if(!projectedIds.has(wall.id))floor.walls.push(wall);
 }
 function projectCanonicalSurfaces(floor){
  floor.floorSlabs=(floor.floorSurfaces||[]).map(surface=>{
