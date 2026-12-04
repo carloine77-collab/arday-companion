@@ -7,25 +7,25 @@ const id=(prefix)=>prefix+'-'+Date.now().toString(36)+'-'+Math.random().toString
 const sides=['back','front','left','right'];
 const findFloor=(house,floorId)=>house?.floors?.find(f=>f.id===floorId);
 const findRoom=(house,roomId)=>{for(const floor of house?.floors||[]){const room=floor.rooms?.find(r=>r.id===roomId);if(room)return {floor,room}}return null};
-function roomRect(room){
- const o=room.origin||[0,0,0],w=finite(room.footprint?.width,10.8),d=finite(room.footprint?.depth,8.4);
- return {minX:finite(o[0])-w/2,maxX:finite(o[0])+w/2,minZ:finite(o[2])-d/2,maxZ:finite(o[2])+d/2};
+function roomSurface(floor,room){return (floor?.floorSurfaces||[]).find(surface=>surface.legacyRoomId===room?.id||surface.sourceSlabId===room?.floorSlabId||surface.id===room?.floorSurfaceId)||null}
+function roomGeometryBounds(floor,room){
+ const surface=roomSurface(floor,room),points=Array.isArray(surface?.polygon)?surface.polygon:(floor?.wallSegments||[]).filter(segment=>segment.roomId===room?.id).flatMap(segment=>[segment.start,segment.end]).filter(Array.isArray);
+ if(points.length){const xs=points.map(point=>finite(point[0])),zs=points.map(point=>finite(point[1]));return {minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}}
+ const origin=room?.origin||[0,0,0];return {minX:finite(origin[0])-5.4,maxX:finite(origin[0])+5.4,minZ:finite(origin[2])-4.2,maxZ:finite(origin[2])+4.2};
 }
-function rebuildRoomGeometry(floor,room){
- const bounds=roomRect(room),height=finite(floor.wallHeight,4.8),specs={back:[[bounds.minX,bounds.minZ],[bounds.maxX,bounds.minZ]],front:[[bounds.minX,bounds.maxZ],[bounds.maxX,bounds.maxZ]],left:[[bounds.minX,bounds.minZ],[bounds.minX,bounds.maxZ]],right:[[bounds.maxX,bounds.minZ],[bounds.maxX,bounds.maxZ]]};
- room.bounds={minX:bounds.minX-finite(room.origin?.[0]),maxX:bounds.maxX-finite(room.origin?.[0]),minZ:bounds.minZ-finite(room.origin?.[2]),maxZ:bounds.maxZ-finite(room.origin?.[2])};
- floor.wallSegments=Array.isArray(floor.wallSegments)?floor.wallSegments:[];floor.wallSegmentsVersion=1;floor.floorSurfaces=Array.isArray(floor.floorSurfaces)?floor.floorSurfaces:[];floor.floorSurfacesVersion=1;
- for(const side of sides){
-  const wallId=room.id+'-wall-'+side,previous=floor.wallSegments.find(segment=>segment.roomId===room.id&&segment.legacySide===side&&segment.kind==='generated'),[start,end]=specs[side],segmentId=previous?.sourceSegmentId||previous?.id||wallId+'-segment-0';
-  floor.wallSegments=floor.wallSegments.filter(segment=>!(segment.roomId===room.id&&segment.legacySide===side&&segment.kind==='generated'));
-  floor.wallSegments.push({id:segmentId,sourceSegmentId:segmentId,sourceT0:0,sourceT1:1,floorId:floor.id,start:start.slice(),end:end.slice(),startNodeId:null,endNodeId:null,sourceWallId:wallId,roomId:room.id,legacySide:side,segmentMode:'generated',kind:'generated',height,thickness:.2,material:previous?.material||null,suppressedBySharedBoundary:!!previous?.suppressedBySharedBoundary});
-  room.wallIds=Array.isArray(room.wallIds)?room.wallIds:[];if(!room.wallIds.includes(wallId))room.wallIds.push(wallId);
- }
- const surface=floor.floorSurfaces.find(item=>item.legacyRoomId===room.id||item.sourceSlabId===room.floorSlabId),polygon=[[bounds.minX,bounds.minZ],[bounds.maxX,bounds.minZ],[bounds.maxX,bounds.maxZ],[bounds.minX,bounds.maxZ]];
- if(surface){surface.polygon=polygon;surface.elevation=-.14;surface.thickness=.28;surface.geometryEdited=true}
- else floor.floorSurfaces.push({id:'surface-'+room.floorSlabId,sourceSlabId:room.floorSlabId,floorId:floor.id,legacyRoomId:room.id,polygon,elevation:-.14,thickness:.28,structuralRole:'inter-floor-slab',openings:[],geometryEdited:true});
- const ceiling=floor.ceilings?.find(item=>item.id===room.ceilingId||item.roomId===room.id);
- if(ceiling){ceiling.center=[(bounds.minX+bounds.maxX)/2,height-.02,(bounds.minZ+bounds.maxZ)/2];ceiling.size=[bounds.maxX-bounds.minX,.12,bounds.maxZ-bounds.minZ]}
+function roomContainsPoint(floor,room,point,tolerance=.08){
+ const surface=roomSurface(floor,room),polygon=surface?.polygon;if(!Array.isArray(polygon)||polygon.length<3){const b=roomGeometryBounds(floor,room);return point[0]>=b.minX-tolerance&&point[0]<=b.maxX+tolerance&&point[1]>=b.minZ-tolerance&&point[1]<=b.maxZ+tolerance}
+ if(window.ArdayHouseTopology?.pointInPolygon?.(point,polygon))return true;
+ for(let i=0;i<polygon.length;i++){const a=polygon[i],b=polygon[(i+1)%polygon.length];if(pointSegmentDistance(point[0],point[1],a[0],a[1],b[0],b[1])<=tolerance)return true}
+ return false;
+}
+function roomContainsRect(floor,room,bounds,tolerance=.04){
+ const mx=(bounds.minX+bounds.maxX)/2,mz=(bounds.minZ+bounds.maxZ)/2,points=[[bounds.minX,bounds.minZ],[bounds.maxX,bounds.minZ],[bounds.maxX,bounds.maxZ],[bounds.minX,bounds.maxZ],[mx,bounds.minZ],[bounds.maxX,mz],[mx,bounds.maxZ],[bounds.minX,mz],[mx,mz]];
+ return points.every(point=>roomContainsPoint(floor,room,point,tolerance));
+}
+function roomIsAxisAlignedRectangle(floor,room){
+ const polygon=roomSurface(floor,room)?.polygon;if(!Array.isArray(polygon)||polygon.length!==4)return false;
+ return polygon.every((point,index)=>{const next=polygon[(index+1)%polygon.length];return Math.abs(point[0]-next[0])<EPS||Math.abs(point[1]-next[1])<EPS});
 }
 function floorStairsForRoom(floor,roomId){return (floor?.stairs||[]).filter(stair=>stair.lowerRoomId===roomId||stair.upperRoomId===roomId)}
  function canonicalWallSegments(floor,roomId,side){return (floor?.wallSegments||[]).filter(segment=>segment.roomId===roomId&&segment.legacySide===side&&!segment.suppressedByUser&&!segment.suppressedBySharedBoundary)}
@@ -43,10 +43,13 @@ function pointSegmentDistance(px,pz,x1,z1,x2,z2){
  const dx=x2-x1,dz=z2-z1,len=dx*dx+dz*dz,t=len?Math.max(0,Math.min(1,((px-x1)*dx+(pz-z1)*dz)/len)):0;
  return Math.hypot(px-(x1+t*dx),pz-(z1+t*dz));
 }
-function validateRoom(room){
- const w=finite(room.footprint?.width),d=finite(room.footprint?.depth);
- if(w<MIN_SPAN||d<MIN_SPAN)return '房间宽度和深度必须至少为 '+MIN_SPAN;
- if(w>60||d>60)return '房间尺寸超过当前建筑上限';
+function validateRoomGeometry(floor,room){
+ const surface=roomSurface(floor,room);if(!surface)return '房间缺少独立地板多边形';
+ const polygonErrors=window.ArdayHouseTopology?.validatePolygon?.(surface.polygon)||[];
+ if(polygonErrors.length)return polygonErrors.join('；');
+ const bounds=roomGeometryBounds(floor,room),width=bounds.maxX-bounds.minX,depth=bounds.maxZ-bounds.minZ;
+ if(width<MIN_SPAN||depth<MIN_SPAN)return '房间几何范围必须至少为 '+MIN_SPAN;
+ if(width>60||depth>60)return '房间几何范围超过当前建筑上限';
  return null;
 }
 function transact(target,operation){
@@ -56,8 +59,8 @@ function transact(target,operation){
  return {ok:true};
 }
 function createRoomRecord(floor,name,origin,width,depth,template={}){
- const roomId=id('room'),room={id:roomId,name:name||'新房间',floorId:floor.id,legacySceneKey:template.legacySceneKey||null,layoutMode:'rectilinear',origin:[finite(origin?.[0]),0,finite(origin?.[2])],footprint:{width,depth},bounds:{minX:-width/2,maxX:width/2,minZ:-depth/2,maxZ:depth/2},wallColor:template.wallColor??0xd5d1c9,floorColor:template.floorColor??0xc4a783,wallIds:[],openingIds:[],objectIds:[],floorSlabId:roomId+'-floor',ceilingId:roomId+'-ceiling'};
- floor.rooms.push(room);seedCanonicalRoomGeometry(floor,room,roomRect(room));
+ const roomId=id('room'),room={id:roomId,name:name||'新房间',floorId:floor.id,legacySceneKey:template.legacySceneKey||null,layoutMode:'rectilinear',origin:[finite(origin?.[0]),0,finite(origin?.[2])],footprint:{width,depth},wallColor:template.wallColor??0xd5d1c9,floorColor:template.floorColor??0xc4a783,wallIds:[],openingIds:[],objectIds:[],floorSlabId:roomId+'-floor',ceilingId:roomId+'-ceiling'};
+ floor.rooms.push(room);const cx=finite(origin?.[0]),cz=finite(origin?.[2]);seedCanonicalRoomGeometry(floor,room,{minX:cx-width/2,maxX:cx+width/2,minZ:cz-depth/2,maxZ:cz+depth/2});
  floor.ceilings=Array.isArray(floor.ceilings)?floor.ceilings:[];floor.ceilings.push({id:room.ceilingId,roomId,center:[0,finite(floor.wallHeight,4.8)-.02,0],size:[width,.12,depth],displayMode:'controlled-by-active-floor'});
  return room;
 }
