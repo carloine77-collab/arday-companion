@@ -608,7 +608,8 @@ test("build mode exposes only floor-level controls and furnishing dock is icon-o
  assert.match(game,/setActiveFloor\(top\.id,'overview'\)/);
  assert.doesNotMatch(game,/createRoomButton|splitRoomButton|mergeRoomButton|createStairButton|drawWallButton|wallDrawMode|绘制墙段|新建房间|拆分房间|合并房间|建造楼梯/);
  assert.match(game,/furnitureContextTools\.append\(rotateFurnitureButton,removeFurnitureButton\)/);
- assert.match(game,/decorateTools\.replaceChildren\(furnitureContextTools,pendingPlacementTools\)/);
+ assert.match(game,/decorateTools\.replaceChildren\(furnitureContextTools\)/);
+ assert.match(game,/stage\.appendChild\(pendingPlacementTools\)/);
  assert.match(game,/background:'transparent'/);
  assert.match(game,/buildActionTools\.hidden=constructionMode!=='build'\|\|roomMode==='hall'/);
  assert.match(game,/wallCreationDrag/);
