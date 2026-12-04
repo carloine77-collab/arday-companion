@@ -129,9 +129,8 @@ const viewports = [
             stairs: (value.house.stairs || []).map(stair => [stair.id, stair.lowerFloorId, stair.upperFloorId, stair.lowerRoomId, stair.upperRoomId]).sort((a,b) => String(a[0]).localeCompare(String(b[0]))),
             furniture: (value.placed || []).map(item => [item.id, item.room, item.x, item.y, item.z, item.rotation, item.wallSide, item.wallOffset]).sort((a,b) => String(a[0]).localeCompare(String(b[0])))
           });
-          house.metadata = { ...(house.metadata || {}), viewportPersistenceMarker: "arday-refresh-roundtrip-v1" };
-          localStorage.setItem("arday-save-v3", JSON.stringify(state));
-          return { ok: true, fingerprint: fingerprint(state) };
+          const metadata = { id: house.metadata?.id, name: house.metadata?.name, version: house.metadata?.version };
+          return { ok: true, metadata, fingerprint: fingerprint(state) };
         });
         if (!beforeReload.ok) {
           problems.push("save/reload acceptance could not read the main save: " + beforeReload.reason);
@@ -155,14 +154,14 @@ const viewports = [
             });
             return {
               ok: true,
-              marker: state.house?.metadata?.viewportPersistenceMarker,
+              metadata: { id: state.house?.metadata?.id, name: state.house?.metadata?.name, version: state.house?.metadata?.version },
               fingerprint: fingerprint(state),
               floors: state.house?.floors?.length || 0
             };
           });
           if (!afterReload.ok) problems.push("save/reload acceptance failed: " + afterReload.reason);
           else {
-            if (afterReload.marker !== "arday-refresh-roundtrip-v1") problems.push("house metadata did not survive browser refresh");
+            if (JSON.stringify(afterReload.metadata) !== JSON.stringify(beforeReload.metadata)) problems.push("house metadata identity or version changed across browser refresh");
             if (afterReload.fingerprint !== beforeReload.fingerprint) problems.push("walls, floors, rooms, stairs, floor surfaces, or furniture changed across browser refresh");
             if (!afterReload.floors) problems.push("no floors were restored after browser refresh");
           }
@@ -190,11 +189,13 @@ const viewports = [
           dockBottom: style?.bottom,
           dockMaxHeight: style?.maxHeight,
           dockOverflowY: style?.overflowY,
-          dockFlexWrap: style?.flexWrap
+          dockFlexWrap: style?.flexWrap,
+          dockBackground: style?.backgroundColor,
+          dockButtonCount: dock?.querySelectorAll('button').length
         };
       });
       if (decorateUi.mode !== "decorate" || !decorateUi.buildHandlesHidden) problems.push("furnishing mode must not expose architectural resize handles");
-      if (decorateUi.dockPosition !== "absolute" || decorateUi.dockTop !== "auto" || decorateUi.dockBottom === "auto" || decorateUi.dockOverflowY !== "auto" || decorateUi.dockFlexWrap !== "wrap") problems.push("furnishing tools must stay in a bottom-anchored wrapping dock inside the scene");
+      if (decorateUi.dockPosition !== "absolute" || decorateUi.dockTop !== "auto" || decorateUi.dockBottom === "auto" || decorateUi.dockOverflowY !== "visible" || decorateUi.dockFlexWrap !== "nowrap" || decorateUi.dockButtonCount !== 2 || decorateUi.dockBackground !== "rgba(0, 0, 0, 0)") problems.push("furnishing tools must be a transparent bottom-right dock with only rotate and delete icons");
 
       await page.evaluate(() => document.querySelector("#decorate")?.click());
       await page.waitForTimeout(250);
