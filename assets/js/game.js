@@ -2819,9 +2819,9 @@ function initArday3D(){
   }
   function buildRoomCeilingSurface(parent,floor,room,surfaces,material){
    const ceilingGroup=new T.Group();ceilingGroup.name='house-ceiling-surfaces';
-   const height=Math.max(1,Number(floor?.wallHeight)||4.8),ceilingRecord=(floor?.ceilings||[]).find(item=>item.id===room.ceilingId||item.roomId===room.id),upperSlab=ceilingRecord?.sourceSlabId?s.house?.floors?.flatMap(item=>item.floorSlabs||[]).find(item=>item.id===ceilingRecord.sourceSlabId):null;
+   const height=Math.max(1,Number(floor?.wallHeight)||4.8),ceilingRecord=(floor?.ceilings||[]).find(item=>item.id===room.ceilingId||item.roomId===room.id),upperFloor=s.house?.floors?.find(item=>item.id===ceilingRecord?.sourceFloorId),upperRoom=upperFloor?.rooms?.find(item=>item.id===room.id||(item.roomStackId||item.id)===(room.roomStackId||room.id)),upperSurface=upperFloor?.floorSurfaces?.find(item=>item.roomId===upperRoom?.id||item.sourceSlabId===upperRoom?.floorSlabId);
    for(const surface of (surfaces||[]).filter(item=>item&&!item.suppressedByUser)){
-    const ceilingOpenings=upperSlab?.openings?.length?upperSlab.openings:(surface.openings||[]);
+    const ceilingOpenings=upperSurface?.openings?.length?upperSurface.openings:(surface.openings||[]);
     const ceilingSurface={...surface,id:'ceiling-'+surface.id,sourceSurfaceId:surface.id,center:undefined,elevation:height,thickness:.12,openings:ceilingOpenings};
     buildFloorSlab(ceilingGroup,ceilingSurface,material,'ceiling-surface');
    }
