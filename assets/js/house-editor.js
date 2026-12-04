@@ -131,8 +131,17 @@ function create(house,placed=[],onCommit=()=>{}){
     floor.floorSlabs.push({id:r.floorSlabId,roomId:r.id,center:[0,-.14,0],size:[1,.28,1]});
     floor.ceilings.push({id:r.ceilingId,roomId:r.id,center:[0,4.78,0],size:[1,.12,1]});rebuildRoomGeometry(floor,r);
    }
+   // A split creates one shared partition, not two coincident wall meshes.
+   const sharedSide=axis==='x'?'left':'back',sharedWall=floor.walls.find(w=>w.roomId===second.id&&w.side===sharedSide);
+   if(sharedWall)sharedWall.suppressedBySharedBoundary=true;
    // Openings and placed objects follow the half containing their anchor point.
-   floor.openings.filter(o=>o.roomId===oldId).forEach(o=>{const item=p.find(x=>x.id===o.sourceObjectId),coord=item?(axis==='x'?item.x:item.z):cut;o.roomId=coord<cut?oldId:second.id;o.wallId=o.roomId+'-wall-'+(openingSides.get(o.id)||'back');const target=o.roomId===oldId?room:second;target.openingIds.push(o.id)});
+   floor.openings.filter(o=>o.roomId===oldId).forEach(o=>{
+    const item=p.find(x=>x.id===o.sourceObjectId),coord=item?(axis==='x'?item.x:item.z):cut;
+    o.roomId=coord<cut?oldId:second.id;o.wallId=o.roomId+'-wall-'+(openingSides.get(o.id)||'back');
+    const target=o.roomId===oldId?room:second,side=openingSides.get(o.id)||'back';
+    if(item)o.offset=(side==='back'||side==='front'?item.x-target.origin[0]:item.z-target.origin[2]);
+    target.openingIds.push(o.id)
+   });
    p.filter(x=>x.room===oldId).forEach(item=>{const coord=axis==='x'?item.x:item.z;if(coord>=cut)item.room=second.id});
    room.objectIds=p.filter(x=>x.room===oldId).map(x=>x.id);second.objectIds=p.filter(x=>x.room===second.id).map(x=>x.id);
    return true;
@@ -150,6 +159,7 @@ function create(house,placed=[],onCommit=()=>{}){
    keep.origin=[(rect.minX+rect.maxX)/2,0,(rect.minZ+rect.maxZ)/2];keep.footprint={width:rect.maxX-rect.minX,depth:rect.maxZ-rect.minZ};keep.layoutMode='rectilinear';
    floor.rooms=floor.rooms.filter(r=>r.id!==remove.id);floor.walls=floor.walls.filter(w=>w.roomId!==keep.id&&w.roomId!==remove.id);floor.floorSlabs=floor.floorSlabs.filter(x=>x.roomId!==keep.id&&x.roomId!==remove.id);floor.ceilings=floor.ceilings.filter(x=>x.roomId!==keep.id&&x.roomId!==remove.id);
    keep.openingIds=[];floor.openings.filter(o=>o.roomId===remove.id).forEach(o=>{o.roomId=keep.id;o.wallId=keep.id+'-wall-'+(openingSides.get(o.id)||'back');keep.openingIds.push(o.id)});
+   floor.openings.filter(o=>o.roomId===keep.id).forEach(o=>{const item=p.find(x=>x.id===o.sourceObjectId),side=openingSides.get(o.id)||floor.walls.find(w=>w.id===o.wallId)?.side||'back';if(item)o.offset=(side==='back'||side==='front'?item.x-keep.origin[0]:item.z-keep.origin[2])});
    p.filter(x=>x.room===remove.id).forEach(x=>x.room=keep.id);
    keep.objectIds=p.filter(x=>x.room===keep.id).map(x=>x.id);keep.wallIds=[];
    for(const side of sides){const wid=keep.id+'-wall-'+side;keep.wallIds.push(wid);floor.walls.push({id:wid,roomId:keep.id,side,center:[0,0,0],size:[1,1,1],segmentMode:'generated',segments:[]})}
