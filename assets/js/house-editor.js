@@ -46,11 +46,11 @@ function rebuildRoomGeometry(floor,room){
   room.wallIds=Array.isArray(room.wallIds)?room.wallIds:[];if(!room.wallIds.includes(wallId))room.wallIds.push(wallId);
  }
  const polygons=Array.isArray(room.topologyPolygons)&&room.topologyPolygons.length?room.topologyPolygons.filter(poly=>Array.isArray(poly)&&poly.length>=3):Array.isArray(room.topologyPolygon)&&room.topologyPolygon.length>=3?[room.topologyPolygon]:[[[bounds.minX,bounds.minZ],[bounds.maxX,bounds.minZ],[bounds.maxX,bounds.maxZ],[bounds.minX,bounds.maxZ]]];
- const matches=floor.floorSurfaces.filter(item=>item.legacyRoomId===room.id||item.sourceSlabId===room.floorSlabId),nextSurfaces=polygons.map((polygon,index)=>{
+ const matches=floor.floorSurfaces.filter(item=>item.roomId===room.id||item.sourceSlabId===room.floorSlabId),nextSurfaces=polygons.map((polygon,index)=>{
   const prior=matches.find(item=>item.topologyFaceIndex===index)||matches[index]||{},sourceSlabId=index===0?room.floorSlabId:(prior.sourceSlabId||room.floorSlabId+'-face-'+index);
-  return {...prior,id:prior.id||'surface-'+sourceSlabId,sourceSlabId,floorId:floor.id,legacyRoomId:room.id,topologyFaceIndex:index,polygon:polygon.map(point=>[finite(point[0]),finite(point[1])]),elevation:-.14,thickness:.28,structuralRole:'inter-floor-slab',openings:Array.isArray(prior.openings)?prior.openings:[],geometryEdited:true};
+  return {...prior,id:prior.id||'surface-'+sourceSlabId,sourceSlabId,floorId:floor.id,roomId:room.id,topologyFaceIndex:index,polygon:polygon.map(point=>[finite(point[0]),finite(point[1])]),elevation:-.14,thickness:.28,structuralRole:'inter-floor-slab',openings:Array.isArray(prior.openings)?prior.openings:[],geometryEdited:true};
  });
- floor.floorSurfaces=[...floor.floorSurfaces.filter(item=>item.legacyRoomId!==room.id&&item.sourceSlabId!==room.floorSlabId),...nextSurfaces];
+ floor.floorSurfaces=[...floor.floorSurfaces.filter(item=>item.roomId!==room.id&&item.sourceSlabId!==room.floorSlabId),...nextSurfaces];
  const ceiling=floor.ceilings?.find(item=>item.id===room.ceilingId||item.roomId===room.id);
  if(ceiling){ceiling.center=[(bounds.minX+bounds.maxX)/2,height-.02,(bounds.minZ+bounds.maxZ)/2];ceiling.size=[bounds.maxX-bounds.minX,.12,bounds.maxZ-bounds.minZ]}
 }
@@ -94,8 +94,8 @@ function seedCanonicalRoomGeometry(floor,room,bounds,skipSide=null){
  const h=finite(floor.wallHeight,4.8),specs={back:[[bounds.minX,bounds.minZ],[bounds.maxX,bounds.minZ]],front:[[bounds.minX,bounds.maxZ],[bounds.maxX,bounds.maxZ]],left:[[bounds.minX,bounds.minZ],[bounds.minX,bounds.maxZ]],right:[[bounds.maxX,bounds.minZ],[bounds.maxX,bounds.maxZ]]};
  room.wallIds=[];
  for(const side of sides){const wallId=room.id+'-wall-'+side;room.wallIds.push(wallId);const [start,end]=specs[side],segmentId=wallId+'-segment-0';floor.wallSegments.push({id:segmentId,sourceSegmentId:segmentId,sourceT0:0,sourceT1:1,floorId:floor.id,start:start.slice(),end:end.slice(),startNodeId:null,endNodeId:null,sourceWallId:wallId,roomId:room.id,legacySide:side,segmentMode:'generated',kind:'generated',height:h,thickness:.2,material:null,suppressedBySharedBoundary:side===skipSide})}
- const surfaceId='surface-'+room.floorSlabId;floor.floorSurfaces=floor.floorSurfaces.filter(surface=>surface.legacyRoomId!==room.id&&surface.sourceSlabId!==room.floorSlabId);
- floor.floorSurfaces.push({id:surfaceId,sourceSlabId:room.floorSlabId,floorId:floor.id,legacyRoomId:room.id,polygon:[[bounds.minX,bounds.minZ],[bounds.maxX,bounds.minZ],[bounds.maxX,bounds.maxZ],[bounds.minX,bounds.maxZ]],elevation:-.14,thickness:.28,structuralRole:'inter-floor-slab',openings:[],geometryEdited:true});
+ const surfaceId='surface-'+room.floorSlabId;floor.floorSurfaces=floor.floorSurfaces.filter(surface=>surface.roomId!==room.id&&surface.sourceSlabId!==room.floorSlabId);
+ floor.floorSurfaces.push({id:surfaceId,sourceSlabId:room.floorSlabId,floorId:floor.id,roomId:room.id,polygon:[[bounds.minX,bounds.minZ],[bounds.maxX,bounds.minZ],[bounds.maxX,bounds.maxZ],[bounds.minX,bounds.maxZ]],elevation:-.14,thickness:.28,structuralRole:'inter-floor-slab',openings:[],geometryEdited:true});
 }
 function create(house,placed=[],onCommit=()=>{}){
  const history=[],future=[];let restoring=false,groupStart=null;
@@ -122,7 +122,7 @@ function create(house,placed=[],onCommit=()=>{}){
   const axis=side==='left'||side==='right'?0:1,oldValue=side==='back'?oldBounds.minZ:side==='front'?oldBounds.maxZ:side==='left'?oldBounds.minX:oldBounds.maxX,newValue=side==='back'?nextBounds.minZ:side==='front'?nextBounds.maxZ:side==='left'?nextBounds.minX:nextBounds.maxX;
   const movePoint=point=>{if(Math.abs(finite(point[axis])-oldValue)<EPS)point[axis]=newValue};
   for(const segment of floor.wallSegments||[])if(segment.roomId===room.id){if(Array.isArray(segment.start))movePoint(segment.start);if(Array.isArray(segment.end))movePoint(segment.end)}
-  for(const surface of floor.floorSurfaces||[])if(surface.legacyRoomId===room.id)for(const point of surface.polygon||[])movePoint(point);
+  for(const surface of floor.floorSurfaces||[])if(surface.roomId===room.id)for(const point of surface.polygon||[])movePoint(point);
  }
  function resizeEdge(roomId,side,delta){
   if(!sides.includes(side))return {ok:false,reason:'未知墙面'};
@@ -242,15 +242,15 @@ function create(house,placed=[],onCommit=()=>{}){
   });
  }
  function deleteFloorSlab(roomId,surfaceId=null){
-  return commit('delete-floor-slab',(h)=>{const found=findRoom(h,roomId);if(!found)return '找不到地板所属房间';const surface=found.floor.floorSurfaces?.find(item=>surfaceId?item.id===surfaceId:(item.legacyRoomId===roomId||item.sourceSlabId===found.room.floorSlabId));if(!surface)return '找不到地板';if(surface.suppressedByUser)return '地板已经拆除';surface.suppressedByUser=true;return true},[roomId]);
+  return commit('delete-floor-slab',(h)=>{const found=findRoom(h,roomId);if(!found)return '找不到地板所属房间';const surface=found.floor.floorSurfaces?.find(item=>surfaceId?item.id===surfaceId:(item.roomId===roomId||item.sourceSlabId===found.room.floorSlabId));if(!surface)return '找不到地板';if(surface.suppressedByUser)return '地板已经拆除';surface.suppressedByUser=true;return true},[roomId]);
  }
  function restoreFloorSlab(roomId){
-  return commit('restore-floor-slab',(h)=>{const found=findRoom(h,roomId);if(!found)return '找不到地板所属房间';const surface=found.floor.floorSurfaces?.find(item=>item.legacyRoomId===roomId||item.sourceSlabId===found.room.floorSlabId);if(!surface)return '找不到地板';surface.suppressedByUser=false;return true});
+  return commit('restore-floor-slab',(h)=>{const found=findRoom(h,roomId);if(!found)return '找不到地板所属房间';const surface=found.floor.floorSurfaces?.find(item=>item.roomId===roomId||item.sourceSlabId===found.room.floorSlabId);if(!surface)return '找不到地板';surface.suppressedByUser=false;return true});
  }
  function setFloorSlabEdge(roomId,side,worldCoordinate){
   if(!sides.includes(side))return {ok:false,reason:'未知地板边界'};
   return commit('resize-floor-slab-edge',(h)=>{
-   const found=findRoom(h,roomId);if(!found)return '找不到地板所属房间';const surface=found.floor.floorSurfaces?.find(item=>item.legacyRoomId===roomId||item.sourceSlabId===found.room.floorSlabId);
+   const found=findRoom(h,roomId);if(!found)return '找不到地板所属房间';const surface=found.floor.floorSurfaces?.find(item=>item.roomId===roomId||item.sourceSlabId===found.room.floorSlabId);
    if(!surface||surface.suppressedByUser)return '当前地板不存在';
    const polygon=surface.polygon.map(point=>point.slice()),axis=side==='left'||side==='right'?0:1,min=side==='left'||side==='back',coords=polygon.map(point=>point[axis]),edge=min?Math.min(...coords):Math.max(...coords),target=Math.round(finite(worldCoordinate)/GRID)*GRID,delta=target-edge;
    if(Math.abs(delta)<EPS)return '移动距离太小';const next=polygon.map(point=>{if(Math.abs(point[axis]-edge)<EPS)point[axis]+=delta;return point});
@@ -312,7 +312,7 @@ function create(house,placed=[],onCommit=()=>{}){
    if(axis==='x'){room.footprint.width=cut-b.minX;room.origin[0]=(b.minX+cut)/2;second.footprint.width=b.maxX-cut;second.origin[0]=(cut+b.maxX)/2}
    else{room.footprint.depth=cut-b.minZ;room.origin[2]=(b.minZ+cut)/2;second.footprint.depth=b.maxZ-cut;second.origin[2]=(cut+b.maxZ)/2}
    room.layoutMode='rectilinear';second.layoutMode='rectilinear';delete room.topologyPolygon;delete room.topologyPolygons;delete second.topologyPolygon;delete second.topologyPolygons;
-   floor.wallSegments=(floor.wallSegments||[]).filter(segment=>segment.roomId!==oldId);floor.floorSurfaces=(floor.floorSurfaces||[]).filter(surface=>surface.legacyRoomId!==oldId);floor.ceilings=(floor.ceilings||[]).filter(item=>item.roomId!==oldId);
+   floor.wallSegments=(floor.wallSegments||[]).filter(segment=>segment.roomId!==oldId);floor.floorSurfaces=(floor.floorSurfaces||[]).filter(surface=>surface.roomId!==oldId);floor.ceilings=(floor.ceilings||[]).filter(item=>item.roomId!==oldId);
    room.floorSlabId=oldId+'-floor';room.ceilingId=oldId+'-ceiling';floor.rooms.push(second);
    seedCanonicalRoomGeometry(floor,room,roomRect(room));seedCanonicalRoomGeometry(floor,second,roomRect(second),axis==='x'?'left':'back');
    for(const target of [room,second])floor.ceilings.push({id:target.ceilingId,roomId:target.id,center:[target.origin[0],finite(floor.wallHeight,4.8)-.02,target.origin[2]],size:[target.footprint.width,.12,target.footprint.depth],displayMode:'controlled-by-active-floor'});
@@ -329,7 +329,7 @@ function mergeRooms(roomAId,roomBId){
    else if(sameX&&(Math.abs(A.maxZ-B.minZ)<EPS||Math.abs(B.maxZ-A.minZ)<EPS))rect={minX:A.minX,maxX:A.maxX,minZ:Math.min(A.minZ,B.minZ),maxZ:Math.max(A.maxZ,B.maxZ)};else return '只有完整共边且边界对齐的两个房间可以合并';
    const floor=a.floor,keep=a.room,remove=b.room,customSegments=(floor.wallSegments||[]).filter(segment=>(segment.roomId===keep.id||segment.roomId===remove.id)&&segment.kind==='custom'),openingSides=new Map(floor.openings.filter(o=>o.roomId===keep.id||o.roomId===remove.id).map(o=>[o.id,openingWallSide(floor,o)]));
    keep.origin=[(rect.minX+rect.maxX)/2,0,(rect.minZ+rect.maxZ)/2];keep.footprint={width:rect.maxX-rect.minX,depth:rect.maxZ-rect.minZ};keep.layoutMode='rectilinear';
-   floor.rooms=floor.rooms.filter(r=>r.id!==remove.id);floor.wallSegments=(floor.wallSegments||[]).filter(segment=>segment.roomId!==keep.id&&segment.roomId!==remove.id);floor.floorSurfaces=(floor.floorSurfaces||[]).filter(surface=>surface.legacyRoomId!==keep.id&&surface.legacyRoomId!==remove.id);floor.ceilings=(floor.ceilings||[]).filter(item=>item.roomId!==keep.id&&item.roomId!==remove.id);
+   floor.rooms=floor.rooms.filter(r=>r.id!==remove.id);floor.wallSegments=(floor.wallSegments||[]).filter(segment=>segment.roomId!==keep.id&&segment.roomId!==remove.id);floor.floorSurfaces=(floor.floorSurfaces||[]).filter(surface=>surface.roomId!==keep.id&&surface.roomId!==remove.id);floor.ceilings=(floor.ceilings||[]).filter(item=>item.roomId!==keep.id&&item.roomId!==remove.id);
    keep.openingIds=[];floor.openings.filter(o=>o.roomId===remove.id).forEach(o=>{o.roomId=keep.id;o.wallId=keep.id+'-wall-'+(openingSides.get(o.id)||'back')});
    p.filter(x=>x.room===remove.id).forEach(x=>{x.room=keep.id});p.filter(x=>x.room===keep.id&&x.wallSide).forEach(item=>{item.wallOffset=item.wallSide==='back'||item.wallSide==='front'?finite(item.x)-keep.origin[0]:finite(item.z)-keep.origin[2]});
    floor.openings.filter(o=>o.roomId===keep.id).forEach(o=>{const item=p.find(x=>x.id===o.sourceObjectId),side=openingSides.get(o.id)||'back';o.wallId=keep.id+'-wall-'+side;if(item)o.offset=item.wallOffset??(side==='back'||side==='front'?item.x-keep.origin[0]:item.z-keep.origin[2]);if(!keep.openingIds.includes(o.id))keep.openingIds.push(o.id)});
@@ -449,7 +449,7 @@ function mergeRooms(roomAId,roomBId){
    if((h.stairs||[]).some(item=>item.upperRoomId===upperRoom.id))return '该房间已经有楼梯洞口，请先调整现有楼梯';
    const stairId=id('stair'),stair={id:stairId,lowerFloorId:lower.id,upperFloorId:upper.id,lowerRoomId:room.id,upperRoomId:upperRoom.id,origin:[x,0,z],width:w,run:length,direction:dir,rise:finite(upper.elevation)-finite(lower.elevation),steps:Math.max(6,Math.min(24,Math.round((finite(upper.elevation)-finite(lower.elevation))/.18))),opening:{width:holeWidth,depth:holeDepth,center:[holeCenterX,holeCenterZ]}};
    h.stairs=Array.isArray(h.stairs)?h.stairs:[];h.stairs.push(stair);
-   const surface=upper.floorSurfaces?.find(item=>item.legacyRoomId===upperRoom.id||item.sourceSlabId===upperRoom.floorSlabId);
+   const surface=upper.floorSurfaces?.find(item=>item.roomId===upperRoom.id||item.sourceSlabId===upperRoom.floorSlabId);
    if(!surface)return '上层房间缺少楼板，无法创建楼梯洞口';
    surface.openings=Array.isArray(surface.openings)?surface.openings:[];surface.openings.push({stairId,center:stair.opening.center.slice(),size:[stair.opening.width,stair.opening.depth]});
    window.ArdayHouseData?.linkCeilingSurfaces?.(h);return true;
@@ -469,7 +469,7 @@ function mergeRooms(roomAId,roomBId){
    const holeRun=Math.min(run*.58,2.25),holeWidth=rotated?holeRun:width+.28,holeDepth=rotated?width+.28:holeRun,angle=direction*Math.PI/180,holeCenter=[origin[0]-Math.sin(angle)*run*.22,origin[2]-Math.cos(angle)*run*.22];
    const ub=roomRect(upperRoom);
    if(holeCenter[0]-holeWidth/2<ub.minX+.02||holeCenter[0]+holeWidth/2>ub.maxX-.02||holeCenter[1]-holeDepth/2<ub.minZ+.02||holeCenter[1]+holeDepth/2>ub.maxZ-.02)return '调整后的楼梯洞口超出上层楼板范围';
-   const surface=upper.floorSurfaces?.find(item=>item.legacyRoomId===upperRoom.id||item.sourceSlabId===upperRoom.floorSlabId);if(!surface)return '上层楼板不存在';
+   const surface=upper.floorSurfaces?.find(item=>item.roomId===upperRoom.id||item.sourceSlabId===upperRoom.floorSlabId);if(!surface)return '上层楼板不存在';
    const openings=Array.isArray(surface.openings)?surface.openings:[],opening=openings.find(item=>item.stairId===stairId);
    if(!opening)return '楼梯对应的楼板洞口不存在';
    stair.width=width;stair.run=run;stair.direction=direction;stair.origin=origin;stair.opening={width:holeWidth,depth:holeDepth,center:holeCenter};
@@ -479,7 +479,7 @@ function mergeRooms(roomAId,roomBId){
  function deleteStaircase(stairId){
   return commit('delete-staircase',(h)=>{
    const index=(h.stairs||[]).findIndex(item=>item.id===stairId);if(index<0)return '找不到楼梯';
-   const stair=h.stairs[index],upper=findFloor(h,stair.upperFloorId),surface=upper?.floorSurfaces?.find(item=>item.legacyRoomId===stair.upperRoomId);
+   const stair=h.stairs[index],upper=findFloor(h,stair.upperFloorId),surface=upper?.floorSurfaces?.find(item=>item.roomId===stair.upperRoomId);
    if(surface)surface.openings=(surface.openings||[]).filter(item=>item.stairId!==stairId);
    h.stairs.splice(index,1);return true;
   });
@@ -499,7 +499,7 @@ function mergeRooms(roomAId,roomBId){
    if(ids.has(room.id))errors.push('重复房间ID：'+room.id);ids.add(room.id);
    const invalid=validateRoom(room);if(invalid)errors.push(room.name+'：'+invalid);
    for(const side of sides)if(!(floor.wallSegments||[]).some(segment=>segment.roomId===room.id&&segment.legacySide===side))errors.push(room.name+'缺少'+side+'墙');
-   if(!(floor.floorSurfaces||[]).some(surface=>surface.legacyRoomId===room.id||surface.sourceSlabId===room.floorSlabId))errors.push(room.name+'缺少楼板');
+   if(!(floor.floorSurfaces||[]).some(surface=>surface.roomId===room.id||surface.sourceSlabId===room.floorSlabId))errors.push(room.name+'缺少楼板');
   }
   for(const floor of house.floors||[])for(const segment of floor.wallSegments||[])if(segment.kind==='custom'){
    const room=floor.rooms?.find(item=>item.id===segment.roomId),bounds=room&&roomRect(room),a=segment.start,b=segment.end,length=a&&b?Math.hypot(Number(b[0])-Number(a[0]),Number(b[1])-Number(a[1])):0;
@@ -520,7 +520,7 @@ function mergeRooms(roomAId,roomBId){
    const p=stair.origin||[0,0,0],rotated=[90,270].includes(Number(stair.direction)),halfW=(rotated?finite(stair.run,3.6):finite(stair.width,1.2))/2,halfD=(rotated?finite(stair.width,1.2):finite(stair.run,3.6))/2,lb=roomRect(lowerRoom),hole=stair.opening||{},center=hole.center||[finite(p[0]),finite(p[2])-finite(stair.run,3.6)*.22],hw=finite(hole.width,finite(stair.width,1.2)+.28)/2,hd=finite(hole.depth,2.1)/2,ub=roomRect(upperRoom);
    if(finite(p[0])-halfW<lb.minX+.3||finite(p[0])+halfW>lb.maxX-.3||finite(p[2])-halfD<lb.minZ+.3||finite(p[2])+halfD>lb.maxZ-.3)errors.push('楼梯 '+stair.id+' 超出下层房间边界');
    if(finite(center[0])-hw<ub.minX+.02||finite(center[0])+hw>ub.maxX-.02||finite(center[1])-hd<ub.minZ+.02||finite(center[1])+hd>ub.maxZ-.02)errors.push('楼梯 '+stair.id+' 的楼板洞口超出上层房间');
-   const surface=upper.floorSurfaces?.find(item=>item.legacyRoomId===upperRoom.id||item.sourceSlabId===upperRoom.floorSlabId);
+   const surface=upper.floorSurfaces?.find(item=>item.roomId===upperRoom.id||item.sourceSlabId===upperRoom.floorSlabId);
    if(!surface||!(surface.openings||[]).some(x=>x.stairId===stair.id))errors.push('楼梯 '+stair.id+' 缺少对应的楼板洞口');
   }
   return {ok:errors.length===0,errors};
