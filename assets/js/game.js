@@ -2697,6 +2697,7 @@ function initArday3D(){
    return mesh;
   }
   function buildArchitecturalWall(parent,wall,material,openings){
+   if(wall?.suppressedBySharedBoundary)return [];
    const segments=window.ArdayHouseData.getWallSegments(wall,openings);
    return segments.map(segment=>buildArchitecturalBox(parent,segment,material,'wall-segment'));
   }
@@ -3391,8 +3392,9 @@ function persistFurniture(item){
   function refreshDyePalette(){dyePalette.replaceChildren();const item=selectedFurniture;dyePalette.hidden=!(item?.owned&&item.dyeMaterials?.length);if(dyePalette.hidden)return;dyeColors.forEach(([name,color])=>{const b=document.createElement('button');b.type='button';b.className='dye-swatch';b.style.setProperty('--swatch',color);b.setAttribute('aria-label',name);b.title=name;b.setAttribute('aria-pressed',item.dyeColor===parseInt(color.slice(1),16));b.onclick=()=>{const hex=parseInt(color.slice(1),16);item.dyeMaterials.forEach(material=>material.color.setHex(hex));item.dyeColor=hex;const saved=s.placed.find(x=>x.id===item.id);if(saved)saved.dyeColor=hex;save();refreshDyePalette()};dyePalette.appendChild(b)})}
   rotateFurnitureButton.onclick=()=>{
    const item=selectedFurniture;if(!item){toast('请先选中一件家具');return}
-   arday3D?.houseEditor?.beginGroup?.();const next=item.group.rotation.y+Math.PI/12;
+   const next=item.group.rotation.y+Math.PI/12;
    if(!canPlaceFurnitureWithSupports(item,item.group.position.x,item.group.position.z,next,item.group.position.y)){toast('这个方向会超出房间或与其他家具碰撞');return}
+   arday3D?.houseEditor?.beginGroup?.();
    const ox=item.group.position.x,oy=item.group.position.y,oz=item.group.position.z,oa=item.group.rotation.y;
    item.group.rotation.y=next;moveSupportedFurniture(item,ox,oy,oz,oa);persistFurniture(item);persistSupportedChildren(item);arday3D?.houseEditor?.moveObject?.(item.id,{x:item.group.position.x,y:item.group.position.y,z:item.group.position.z,rotation:item.group.rotation.y,wallSide:item.wallSide,wallOffset:item.wallAxis?wallOffset(item):undefined});arday3D?.houseEditor?.endGroup?.();updateFurnitureHotspots();
   };
@@ -3673,6 +3675,7 @@ function persistFurniture(item){
   canvas.style.touchAction='none';canvas.style.pointerEvents='none';
   gestureSurface.style.touchAction='none';
   gestureSurface.addEventListener('pointerdown',e=>{
+   if((wallDrag&&wallDrag.pointerId!==e.pointerId)||(furnitureDrag&&furnitureDrag.pointerId!==e.pointerId)){e.preventDefault();return}
    if(e.target.closest('button,[role="button"],input,select,textarea,a,.calendar-view,.drawer,.decorate-tools'))return;
    if(e.pointerType==='mouse'&&e.button!==0)return;
    sceneDismissTap=$('drawer').classList.contains('furniture-drawer')&&$('drawer').classList.contains('open')?{pointerId:e.pointerId,x:e.clientX,y:e.clientY}:null;
@@ -4160,7 +4163,7 @@ if(moving)phase+=dt*9;
    }
   });
   updateDaylight(true);applyInkOutlines(scene);
-  function cancelGesture(){if(wallDrag){wallDrag=null;wallDragRoomId=null;arday3D?.houseEditor?.cancelGroup?.()}pointers.forEach((_,id)=>{try{if(gestureSurface.hasPointerCapture(id))gestureSurface.releasePointerCapture(id)}catch(_){}});pointers.clear();drag=null;doorTap=null;pinchStart=0;inertiaTheta=0;inertiaPhi=0;dragVelocityTheta=0;dragVelocityPhi=0}
+  function cancelGesture(){if(wallDrag||furnitureDrag){wallDrag=null;wallDragRoomId=null;const activeFurnitureDrag=furnitureDrag;furnitureDrag=null;if(!activeFurnitureDrag?.item?.pendingPlacement)arday3D?.houseEditor?.cancelGroup?.()}pointers.forEach((_,id)=>{try{if(gestureSurface.hasPointerCapture(id))gestureSurface.releasePointerCapture(id)}catch(_){}});pointers.clear();drag=null;doorTap=null;pinchStart=0;inertiaTheta=0;inertiaPhi=0;dragVelocityTheta=0;dragVelocityPhi=0}
   arday3D={scene,camera,renderer,host,kitchen,bedroom,living,houseEditor:window.ArdayHouseEditor.create(window.ArdayHouseData.migrate(s),s.placed,({house,placed,preview})=>{s.house=house;s.placed=placed;refreshHouseArchitecture();if(!preview)save()}),updateActivity,resize,setRoom,setActiveFloor,showCharacterTap,showStatGain,consumePlacedMeal:id=>{const item=furnitureRegistry.find(x=>x.id===id);if(!item)return false;if(selectedFurniture===item){selectedFurniture=null;rotateFurnitureButton.disabled=true;removeFurnitureButton.disabled=true;refreshDyePalette()}disposeFurnitureResources(item.group);item.group.parent?.remove(item.group);item.button?.remove();furnitureRegistry.splice(furnitureRegistry.indexOf(item),1);s.placed=s.placed.filter(x=>x.id!==id);save();updateFurnitureHotspots();return true},applyRoomFinish:(id)=>{if(roomMode==='hall'||(!id.startsWith('buy-wallpaper-')&&!id.startsWith('buy-floor-')))return false;const room=roomMode,root=room==='bedroom'?bedroom:room==='kitchen'?kitchen:room==='bathroom'?bathroom:living,finishes=s.roomFinishes||(s.roomFinishes={}),finish=finishes[room]||(finishes[room]={floor:'buy-floor-oak-plank',wallpaper:'buy-wallpaper-warm-white'});if(id.startsWith('buy-wallpaper-')){finish.wallpaper=id;applyWallpaperToRoom(root,id)}else{finish.floor=id;applyFloorToRoom(root,id)}return room} ,getRoom:()=>roomMode,getFurnitureById:id=>furnitureRegistry.find(item=>String(item.id)===String(id))||null,selectFurnitureById:id=>{const item=furnitureRegistry.find(x=>x.id===id);if(item)selectFurniture(item)},placeOwnedFurniture:entity=>{if(!entity||typeof entity!=='object'||!entity.id||!entity.name)return false;const targetRoom=roomMode==='hall'?'living':roomMode;if(roomMode==='hall')enterRoomFromDoor('living');const item=createOwnedFurniture(entity.name,{...entity,room:targetRoom});if(!item)return false;if(item.pendingPlacement){item.pendingEntity={...entity};s.inventory.push({...entity});}selectFurniture(item);if(item.pendingPlacement){decorating=true;stage.classList.add('editing');$('decorate').textContent='完成装修';pendingPlacementTools.style.display='flex';}updateFurnitureHotspots();return true},raf:0};
   const decorateTools=document.createElement('div');decorateTools.className='decorate-tools';Object.assign(decorateTools.style,{gap:'5px',maxWidth:'calc(100% - 16px)',flexWrap:'wrap',right:'8px',bottom:'8px'});
   const pendingPlacementTools=document.createElement('div');pendingPlacementTools.className='furniture-placement-confirm';pendingPlacementTools.style.display='none';
