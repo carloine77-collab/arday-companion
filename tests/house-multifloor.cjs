@@ -760,6 +760,32 @@ test("room geometry rebuild preserves multiple topology faces instead of filling
  assert.deepEqual(Array.from(surfaces[1].polygon,p=>Array.from(p)),room.topologyPolygons[1]);
 });
 
+test("split-room operation creates two independently editable room footprints and floor surfaces",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living");
+ const bounds=context.ArdayHouseEditor.roomRect(room),cut=(bounds.minX+bounds.maxX)/2,editor=context.ArdayHouseEditor.create(house,state.placed);
+ const result=editor.splitRoom(room.id,"x",cut);
+ assert.equal(result.ok,true,result.reason);
+ const splitRooms=floor.rooms.filter(item=>item.roomStackId===room.roomStackId);
+ assert.equal(splitRooms.length,2);
+ for(const item of splitRooms){
+  assert.ok((floor.floorSurfaces||[]).some(surface=>surface.roomId===item.id&&surface.polygon?.length>=3));
+  assert.ok((floor.ceilings||[]).some(ceiling=>ceiling.roomId===item.id));
+  const b=context.ArdayHouseEditor.roomRect(item);
+  assert.ok(Math.abs((b.maxX-b.minX)-item.footprint.width)<.001);
+ }
+});
+test("floor switch is shared by play/build and room divider is an explicit one-shot tool",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ const html=fs.readFileSync(path.join(process.cwd(),"index.html"),"utf8");
+ assert.match(game,/const wallCreationButton=document\.createElement\('button'\)/);
+ assert.match(game,/buildFloorSwitch\.append\(floorDisplayButton,createFloorButton,wallCreationButton\)/);
+ assert.match(game,/const visible=roomMode!=='hall'&&!drawerOpen&&!calendarOpen;/);
+ assert.match(game,/getRoomDividerLine\(state,point\)/);
+ assert.match(game,/houseEditor\?\.splitRoom\?\.\(state\.roomId,line\.axis,line\.coordinate\)/);
+ assert.doesNotMatch(game,/doorDestination|openDoorWheel|updateDoorDestinationLabel/);
+ assert.doesNotMatch(html,/id="roomLabel"|class="room-label"/);
+ assert.match(game,/getFurnitureParent:roomId=>roomSceneRoots\.has\(roomId\)\?scene:null/);
+});
 test("bottom edit button cycles decorate, build, then play without a top mode bar",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.doesNotMatch(game,/edit-mode-switch|editModeBar/);
