@@ -554,3 +554,15 @@ test("build mode exposes polygon vertex handles and routes edits through the hou
  assert.match(source,/if\(building\)return;if\(decorating\)\{selectFurniture\(item\)/);
  assert.doesNotMatch(source,/house-build-header/);
 });
+
+
+test("editor deletes the selected floor surface by canonical surface ID",()=>{
+ const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),source=floor.floorSurfaces.find(item=>item.legacyRoomId==="living");
+ const extra=context.ArdayHouseTopology.createFloorSurface(floor,source.polygon,{id:"living-extra-surface",roomId:room.id});
+ assert.equal(extra.ok,true);
+ const editor=context.ArdayHouseEditor.create(house,state.placed);
+ assert.equal(editor.deleteFloorSlab(room.id,extra.surface.id).ok,true);
+ const surfaces=house.floors[0].floorSurfaces;
+ assert.equal(surfaces.find(item=>item.id===extra.surface.id).suppressedByUser,true);
+ assert.equal(surfaces.find(item=>item.id===source.id).suppressedByUser,false);
+});
