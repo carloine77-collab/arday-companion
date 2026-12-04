@@ -30,7 +30,7 @@ test("service worker shell remains valid JavaScript", () => {
 test("legacy save migration preserves first-floor rooms and placed objects", () => {
   const state = createLegacyState();
   const house = context.ArdayHouseData.migrate(state);
-  assert.equal(house.schemaVersion, 5);
+  assert.equal(house.schemaVersion, 6);
   assert.equal(house.floors.length, 1);
   assert.deepEqual(
     Array.from(house.floors[0].rooms, room => room.legacySceneKey).sort(),
@@ -447,7 +447,7 @@ test("closed free wall loops create topology rooms without roomRect",()=>{
 });
 test("canonical floor polygons and wall coordinates survive JSON save-load",()=>{
  const state=createLegacyState();context.ArdayHouseData.migrate(state);const floor=state.house.floors[0],surface=floor.floorSurfaces[0],polygon=[[0,0],[4,0],[4,1],[1,1],[1,4],[0,4]];
- surface.polygon=polygon.map(p=>p.slice());surface.geometryEdited=true;const walls=floor.wallSegments.map(s=>[s.id,s.start.slice(),s.end.slice()]);floor.rooms[0].footprint.width=22;
+ surface.polygon=polygon.map(p=>p.slice());surface.geometryEdited=true;const walls=Array.from(floor.wallSegments,s=>[s.id,Array.from(s.start),Array.from(s.end)]);floor.rooms[0].footprint.width=22;
  const loaded=JSON.parse(JSON.stringify(state));context.ArdayHouseData.migrate(loaded);const restored=loaded.house.floors[0];
  assert.deepEqual(Array.from(restored.floorSurfaces[0].polygon,p=>Array.from(p)),polygon);assert.deepEqual(Array.from(restored.wallSegments,s=>[s.id,Array.from(s.start),Array.from(s.end)]),walls);
  assert.equal(restored.rooms[0].footprint.width,22);assert.ok(Math.abs(context.ArdayHouseTopology.surfaceArea(restored.floorSurfaces[0])-7)<.001);
