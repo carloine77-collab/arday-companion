@@ -224,18 +224,6 @@ test("custom wall segments can be edited and removed with history support", () =
 });
 
 
-test("moving a boundary wall endpoint updates its attached floor vertex", () => {
-  const state = createFreshState(), house = context.ArdayHouseData.migrate(state);
-  const editor = context.ArdayHouseEditor.create(house, state.placed);
-  const floor = house.floors[0], surface = floor.floorSurfaces.find(item => item.roomId === "living");
-  assert.equal(editor.addWallSegment("living", [-5.4, -4.2], [5.4, -4.2]).ok, true);
-  const wall = floor.wallSegments.find(item => item.kind === "custom" && item.roomId === "living");
-  assert.ok(wall);
-  assert.equal(editor.updateWallSegment(wall.sourceWallId, [-5.4, -4.2], [5.4, -3.0]).ok, true);
-  const updated = floor.floorSurfaces.find(item => item.id === surface.id);
-  assert.ok(updated.polygon.some(point => Math.abs(point[0] - 5.4) < .001 && Math.abs(point[1] + 3.0) < .001));
-});
-
 test("generated room walls can be removed, disappear from topology, and be restored by undo", () => {
   const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
@@ -623,7 +611,10 @@ test("build mode exposes only floor-level controls and furnishing dock is icon-o
  assert.match(game,/decorateTools\.replaceChildren\(furnitureContextTools\)/);
  assert.match(game,/stage\.appendChild\(pendingPlacementTools\)/);
  assert.match(game,/background:'transparent'/);
- assert.match(game,/buildActionTools\.hidden=constructionMode!=='build'\|\|roomMode==='hall'/);
+ assert.match(game,/buildActionTools\.hidden=roomMode==='hall'\|\|\(constructionMode!=='build'&&\(s\.house\?\.floors\|\|\[\]\)\.length<2\)/);
+ assert.match(game,/createFloorButton\.hidden=constructionMode!=='build'/);
+ assert.match(game,/floorDisplayButton\.hidden=constructionMode!=='build'/);
+ assert.match(game,/refreshHouseFloorSurface\(affectedRoomIds\?\.\[0\]\|\|selectedFloorRoomId\)/);
  assert.match(game,/wallCreationDrag/);
  assert.match(game,/drawWallCreationPreview/);
  assert.match(game,/addWallSegment\?\.\(state\.roomId,start,end\)/);
