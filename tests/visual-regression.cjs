@@ -114,7 +114,7 @@ const viewports = [
 
       if (viewport.name === "desktop-1440x900") {
         const beforeReload = await page.evaluate(() => {
-          const raw = localStorage.getItem("arday-save-v2");
+          const raw = localStorage.getItem("arday-save-v3");
           if (!raw) return { ok: false, reason: "main save is missing" };
           const state = JSON.parse(raw), house = state.house;
           if (!house || !Array.isArray(house.floors)) return { ok: false, reason: "house floors are missing" };
@@ -130,7 +130,7 @@ const viewports = [
             furniture: (value.placed || []).map(item => [item.id, item.room, item.x, item.y, item.z, item.rotation, item.wallSide, item.wallOffset]).sort((a,b) => String(a[0]).localeCompare(String(b[0])))
           });
           house.metadata = { ...(house.metadata || {}), viewportPersistenceMarker: "arday-refresh-roundtrip-v1" };
-          localStorage.setItem("arday-save-v2", JSON.stringify(state));
+          localStorage.setItem("arday-save-v3", JSON.stringify(state));
           return { ok: true, fingerprint: fingerprint(state) };
         });
         if (!beforeReload.ok) {
@@ -139,7 +139,7 @@ const viewports = [
           await page.reload({ waitUntil: "domcontentloaded", timeout: 45000 });
           await page.waitForTimeout(2500);
           const afterReload = await page.evaluate(() => {
-            const raw = localStorage.getItem("arday-save-v2");
+            const raw = localStorage.getItem("arday-save-v3");
             if (!raw) return { ok: false, reason: "main save disappeared after reload" };
             const state = JSON.parse(raw);
             const fingerprint = value => JSON.stringify({
