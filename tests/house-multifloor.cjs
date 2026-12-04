@@ -49,6 +49,27 @@ test("fresh house initialization creates one canonical room and discards old par
   assert.equal(state.placed.some(item => item.id === 'obsolete-bedroom-sofa'), false);
 });
 
+test("missing room geometry uses the six-by-six build-grid default", () => {
+  const state = createFreshState();
+  const house = context.ArdayHouseData.migrate(state);
+  const room = house.floors[0].rooms[0];
+  room.footprint = undefined;
+  context.ArdayHouseData.migrate(state);
+  assert.equal(room.footprint.width, 7.2);
+  assert.equal(room.footprint.depth, 7.2);
+  room.footprint = undefined;
+  const bounds = context.ArdayHouseEditor.roomRect(room);
+  assert.equal(bounds.minX, -3.6);
+  assert.equal(bounds.maxX, 3.6);
+  assert.equal(bounds.minZ, -3.6);
+  assert.equal(bounds.maxZ, 3.6);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  assert.equal(editor.createFloor("floor-1").ok, true);
+  const upper = house.floors.find(floor => floor.name === "2层");
+  assert.equal(upper.rooms[0].footprint.width, 7.2);
+  assert.equal(upper.rooms[0].footprint.depth, 7.2);
+});
+
 test("starter expansion pricing counts new 1.2m floor modules and uses marginal tiers", () => {
   const before={minX:-3.6,maxX:3.6,minZ:-3.6,maxZ:3.6};
   const after={minX:-4.8,maxX:3.6,minZ:-3.6,maxZ:3.6};
