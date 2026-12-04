@@ -4359,13 +4359,17 @@ if(moving)phase+=dt*9;
     const option=document.createElement('option');option.value=floor.id;option.textContent=floor.name||((index+1)+'层');floorTools.append(option);
    });
    floorTools.value=activeFloorId;
+   const topFloor=orderedFloors[orderedFloors.length-1];
+   deleteFloorButton.disabled=orderedFloors.length<=1||topFloor?.id!==activeFloorId;
+   deleteFloorButton.style.opacity=deleteFloorButton.disabled?'.45':'1';
    const currentFloor=s.house?.floors?.find(floor=>floor.id===activeFloorId),rooms=currentFloor?.rooms||[];
    const preferred=rooms.find(room=>room.id===activeBuildRoomId)||rooms.find(room=>room.legacySceneKey===roomMode||room.id===roomMode)||rooms[0];
    activeBuildRoomId=preferred?.id||null;
   };
   floorTools.onchange=()=>{if(setActiveFloor(floorTools.value)){activeBuildRoomId=s.house.floors.find(item=>item.id===floorTools.value)?.rooms?.find(room=>room.legacySceneKey===roomMode||room.id===roomMode)?.id||s.house.floors.find(item=>item.id===floorTools.value)?.rooms?.[0]?.id||null;renderFloorButtons()}};
-  const createFloorButton=document.createElement('button'),createStairButton=document.createElement('button');
-  [[createFloorButton,'增建楼层'],[createStairButton,'建造楼梯']].forEach(([button,label])=>{button.type='button';button.textContent=label;Object.assign(button.style,{border:'0',borderRadius:'10px',padding:'8px 10px',fontFamily:'inherit',fontSize:'12px',background:'#e4d8c7',color:'#554839',touchAction:'manipulation'})});
+  const createFloorButton=document.createElement('button'),createStairButton=document.createElement('button'),deleteFloorButton=document.createElement('button');
+  [[createFloorButton,'+ 楼层','增建楼层'],[createStairButton,'+ 楼梯','建造楼梯'],[deleteFloorButton,'− 层','拆除最高楼层']].forEach(([button,label,aria])=>{button.type='button';button.textContent=label;button.setAttribute('aria-label',aria);button.title=aria;Object.assign(button.style,{border:'0',borderRadius:'9px',minHeight:'34px',padding:'0 9px',fontFamily:'inherit',fontSize:'11px',background:'#e4d8c7',color:'#554839',touchAction:'manipulation'})});
+  deleteFloorButton.onclick=()=>{const top=(s.house?.floors||[]).slice().sort((a,b)=>Number(a.elevation)-Number(b.elevation)).at(-1);if(!top||top.id!==activeFloorId)return toast('请先切换到最高楼层');const result=arday3D.houseEditor.deleteFloor(activeFloorId);if(!result.ok){toast(result.reason);return}const next=s.house.floors.slice().sort((a,b)=>Number(a.elevation)-Number(b.elevation)).at(-1);if(next)setActiveFloor(next.id);renderFloorButtons();toast('最高楼层已拆除')};
   createFloorButton.onclick=()=>{const result=arday3D.houseEditor.createFloor(activeFloorId);if(!result.ok){toast(result.reason);return}const top=s.house.floors.slice().sort((a,b)=>Number(b.elevation)-Number(a.elevation))[0];renderFloorButtons();if(top)setActiveFloor(top.id);renderFloorButtons();toast('已增建'+(top?.name||'楼层'))};
   createStairButton.onclick=()=>{
    const floor=s.house?.floors?.find(item=>item.id===activeFloorId),hasUpper=(s.house?.floors||[]).some(item=>Number(item.elevation)>Number(floor?.elevation));
@@ -4385,7 +4389,7 @@ if(moving)phase+=dt*9;
   [buildUndoButton,buildRedoButton].forEach(button=>Object.assign(button.style,{minWidth:'34px',minHeight:'34px',width:'34px',padding:'0',fontSize:'14px',borderRadius:'9px'}));
   createFloorButton.textContent='+ 楼层';createStairButton.textContent='+ 楼梯';
   Object.assign(buildHeader.style,{gap:'5px',minHeight:'34px'});
-  buildHeader.replaceChildren(buildTitle,floorTools,createFloorButton,createStairButton,buildUndoButton,buildRedoButton,rotateFurnitureButton,removeFurnitureButton,doorDestinationButton,dyePalette,pendingPlacementTools);
+  buildHeader.replaceChildren(buildTitle,floorTools,createFloorButton,deleteFloorButton,createStairButton,buildUndoButton,buildRedoButton,rotateFurnitureButton,removeFurnitureButton,doorDestinationButton,dyePalette,pendingPlacementTools);
   Object.assign(buildPanel.style,{display:'none',alignItems:'center',gap:'4px',minWidth:'0'});
   // Furniture remains manipulated in-place. Object-specific actions are not
   // part of the permanent construction toolbar.
