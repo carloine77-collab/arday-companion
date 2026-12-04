@@ -137,6 +137,11 @@ const viewports = [
       if (threeReady) {
       await page.locator("#decorate").evaluate(button => button.click());
       await page.locator(".decorate-tools").waitFor({ state: "visible", timeout: 15000 });
+      await page.screenshot({
+        path: path.join(outputDir, viewport.name + "-build-mode-entry.png"),
+        fullPage: false,
+        animations: "disabled"
+      });
       const buildUi = await page.evaluate(() => {
         const root = document.querySelector(".decorate-tools");
         const tabs = [...document.querySelectorAll(".house-build-tabs [data-build-tab]")];
