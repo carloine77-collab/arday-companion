@@ -162,7 +162,55 @@ const viewports = [
         await page.screenshot({ path:path.join(outputDir, viewport.name + "-decorate-click-failure.png"), fullPage:true }).catch(()=>{});
         throw error;
       }
-      await page.locator(".house-resize-handle").first().waitFor({ state: "visible", timeout: 5000 });
+      const furnishingMode = await page.evaluate(() => ({
+        mode: window.ArdayInteractionMode?.mode,
+        canFurniture: window.ArdayInteractionMode?.can("furniture"),
+        canArchitecture: window.ArdayInteractionMode?.can("architecture"),
+        canGameplay: window.ArdayInteractionMode?.can("gameplay"),
+        moveFurniture: window.ArdayInteractionMode?.can("moveFurniture"),
+        rotateFurniture: window.ArdayInteractionMode?.can("rotateFurniture"),
+        purchaseFurniture: window.ArdayInteractionMode?.can("purchaseFurniture"),
+        removeFurniture: window.ArdayInteractionMode?.can("removeFurniture"),
+        moveWall: window.ArdayInteractionMode?.can("moveWall"),
+        createWall: window.ArdayInteractionMode?.can("createWall")
+      }));
+      if (furnishingMode.mode !== "furnishing" || !furnishingMode.canFurniture || furnishingMode.canArchitecture || furnishingMode.canGameplay || !furnishingMode.moveFurniture || !furnishingMode.rotateFurniture || !furnishingMode.purchaseFurniture || !furnishingMode.removeFurniture || furnishingMode.moveWall || furnishingMode.createWall) {
+        problems.push("furnishing mode permissions are not exclusive: " + JSON.stringify(furnishingMode));
+      }
+      await decorateButton.click({ timeout: 5000 });
+      const buildMode = await page.evaluate(() => ({
+        mode: window.ArdayInteractionMode?.mode,
+        canFurniture: window.ArdayInteractionMode?.can("furniture"),
+        canArchitecture: window.ArdayInteractionMode?.can("architecture"),
+        canGameplay: window.ArdayInteractionMode?.can("gameplay"),
+        moveWall: window.ArdayInteractionMode?.can("moveWall"),
+        createWall: window.ArdayInteractionMode?.can("createWall"),
+        demolishWall: window.ArdayInteractionMode?.can("demolishWall"),
+        extendFloor: window.ArdayInteractionMode?.can("extendFloor"),
+        demolishFloor: window.ArdayInteractionMode?.can("demolishFloor"),
+        moveFurniture: window.ArdayInteractionMode?.can("moveFurniture"),
+        rotateFurniture: window.ArdayInteractionMode?.can("rotateFurniture"),
+        purchaseFurniture: window.ArdayInteractionMode?.can("purchaseFurniture"),
+        removeFurniture: window.ArdayInteractionMode?.can("removeFurniture")
+      }));
+      if (buildMode.mode !== "build" || buildMode.canFurniture || !buildMode.canArchitecture || buildMode.canGameplay || !buildMode.moveWall || !buildMode.createWall || !buildMode.demolishWall || !buildMode.extendFloor || !buildMode.demolishFloor || buildMode.moveFurniture || buildMode.rotateFurniture || buildMode.purchaseFurniture || buildMode.removeFurniture) {
+        problems.push("build mode permissions are not exclusive: " + JSON.stringify(buildMode));
+      }
+      try {
+        await page.locator(".house-resize-handle").first().waitFor({ state: "visible", timeout: 8000 });
+      } catch (error) {
+        const diagnostics = await page.evaluate(() => ({
+          mode: window.ArdayInteractionMode?.mode,
+          buttonMode: document.querySelector("#decorate")?.dataset.mode,
+          stageClass: document.querySelector(".stage")?.className,
+          canvas: (() => { const c=document.querySelector(".stage canvas"); if(!c)return null; const r=c.getBoundingClientRect(); return {width:c.width,height:c.height,rect:{x:r.x,y:r.y,width:r.width,height:r.height}}; })(),
+          status: document.querySelector(".stage .three-status")?.textContent || null,
+          handles: [...document.querySelectorAll(".house-resize-handle")].map(h=>({display:getComputedStyle(h).display,visibility:getComputedStyle(h).visibility,rect:(()=>{const r=h.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}})()})),
+          stageRect: (()=>{const r=document.querySelector(".stage").getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}})()
+        }));
+        console.error(`${viewport.name}: build handles not visible; pageErrors=${pageErrors.join(" | ")}; consoleErrors=${consoleErrors.join(" | ")}; diagnostics=${JSON.stringify(diagnostics)}`);
+        throw error;
+      }
       const buildUi = await page.evaluate(() => {
         const handles = [...document.querySelectorAll(".house-resize-handle")];
         const visibleHandles = handles.filter(button => getComputedStyle(button).display !== "none");
@@ -181,6 +229,16 @@ const viewports = [
       if (!buildUi.dockHidden) problems.push("the standalone build dock should remain hidden until a scene object is selected");
       if (!buildUi.structureToolsHidden || !buildUi.furnitureToolsHidden) problems.push("context actions should remain hidden before a scene selection");
       if (!buildUi.buildTitleRemoved) problems.push("the standalone build menu title is still present");
+      await decorateButton.click({ timeout: 5000 });
+      const normalMode = await page.evaluate(() => ({
+        mode: window.ArdayInteractionMode?.mode,
+        canFurniture: window.ArdayInteractionMode?.can("furniture"),
+        canArchitecture: window.ArdayInteractionMode?.can("architecture"),
+        canGameplay: window.ArdayInteractionMode?.can("gameplay")
+      }));
+      if (normalMode.mode !== "normal" || normalMode.canFurniture || normalMode.canArchitecture || !normalMode.canGameplay) {
+        problems.push("normal mode permissions are not exclusive: " + JSON.stringify(normalMode));
+      }
     }
     }
   } finally {
