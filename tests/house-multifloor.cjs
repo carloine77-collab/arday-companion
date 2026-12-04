@@ -872,3 +872,33 @@ test("floor controls remain in the lower-left strip with wall tool before the ad
  assert.match(css,/\.house-build-action-tools\{position:absolute;left:12px;right:auto;top:auto;bottom:12px;/);
  assert.doesNotMatch(html,/id="roomLabel"|class="room-label"/);
 });
+
+ 
+test("legacy initial room walls are trimmed to perpendicular wall centerlines",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),bounds=context.ArdayHouseEditor.roomRect(room);
+ for(const side of ["back","front"]){
+  const segments=floor.wallSegments.filter(segment=>segment.roomId===room.id&&segment.legacySide===side);
+  assert.ok(segments.length>0);
+  for(const segment of segments)for(const point of [segment.start,segment.end]){
+   assert.ok(point[0]>=bounds.minX-.001&&point[0]<=bounds.maxX+.001,"horizontal wall end must meet side-wall centerlines: "+side+" "+point);
+  }
+ }
+ for(const side of ["left","right"]){
+  const segments=floor.wallSegments.filter(segment=>segment.roomId===room.id&&segment.legacySide===side);
+  assert.ok(segments.length>0);
+  for(const segment of segments)for(const point of [segment.start,segment.end]){
+   assert.ok(point[1]>=bounds.minZ-.001&&point[1]<=bounds.maxZ+.001,"side wall end must meet front/back centerlines: "+side+" "+point);
+  }
+ }
+});
+
+test("construction mode cancels stair placement through the scene bridge and restores saved room finishes",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ const mode=game.match(/function setConstructionMode\(next\)\{([\s\S]*?)\n \}/)?.[1]||"";
+ assert.match(mode,/cancelPendingStairPlacement/);
+ assert.doesNotMatch(mode,/pendingStairPlacement/);
+ assert.match(game,/cancelPendingStairPlacement:\(\)=>\{/);
+ assert.match(game,/function applySavedRoomFinishesToRoot\(root,room\)/);
+ assert.match(game,/applySavedRoomFinishesToRoot\(root,room\)/);
+ assert.match(game,/function setFloorDisplayMode\(mode='play'\)\{[^}]*invalidateShadowMap\(\)/);
+});
