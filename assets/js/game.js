@@ -3889,7 +3889,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    }return false;}
   const constructionPointerHandlers={play:{beforeScene:handleNormalStairPointerDown,scene:handleNormalScenePointerDown},build:{scene:handleBuildModePointerDown},decorate:{scene:handleFurnishingModePointerDown}};
   gestureSurface.addEventListener('pointerdown',e=>{
-   if((wallDrag&&wallDrag.pointerId!==e.pointerId)||(furnitureDrag&&furnitureDrag.pointerId!==e.pointerId)){e.preventDefault();return}
+   if((wallDrag&&wallDrag.pointerId!==e.pointerId)||(floorVertexDrag&&floorVertexDrag.pointerId!==e.pointerId)||(furnitureDrag&&furnitureDrag.pointerId!==e.pointerId)){e.preventDefault();return}
    if(e.target.closest('button,[role="button"],input,select,textarea,a,.calendar-view,.drawer,.decorate-tools'))return;
    if(e.pointerType==='mouse'&&e.button!==0)return;
    sceneDismissTap=$('drawer').classList.contains('furniture-drawer')&&$('drawer').classList.contains('open')?{pointerId:e.pointerId,x:e.clientX,y:e.clientY}:null;
