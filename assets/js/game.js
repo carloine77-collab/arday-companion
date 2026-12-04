@@ -2481,8 +2481,34 @@ function initArday3D(){
   scene.environment=environmentTexture;
   host=document.createElement('div');host.className='three-scene';host.setAttribute('aria-label','Arday 三维生活场景，可拖动旋转视角');host.appendChild(renderer.domElement);stage.insertBefore(host,stage.firstChild);
   const hemi=new T.HemisphereLight(0xe8e3da,0x514b43,.58);scene.add(hemi);
+  // A low-intensity warm bounce softens the contrast without flattening room shadows.
+  const warmBounce=new T.DirectionalLight(0xffdfbd,.16);warmBounce.position.set(2.5,4,3.5);scene.add(warmBounce);
   const sun=new T.DirectionalLight(0xe8d9c2,.92);sun.position.set(-4,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-7;sun.shadow.camera.right=7;sun.shadow.camera.top=7;sun.shadow.camera.bottom=-7;sun.shadow.camera.near=.5;sun.shadow.camera.far=24;sun.shadow.bias=-.00012;sun.shadow.normalBias=.018;sun.shadow.radius=5;sun.shadow.camera.updateProjectionMatrix();scene.add(sun);
   const fill=new T.DirectionalLight(0xb8c2cb,.30);fill.position.set(5,4,-5);scene.add(fill);
+  // Sparse atmospheric motes: a small, deterministic field of soft light, not a dense particle cloud.
+  const moteCount=22,motePositions=new Float32Array(moteCount*3),motePhases=new Float32Array(moteCount),moteColors=new Float32Array(moteCount*3);
+  for(let i=0;i<moteCount;i++){
+   const a=i*2.399963229728653,r=.55+((i*37)%97)/97*2.25;
+   motePositions[i*3]=Math.cos(a)*r;
+   motePositions[i*3+1]=.38+((i*29)%89)/89*2.35;
+   motePositions[i*3+2]=Math.sin(a)*r;
+   motePhases[i]=(i*17%31)/31*Math.PI*2;
+   const c=new T.Color(i%5===0?0xb8d8ed:0xffe5b6);moteColors.set([c.r,c.g,c.b],i*3);
+  }
+  const moteGeometry=new T.BufferGeometry();
+  moteGeometry.setAttribute('position',new T.BufferAttribute(motePositions,3));
+  moteGeometry.setAttribute('aPhase',new T.BufferAttribute(motePhases,1));
+  moteGeometry.setAttribute('aColor',new T.BufferAttribute(moteColors,3));
+  const moteMaterial=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,toneMapped:false,
+   uniforms:{uTime:{value:0}},
+   vertexShader:`attribute float aPhase;attribute vec3 aColor;uniform float uTime;varying float vAlpha;varying vec3 vColor;
+    void main(){vec3 p=position;p.x+=sin(uTime*.19+aPhase)*.075;p.y+=sin(uTime*.24+aPhase*1.7)*.11;p.z+=cos(uTime*.17+aPhase)*.07;
+    vec4 mvPosition=modelViewMatrix*vec4(p,1.0);float pulse=.62+.38*sin(uTime*.7+aPhase);vAlpha=pulse*(.52+.18*sin(aPhase*2.3));
+    vColor=aColor;gl_PointSize=clamp((2.2+pulse*1.7)*(24.0/max(1.0,-mvPosition.z)),1.25,5.2);gl_Position=projectionMatrix*mvPosition;}`,
+   fragmentShader:`varying float vAlpha;varying vec3 vColor;void main(){vec2 p=gl_PointCoord-.5;float d=length(p);float core=1.0-smoothstep(.02,.5,d);float halo=1.0-smoothstep(.12,.5,d);float alpha=(core*.46+halo*.22)*vAlpha;if(alpha<.012)discard;gl_FragColor=vec4(vColor,alpha);}`
+  });
+  const ambientMotes=new T.Points(moteGeometry,moteMaterial);ambientMotes.name='ambient-light-motes';ambientMotes.frustumCulled=false;scene.add(ambientMotes);
   const daylightWindows=[],practicalLights=[];let lastDaylightUpdate=0,activeLampShadowSource=null;const lampShadowWorldPosition=new T.Vector3(),lampShadowTargetPosition=new T.Vector3();
   const lampShadow=new T.SpotLight(0xffd8a6,0,8,Math.PI/3,.82,1.8);lampShadow.castShadow=false;lampShadow.shadow.mapSize.set(512,512);lampShadow.shadow.camera.near=.12;lampShadow.shadow.camera.far=9;lampShadow.shadow.bias=-.00016;lampShadow.shadow.normalBias=.025;lampShadow.shadow.radius=5;scene.add(lampShadow,lampShadow.target);
   function addWindowSun(root,windowGroup,centerY=2.65){
@@ -2506,9 +2532,9 @@ function initArday3D(){
    const keys=[{h:0,c:0x26334c,a:.14,s:0,e:.16},{h:5,c:0x596b8a,a:.20,s:.03,e:.24},{h:7,c:0xe8b58a,a:.42,s:.25,e:.38},{h:10,c:0xffedcf,a:.68,s:.78,e:.58},{h:14,c:0xfff0d9,a:.72,s:.82,e:.62},{h:17,c:0xf2a16f,a:.52,s:.48,e:.48},{h:19,c:0x5b6689,a:.24,s:.07,e:.25},{h:21,c:0x29364f,a:.14,s:0,e:.16},{h:24,c:0x26334c,a:.14,s:0,e:.16}];
    let i=0;while(i<keys.length-1&&h>keys[i+1].h)i++;
    const a=keys[i],b=keys[Math.min(i+1,keys.length-1)],t=Math.max(0,Math.min(1,(h-a.h)/(b.h-a.h))),mix=(x,y)=>x+(y-x)*t,col=new T.Color(a.c).lerp(new T.Color(b.c),t);
-   hemi.color.copy(col);hemi.intensity=mix(a.a,b.a);sun.color.copy(col).lerp(new T.Color(0xfff1dc),.42);sun.intensity=mix(a.s,b.s);sun.castShadow=sun.intensity>.08;
+   hemi.color.copy(col);hemi.intensity=mix(a.a,b.a)*1.08;sun.color.copy(col).lerp(new T.Color(0xfff1dc),.42);sun.intensity=mix(a.s,b.s);sun.castShadow=sun.intensity>.08;
    sun.position.set(-Math.cos((h-6)/12*Math.PI)*7,8,Math.sin((h-6)/12*Math.PI)*5+1);sun.target.position.set(0,0,0);sun.target.updateMatrixWorld();invalidateShadowMap();
-   fill.color.copy(col).lerp(new T.Color(0xa8c4e2),.48);fill.intensity=mix(a.e,b.e);renderer.toneMappingExposure=mix(.70,.78,Math.min(1,hemi.intensity));scene.background.copy(col).lerp(new T.Color(0xd9d7d1),.58);
+   fill.color.copy(col).lerp(new T.Color(0xa8c4e2),.48);fill.intensity=mix(a.e,b.e)*1.08;warmBounce.intensity=.13+.05*Math.min(1,hemi.intensity);renderer.toneMappingExposure=mix(.73,.83,Math.min(1,hemi.intensity));scene.background.copy(col).lerp(new T.Color(0xd9d7d1),.58);
    const daylight=Math.max(0,Math.min(1,(h-5.8)/1.7,(20-h)/2.2)),night=h>=20||h<5?1:h>=18?(h-18)/2:h<7?(7-h)/2:0;
    daylightWindows.forEach(w=>{const active=w.root===(roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living)&&w.windowGroup.visible!==false,strength=mix(a.s,b.s)*.92*daylight*(active?1:.12),sunDrift=Math.sin((h-8)/12*Math.PI)*1.05;w.spot.intensity=strength;w.spot.target.position.set(sunDrift,.32,3.75);w.spot.target.updateMatrixWorld();w.spot.castShadow=false;w.beam.position.x=sunDrift*.46;w.beam.material.uniforms.sunStrength.value=daylight*(active?1:.12)*Math.max(.12,mix(a.s,b.s));w.beam.material.uniforms.sunColor.value.copy(col).lerp(new T.Color(0xffdca5),.62)});
    practicalLights.forEach(item=>{item.light.intensity=item.enabled?item.base*(item.light.distance>9?.48+.52*night:.5+.5*night):0;if(item.bulb){item.bulb.material.color.setHex(item.enabled?0xffe4b5:0x786f63);item.bulb.material.emissive?.setHex(item.enabled?0x8d5422:0x000000);item.bulb.material.emissiveIntensity=item.enabled?.55:0}if(item.glow)item.glow.visible=item.enabled});
@@ -4248,7 +4274,7 @@ if(wallMesh&&wallRecord){
     if(progress>=1){scene.remove(effect.group);effect.group.traverse?.(node=>{if(node.material){if(Array.isArray(node.material))node.material.forEach(m=>m.dispose());else node.material.dispose()}});effect.texture?.dispose();feedbackEffects.splice(i,1)}
    }
   }
-  function frame(t){const frameInterval=roomMode==='hall'?1000/30:1000/40;if(t-lastDraw<frameInterval){arday3D.raf=requestAnimationFrame(frame);return}const dt=Math.min(.06,(t-last)/1000);last=t;updateDaylight();updateFeedbackEffects(dt);if(decorating)updateResizeHandles();if(pointers.size===0){targetTheta+=inertiaTheta*dt*1000;targetPhi+=inertiaPhi*dt*1000;const damp=Math.exp(-dt*5.2);inertiaTheta*=damp;inertiaPhi*=damp;if(Math.abs(inertiaTheta)<.000002)inertiaTheta=0;if(Math.abs(inertiaPhi)<.000002)inertiaPhi=0;applyCamera()}syncCamera(dt);
+  function frame(t){const frameInterval=roomMode==='hall'?1000/30:1000/40;if(t-lastDraw<frameInterval){arday3D.raf=requestAnimationFrame(frame);return}const dt=Math.min(.06,(t-last)/1000);last=t;updateDaylight();moteMaterial.uniforms.uTime.value=t*.001;ambientMotes.visible=roomMode!=='hall';updateFeedbackEffects(dt);if(decorating)updateResizeHandles();if(pointers.size===0){targetTheta+=inertiaTheta*dt*1000;targetPhi+=inertiaPhi*dt*1000;const damp=Math.exp(-dt*5.2);inertiaTheta*=damp;inertiaPhi*=damp;if(Math.abs(inertiaTheta)<.000002)inertiaTheta=0;if(Math.abs(inertiaPhi)<.000002)inertiaPhi=0;applyCamera()}syncCamera(dt);
    if(roomMode==='hall'){
     const dx=target.x-hallScene.center.x,dz=target.z-hallScene.center.z,len=Math.hypot(dx,dz);if(len>hallScene.radius){const k=hallScene.radius/len;target.x=hallScene.center.x+dx*k;target.z=hallScene.center.z+dz*k;}
     const follow=1-Math.exp(-dt*3);cameraTarget.x+=(person.position.x+hallCameraOffset.x-cameraTarget.x)*follow;cameraTarget.z+=(person.position.z+hallCameraOffset.z-cameraTarget.z)*follow;
