@@ -21,7 +21,7 @@ function gridTileCount(bounds,module=FLOOR_MODULE_GRID){
 function countAddedGridTiles(before,after,module=FLOOR_MODULE_GRID){return Math.max(0,gridTileCount(after,module)-gridTileCount(before,module))}
 function expansionCost(tileCount){
  let remaining=Math.max(0,Math.floor(finite(tileCount))),total=0;
- for(const tier of [{limit:6,price:100},{limit:12,price:150},{limit:18,price:220},{limit:30,price:300},{limit:Infinity,price:400}]){
+ for(const tier of [{limit:6,price:100},{limit:6,price:150},{limit:6,price:220},{limit:12,price:300},{limit:Infinity,price:400}]){
   const count=Math.min(remaining,tier.limit);total+=count*tier.price;remaining-=count;if(remaining<=0)break;
  }
  return total;
