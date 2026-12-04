@@ -567,6 +567,6 @@ test("editor room bounds and validation are derived from Floor Surface polygons"
  const editor=context.ArdayHouseEditor.create(house,state.placed);
  assert.equal(editor.validate().ok,true);
  assert.equal(editor.resizeEdge(room.id,"right",.3).ok,true);
- const updated=floor.floorSurfaces.find(item=>item.legacyRoomId==="living");
+ const currentFloor=house.floors.find(item=>item.id==="floor-1"),updated=currentFloor.floorSurfaces.find(item=>item.legacyRoomId==="living");
  assert.equal(Math.max(...updated.polygon.map(point=>point[0])),5.7);
 });
