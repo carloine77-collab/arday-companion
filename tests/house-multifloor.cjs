@@ -1,0 +1,79 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const path = require("node:path");
+
+const context = { console, Date, Math, JSON };
+context.window = context;
+vm.createContext(context);
+for (const file of ["assets/js/house-data.js", "assets/js/house-editor.js"]) {
+  const source = fs.readFileSync(path.join(process.cwd(), file), "utf8");
+  vm.runInContext(source, context, { filename: file });
+}
+
+function createLegacyState() {
+  return {
+    placed: [
+      { id: "legacy-sofa", name: "沙发", room: "living", x: -2.5, y: 0, z: 0.3 },
+      { id: "legacy-window", name: "窗户", room: "living", x: -2.7, y: 1.8, z: -3.9, wallSide: "back", wallOffset: -2.7 }
+    ],
+    house: {}
+  };
+}
+
+test("legacy save migration preserves first-floor rooms and placed objects", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  assert.equal(house.schemaVersion, 4);
+  assert.equal(house.floors.length, 1);
+  assert.deepEqual(
+    Array.from(house.floors[0].rooms, room => room.legacySceneKey).sort(),
+    ["bathroom", "bedroom", "kitchen", "living"]
+  );
+  assert.equal(house.objects.some(item => item.id === "legacy-sofa" && item.roomId === "living"), true);
+  assert.equal(state.placed.length, 2);
+});
+
+test("second and third floors are generated with linked rooms and valid elevations", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  assert.equal(editor.createFloor("floor-1").ok, true);
+  const second = house.floors.find(floor => floor.name === "2层");
+  assert.ok(second);
+  assert.equal(second.rooms.length, 4);
+  assert.ok(second.elevation > house.floors[0].elevation);
+
+  assert.equal(editor.createFloor(second.id).ok, true);
+  const third = house.floors.find(floor => floor.name === "3层");
+  assert.ok(third);
+  assert.equal(third.rooms.length, 4);
+  assert.ok(third.elevation > second.elevation);
+  assert.equal(editor.createFloor(third.id).ok, false);
+  assert.equal(editor.validate().ok, true);
+});
+
+test("stair creation cuts the upper slab and exposes reciprocal traversal routes", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  assert.equal(editor.createFloor("floor-1").ok, true);
+  const second = house.floors.find(floor => floor.name === "2层");
+  const result = editor.createStaircase("floor-1", "living", [0, 0, 0], 1.2, 3.6);
+  assert.equal(result.ok, true);
+
+  const stair = house.stairs[0];
+  assert.ok(stair);
+  const upperRoom = second.rooms.find(room => room.legacySceneKey === "living");
+  const upperSlab = second.floorSlabs.find(slab => slab.roomId === upperRoom.id);
+  assert.equal(upperSlab.openings.some(opening => opening.stairId === stair.id), true);
+
+  const up = editor.traverseStair(stair.id, "up");
+  const down = editor.traverseStair(stair.id, "down");
+  assert.equal(up.ok, true);
+  assert.equal(up.floorId, second.id);
+  assert.equal(down.ok, true);
+  assert.equal(down.floorId, "floor-1");
+  assert.equal(editor.validate().ok, true);
+});
