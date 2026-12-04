@@ -2744,7 +2744,7 @@ function initArday3D(){
    group.userData.ceilingMesh=ceilingSourceSlab?buildFloorSlab(group,ceilingSourceSlab,ceilingMaterial,'shared-upper-floor-slab-ceiling'):buildArchitecturalBox(group,ceilingRecord,ceilingMaterial,'ceiling-surface');group.userData.ceilingMesh.position.y+=ceilingElevation;
    group.userData.ceilingMesh.visible=false;group.userData.ceilingMesh.castShadow=false;group.userData.ceilingMesh.renderOrder=8;
    group.userData.ceilingRecord=ceilingRecord;
-   const sideWallMaterial=M(wallColor);sideWallMaterial.transparent=false;sideWallMaterial.opacity=1;sideWallMaterial.depthWrite=true;
+   const sideWallMaterial=wallMaterial.clone();sideWallMaterial.transparent=false;sideWallMaterial.opacity=1;sideWallMaterial.depthWrite=true;
    group.userData.leftWall=leftWallGroup;group.userData.rightWall=rightWallGroup;group.userData.frontWall=frontWallGroup;
    group.userData.wallVisibilityRecords=[];
    const leftWalls=wallRecords.left?buildArchitecturalWall(leftWallGroup,wallRecords.left,sideWallMaterial,openings):[];
@@ -3803,6 +3803,11 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
     const buildRoots=[...roomSceneRoots.values()].filter(root=>root.visible),architecturalHits=raycaster.intersectObjects(buildRoots,true);
     let wallMesh=null,wallRecord=null;
     for(const hit of architecturalHits){let node=hit.object,hasFurniture=false;while(node&&!node.userData?.architecturalSourceWallId){if(node.userData?.furnitureKey){hasFurniture=true;break}node=node.parent}if(hasFurniture)break;if(node?.userData?.architecturalSourceWallId){const ownerRoot=buildRoots.find(root=>{let p=node;while(p&&p!==root)p=p.parent;return p===root});const floor=s.house?.floors?.find(f=>f.rooms?.some(r=>r.id===ownerRoot?.userData.houseRoomId));wallRecord=floor?.walls?.find(w=>w.id===node.userData.architecturalSourceWallId);if(wallRecord){wallMesh=node;wallDragRoomId=ownerRoot.userData.houseRoomId;break}}}
+    if(!wallRecord){
+     let floorHit=null,floorRoot=null;
+     for(const hit of architecturalHits){let node=hit.object;while(node){const owner=buildRoots.find(root=>root.userData.houseRoomId===node.userData?.houseRoomId)||buildRoots.find(root=>{let p=hit.object;while(p&&p!==root)p=p.parent;return p===root});if(owner&&node.userData?.architecturalRole==='floor-slab'){floorHit=hit;floorRoot=owner;break}node=node.parent}if(floorHit)break}
+     if(floorHit&&floorRoot){selectedCustomWall=null;showBuildContextHint('地板边界已选中 · 拖动边缘箭头调整尺寸');selectFurniture(null);e.preventDefault();return}
+    }
     if(wallMesh&&wallRecord){
      const side=wallRecord.side,room=s.house.floors.flatMap(f=>f.rooms||[]).find(r=>r.id===wallDragRoomId);
      if(side==='custom'){
@@ -3987,6 +3992,9 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    }
    lastPointerTime=e.timeStamp;e.preventDefault();
   });
+  function showBuildContextHint(message){
+   let hint=stage.querySelector('.house-build-context-hint');if(!hint){hint=document.createElement('div');hint.className='house-build-context-hint';Object.assign(hint.style,{position:'absolute',left:'50%',top:'12px',transform:'translateX(-50%)',zIndex:'118',padding:'7px 11px',border:'1px solid #d7c4a9',borderRadius:'9px',background:'#fff8edeb',color:'#594936',font:'600 11px/1.35 inherit',boxShadow:'0 2px 8px #38271922',pointerEvents:'none',whiteSpace:'nowrap'});stage.appendChild(hint)}hint.textContent=message;
+  }
   function showWallContextAction(wallId,x,y){
    stage.querySelector('.house-wall-context-action')?.remove();
    if(!wallId)return;
@@ -4364,7 +4372,7 @@ if(moving)phase+=dt*9;
   Object.assign(buildTitle.style,{fontSize:'11px',fontWeight:'700',color:'#594936',whiteSpace:'nowrap',marginRight:'2px'});
   [buildUndoButton,buildRedoButton].forEach(button=>Object.assign(button.style,{minWidth:'34px',minHeight:'34px',width:'34px',padding:'0',fontSize:'13px',borderRadius:'9px'}));
   [createFloorButton,createStairButton].forEach(button=>Object.assign(button.style,{minHeight:'34px',height:'34px',padding:'0 8px',fontSize:'11px',borderRadius:'8px',whiteSpace:'nowrap'}));
-  buildHeader.append(buildTitle,floorTools,createFloorButton,createStairButton,buildUndoButton,buildRedoButton,rotateFurnitureButton,removeFurnitureButton,doorDestinationButton,dyePalette,pendingPlacementTools);
+  buildHeader.append(floorTools,createFloorButton,createStairButton,buildUndoButton,buildRedoButton,rotateFurnitureButton,removeFurnitureButton,doorDestinationButton,dyePalette,pendingPlacementTools);
   decorateTools.replaceChildren(buildHeader);
   Object.assign(decorateTools.style,{left:'10px',right:'auto',top:'10px',bottom:'auto',transform:'none',width:'auto',maxWidth:'min(96%, 620px)',maxHeight:'48px',alignItems:'center',justifyContent:'flex-start',flexDirection:'row',flexWrap:'nowrap',gap:'4px',padding:'5px 7px',background:'#fff9efed',border:'1px solid #dfcfb8',borderRadius:'10px',boxShadow:'var(--shadow)',boxSizing:'border-box',overflowX:'auto',overflowY:'hidden'});
   ['pointer-events','background','border','box-shadow','padding','left','right','top','bottom','transform','z-index'].forEach((property)=>{const values={'pointer-events':'auto','background':'#fff9efed','border':'1px solid #dfcfb8','box-shadow':'var(--shadow)','padding':'5px 7px','left':'10px','right':'auto','top':'10px','bottom':'auto','transform':'none','z-index':'96'};decorateTools.style.setProperty(property,values[property],'important')});
