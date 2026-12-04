@@ -188,8 +188,23 @@ function create(house,placed=[],onCommit=()=>{}){
  }
  function deleteWallSegment(wallId){
   return commit('delete-wall-segment',(h)=>{
-   for(const floor of h.floors||[]){const index=(floor.walls||[]).findIndex(w=>w.id===wallId);if(index<0)continue;const wall=floor.walls[index],room=floor.rooms.find(r=>r.id===wall.roomId);if(wall.side==='custom'){floor.walls.splice(index,1);if(room)room.wallIds=(room.wallIds||[]).filter(id=>id!==wallId);return true}if(sides.includes(wall.side)){wall.suppressedByUser=true;return true}return '当前墙段不可拆除'}
+   for(const floor of h.floors||[]){const index=(floor.walls||[]).findIndex(w=>w.id===wallId);if(index<0)continue;const wall=floor.walls[index],room=floor.rooms.find(r=>r.id===wall.roomId);if(wall.side==='custom'){floor.walls.splice(index,1);if(room)room.wallIds=(room.wallIds||[]).filter(id=>id!==wallId);return true}if(sides.includes(wall.side)){wall.suppressedByUser=true;floor.openings=(floor.openings||[]).filter(opening=>opening.wallId!==wallId);if(room)room.openingIds=(room.openingIds||[]).filter(id=>(floor.openings||[]).some(opening=>opening.id===id));return true}return '当前墙段不可拆除'}
    return '找不到墙段';
+  });
+ }
+ function deleteFloorSlab(roomId){
+  return commit('delete-floor-slab',(h)=>{
+   const found=findRoom(h,roomId);if(!found)return '找不到地板所属房间';
+   const slab=found.floor.floorSlabs?.find(item=>item.id===found.room.floorSlabId||item.roomId===roomId);
+   if(!slab)return '找不到地板';if(slab.suppressedByUser)return '地板已经拆除';
+   slab.suppressedByUser=true;return true;
+  });
+ }
+ function restoreFloorSlab(roomId){
+  return commit('restore-floor-slab',(h)=>{
+   const found=findRoom(h,roomId);if(!found)return '找不到地板所属房间';
+   const slab=found.floor.floorSlabs?.find(item=>item.id===found.room.floorSlabId||item.roomId===roomId);
+   if(!slab)return '找不到地板';slab.suppressedByUser=false;return true;
   });
  }
  function createRoom(floorId,name,origin,width=6,depth=6,template={}){
@@ -459,7 +474,7 @@ function create(house,placed=[],onCommit=()=>{}){
  function cancelGroup(){if(!groupStart)return {ok:false};const snapshot=groupStart;groupStart=null;restoring=true;applySnapshot(snapshot);restoring=false;return {ok:true}}
  function undo(){if(!history.length)return {ok:false,reason:'没有可撤销的操作'};const current={house:clone(house),placed:clone(placed)},previous=history.pop();future.push(current);restoring=true;applySnapshot(previous);restoring=false;return {ok:true}}
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
- return {resizeEdge,moveWall,moveOpening,moveObject,addWallSegment,updateWallSegment,deleteWallSegment,createRoom,createFloor,deleteFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
+ return {resizeEdge,moveWall,moveOpening,moveObject,addWallSegment,updateWallSegment,deleteWallSegment,deleteFloorSlab,restoreFloorSlab,createRoom,createFloor,deleteFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
 }
 window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,grid:GRID};
 })();
