@@ -2846,7 +2846,7 @@ function initArday3D(){
     root.visible=visible;
     const rootElevation=Number(s.house?.floors?.find(f=>f.id===record?.floorId)?.elevation)||0,activeElevation=Number(s.house?.floors?.find(f=>f.id===activeFloorId)?.elevation)||0;
     if(root.userData.floorMesh)root.userData.floorMesh.visible=floorDisplayMode!=='overview'||rootElevation<=activeElevation+.001;
-    if(root.userData.ceilingMesh)root.userData.ceilingMesh.visible=visible&&!!decorating&&floorDisplayMode==='play'&&ceilingDisplayMode==='show'&&ceilingDisplayMode==='show';
+    if(root.userData.ceilingMesh)root.userData.ceilingMesh.visible=visible&&!!decorating&&floorDisplayMode==='play'&&ceilingDisplayMode==='show';
    }
    for(const item of furnitureRegistry||[]){
     const saved=s.placed?.find(entry=>entry.id===item.id);if(!saved)continue;
@@ -2991,7 +2991,7 @@ function initArday3D(){
   }
   function setFloorDisplayMode(mode='play'){
    floorDisplayMode=mode==='overview'?'overview':'play';const activeElevation=Number(s.house?.floors?.find(f=>f.id===activeFloorId)?.elevation)||0;
-   [...roomSceneRoots.values()].forEach(root=>{const visible=root.userData.houseLegacySceneKey===roomMode&&window.ArdayHouseData.isFloorVisible(root.userData.houseFloorId,activeFloorId,floorDisplayMode);root.visible=visible;const elevation=Number(s.house?.floors?.find(f=>f.id===root.userData.houseFloorId)?.elevation)||0;if(root.userData.floorMesh)root.userData.floorMesh.visible=floorDisplayMode!=='overview'||elevation<=activeElevation+.001;if(root.userData.ceilingMesh)root.userData.ceilingMesh.visible=visible&&!!decorating&&floorDisplayMode==='play'});
+   [...roomSceneRoots.values()].forEach(root=>{const visible=root.userData.houseLegacySceneKey===roomMode&&window.ArdayHouseData.isFloorVisible(root.userData.houseFloorId,activeFloorId,floorDisplayMode);root.visible=visible;const elevation=Number(s.house?.floors?.find(f=>f.id===root.userData.houseFloorId)?.elevation)||0;if(root.userData.floorMesh)root.userData.floorMesh.visible=floorDisplayMode!=='overview'||elevation<=activeElevation+.001;if(root.userData.ceilingMesh)root.userData.ceilingMesh.visible=visible&&!!decorating&&floorDisplayMode==='play'&&ceilingDisplayMode==='show'});
    furnitureRegistry.forEach(item=>{const floor=s.house?.floors?.find(f=>(f.rooms||[]).some(r=>r.id===item.room));item.group.visible=!floor||window.ArdayHouseData.isFloorVisible(floor.id,activeFloorId,floorDisplayMode);if(item.button)item.button.style.visibility=item.group.visible?'visible':'hidden'});rebuildStairScene();syncCamera(1);return true;
   }
   function setCeilingDisplayMode(mode='hidden'){
