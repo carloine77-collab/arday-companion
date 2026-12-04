@@ -180,11 +180,21 @@ const viewports = [
       // while the action dock stays hidden until a scene object is selected.
       await page.evaluate(() => document.querySelector("#decorate")?.click());
       await page.waitForTimeout(150);
-      const decorateUi = await page.evaluate(() => ({
-        mode: document.querySelector("#decorate")?.dataset.mode,
-        buildHandlesHidden: [...document.querySelectorAll(".house-resize-handle")].every(button => getComputedStyle(button).display === "none")
-      }));
+      const decorateUi = await page.evaluate(() => {
+        const dock = document.querySelector(".decorate-tools"), style = dock ? getComputedStyle(dock) : null;
+        return {
+          mode: document.querySelector("#decorate")?.dataset.mode,
+          buildHandlesHidden: [...document.querySelectorAll(".house-resize-handle")].every(button => getComputedStyle(button).display === "none"),
+          dockPosition: style?.position,
+          dockTop: style?.top,
+          dockBottom: style?.bottom,
+          dockMaxHeight: style?.maxHeight,
+          dockOverflowY: style?.overflowY,
+          dockFlexWrap: style?.flexWrap
+        };
+      });
       if (decorateUi.mode !== "decorate" || !decorateUi.buildHandlesHidden) problems.push("furnishing mode must not expose architectural resize handles");
+      if (decorateUi.dockPosition !== "absolute" || decorateUi.dockTop !== "auto" || decorateUi.dockBottom === "auto" || decorateUi.dockOverflowY !== "auto" || decorateUi.dockFlexWrap !== "wrap") problems.push("furnishing tools must stay in a bottom-anchored wrapping dock inside the scene");
 
       await page.evaluate(() => document.querySelector("#decorate")?.click());
       await page.waitForTimeout(250);
