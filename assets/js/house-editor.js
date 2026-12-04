@@ -67,7 +67,7 @@ function create(house,placed=[],onCommit=()=>{}){
   const nextHouse=clone(house),nextPlaced=clone(placed);
   const result=mutator(nextHouse,nextPlaced);
   if(result!==true)return {ok:false,reason:typeof result==='string'?result:'操作无效'};
-  window.ArdayHouseTopology?.syncHouse(nextHouse);
+  window.ArdayHouseTopology?.syncHouse(nextHouse,nextPlaced);
   Object.keys(house).forEach(k=>delete house[k]);Object.assign(house,nextHouse);
   placed.splice(0,placed.length,...nextPlaced);
   if(!restoring){if(!groupStart)history.push(before);if(history.length>50)history.shift();future.length=0}
@@ -276,7 +276,7 @@ function create(house,placed=[],onCommit=()=>{}){
    if(Math.abs(next)+w/2>half-EPS)return '门窗宽度超出墙体边界';
    const sill=Math.max(0,finite(sillHeight,opening.sillHeight||0));
    if(sill+hgt>finite(owner.wallHeight,4.8)+EPS)return '门窗高度超出墙体';
-   opening.wallId=wall.id;opening.offset=next;opening.sillHeight=sill;
+   opening.wallId=wall.id;opening.segmentId=wall.segments?.[0]?.id||wall.id+'-segment-0';opening.offset=next;opening.anchorT=.5+next/Math.max(EPS,alongX?wall.size[0]:wall.size[2]);opening.sillHeight=sill;
    const item=p.find(x=>x.id===opening.sourceObjectId);
    if(item){
     item.wallSide=side;item.wallOffset=next;
@@ -286,6 +286,26 @@ function create(house,placed=[],onCommit=()=>{}){
     if(side==='right'){item.x=roomRect(room).maxX+.11;item.z=room.origin[2]+next}
     item.y=sill;
    }
+   return true;
+  });
+ }
+ function bindOpeningToWall(openingId,wallId,anchorT=.5,sillHeight){
+  return commit('bind-opening-to-wall',(h,p)=>{
+   let floor=null,opening=null;
+   for(const candidate of h.floors||[]){const found=(candidate.openings||[]).find(item=>item.id===openingId);if(found){floor=candidate;opening=found;break}}
+   if(!opening)return '找不到门窗记录';
+   const wall=floor.walls.find(item=>item.id===wallId);if(!wall)return '找不到目标墙段';
+   const custom=wall.side==='custom'&&Array.isArray(wall.segments)&&wall.segments.length,segment=custom?(wall.segments.find(item=>item.id===opening.segmentId)||wall.segments[0]):wall;
+   const line=custom?{start:segment.start,end:segment.end}:wall.side==='back'||wall.side==='front'?{start:[wall.center[0]-wall.size[0]/2,wall.center[2]],end:[wall.center[0]+wall.size[0]/2,wall.center[2]]}:{start:[wall.center[0],wall.center[2]-wall.size[2]/2],end:[wall.center[0],wall.center[2]+wall.size[2]/2]};
+   if(!line.start||!line.end)return '目标墙段缺少端点';
+   const length=Math.hypot(line.end[0]-line.start[0],line.end[1]-line.start[1]),width=Math.max(.1,finite(opening.width,1));
+   if(length<width+EPS)return '墙段长度不足以容纳门窗';
+   const t=Math.max(width/(2*length),Math.min(1-width/(2*length),finite(anchorT,.5))),sill=Math.max(0,finite(sillHeight,opening.sillHeight||0));
+   if(sill+finite(opening.height,2)>finite(floor.wallHeight,4.8)+EPS)return '门窗高度超出墙体';
+   opening.wallId=wall.id;opening.segmentId=segment.id||wall.id+'-segment-0';opening.anchorT=t;opening.offset=(t-.5)*length;opening.sillHeight=sill;opening.cutsWall=true;opening.normalSide=finite(opening.normalSide,1);
+   const room=floor.rooms.find(item=>item.id===opening.roomId);if(!room)return '门窗所属房间不存在';
+   const item=p.find(entry=>entry.id===opening.sourceObjectId);
+   if(item){item.wallId=wall.id;item.wallSegmentId=opening.segmentId;item.wallAnchorT=t;item.wallOffset=opening.offset;item.wallSide=custom?'custom':wall.side;item.y=sill;}
    return true;
   });
  }
@@ -459,7 +479,7 @@ function create(house,placed=[],onCommit=()=>{}){
  function cancelGroup(){if(!groupStart)return {ok:false};const snapshot=groupStart;groupStart=null;restoring=true;applySnapshot(snapshot);restoring=false;return {ok:true}}
  function undo(){if(!history.length)return {ok:false,reason:'没有可撤销的操作'};const current={house:clone(house),placed:clone(placed)},previous=history.pop();future.push(current);restoring=true;applySnapshot(previous);restoring=false;return {ok:true}}
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
- return {resizeEdge,moveWall,moveOpening,moveObject,addWallSegment,updateWallSegment,deleteWallSegment,createRoom,createFloor,deleteFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
+ return {resizeEdge,moveWall,moveOpening,bindOpeningToWall,moveObject,addWallSegment,updateWallSegment,deleteWallSegment,createRoom,createFloor,deleteFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
 }
 window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,grid:GRID};
 })();
