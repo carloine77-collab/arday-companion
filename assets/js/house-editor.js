@@ -352,6 +352,9 @@ function create(house,placed=[],onCommit=()=>{}){
   return commit('split-room',(h,p)=>{
    const found=findRoom(h,roomId);if(!found)return '找不到房间';if(!['x','z'].includes(axis))return '拆分方向无效';
    const {floor,room}=found;if((floor.wallSegments||[]).some(segment=>segment.roomId===room.id&&segment.kind==='custom'))return '请先处理房间内的自定义墙段，再拆分房间；当前不会自动删除墙体';
+   const polygons=Array.isArray(room.topologyPolygons)&&room.topologyPolygons.length?room.topologyPolygons:[room.topologyPolygon].filter(polygon=>Array.isArray(polygon)&&polygon.length>=3);
+   if(polygons.length>1)return '当前房间包含多个独立地板面，暂不支持自动分割';
+   if(polygons.length===1){const polygon=polygons[0],xs=polygon.map(point=>finite(point[0])),zs=polygon.map(point=>finite(point[1])),bounds=roomRect(room),area=Math.abs(polygon.reduce((sum,point,index)=>{const next=polygon[(index+1)%polygon.length];return sum+finite(point[0])*finite(next[1])-finite(next[0])*finite(point[1])},0))/2,rectangleArea=(bounds.maxX-bounds.minX)*(bounds.maxZ-bounds.minZ);if(Math.abs(area-rectangleArea)>EPS)return '当前房间不是完整矩形，暂不支持自动分割'}
    const b=roomRect(room),cut=finite(at),low=axis==='x'?b.minX:b.minZ,high=axis==='x'?b.maxX:b.maxZ;if(cut-low<MIN_SPAN||high-cut<MIN_SPAN)return '拆分后每个房间至少保留 '+MIN_SPAN+' 的宽度';
    const oldId=room.id,openingSides=new Map(floor.openings.filter(o=>o.roomId===oldId).map(o=>[o.id,openingWallSide(floor,o)])),second=clone(room);second.id=id('room');second.name=room.name+' 2';second.wallIds=[];second.openingIds=[];second.objectIds=[];second.floorSlabId=second.id+'-floor';second.ceilingId=second.id+'-ceiling';
    if(axis==='x'){room.footprint.width=cut-b.minX;room.origin[0]=(b.minX+cut)/2;second.footprint.width=b.maxX-cut;second.origin[0]=(cut+b.maxX)/2}
