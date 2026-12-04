@@ -2958,7 +2958,8 @@ function initArday3D(){
    // Validate the full wall-mounted object's span, not only its center.
    // Wall-mounted cabinets were previously allowed to overhang room edges.
    const alongBack=side==='back'||side==='front';
-   const wallHalf=alongBack?5.12:3.9;
+   const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(r=>r.id===item.room),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;
+   const wallHalf=(alongBack?(bounds.maxX-bounds.minX):(bounds.maxZ-bounds.minZ))/2-.02;
    const width=item.isDoor?1.24:item.id?.includes('window')?2.1:(Number(item.width)||.35);
    const half=width/2,limit=wallHalf-half;
    if(Math.abs(offset)>limit)return false;
@@ -3264,7 +3265,7 @@ function initArday3D(){
   if(defaultDoorsChanged){s.defaultDoorSetupVersion=3;save();}
   const furnitureCorners=(...args)=>window.ArdayFurniturePlacement.corners(...args);
   const rectsOverlap=(...args)=>window.ArdayFurniturePlacement.rectsOverlap(...args);
-  const canPlaceFurniture=(item,x,z,angle=item.group.rotation.y)=>window.ArdayFurniturePlacement.canPlaceFurniture(item,x,z,angle,furnitureRegistry,roomBounds,canPlaceOnWall);
+  const canPlaceFurniture=(item,x,z,angle=item.group.rotation.y)=>{const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(r=>r.id===item.room),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;return window.ArdayFurniturePlacement.canPlaceFurniture(item,x,z,angle,furnitureRegistry,bounds,canPlaceOnWall)};
   // A support surface and everything resting on it form one placement unit.
   // Validate attached objects at their prospective transforms before moving
   // the parent, otherwise a clear tabletop can carry a lamp/computer through
@@ -3399,7 +3400,7 @@ function persistFurniture(item){
    const rect=stage.getBoundingClientRect();
    for(const item of furnitureRegistry){
     const b=item.button;if(!b)continue;
-    if(decorating||item.room!==roomMode||!item.group.visible){b.style.visibility='hidden';continue}
+    if(decorating||(!roomSceneRoots.get(item.room)?.visible&&item.room!==roomMode)||!item.group.visible){b.style.visibility='hidden';continue}
     item.group.updateWorldMatrix(true,false);
     if(item.wallAxis){
      const wallY=item.group.position.y+(item.wallAnchorY??(item.anchor[1]||2.55));
@@ -3695,7 +3696,7 @@ function persistFurniture(item){
    if(decorating){
     // Ignore scene occlusion while selecting furniture: a sofa can be covered
     // by another mesh but must remain directly selectable for repositioning.
-    const roomFurniture=furnitureRegistry.filter(entry=>entry.room===roomMode&&entry.group?.visible);
+    const visibleRoomIds=new Set([...roomSceneRoots.values()].filter(root=>root.visible).map(root=>root.userData.houseRoomId));const roomFurniture=furnitureRegistry.filter(entry=>(visibleRoomIds.has(entry.room)||entry.room===roomMode)&&entry.group?.visible);
     const furnitureHits=raycaster.intersectObjects(roomFurniture.map(entry=>entry.group),true);
     let furniture=null,item=null;
     for(const hit of furnitureHits){
@@ -3737,7 +3738,7 @@ function persistFurniture(item){
     for(const hit of hits){
      let node=hit.object,foundTarget=null;
      while(node&&node!==activeRoom){
-      if(node.userData?.furnitureKey){const item=furnitureRegistry.find(x=>x.id===node.userData.furnitureKey&&x.room===roomMode);if(item?.action)foundTarget={type:'furniture',item};break}
+      if(node.userData?.furnitureKey){const item=furnitureRegistry.find(x=>x.id===node.userData.furnitureKey&&(visibleRoomIds.has(x.room)||x.room===roomMode));if(item?.action)foundTarget={type:'furniture',item};break}
       if(node===person){foundTarget={type:'character'};break}
       if(node.userData?.roomTarget){foundTarget={type:'room'};break}
       node=node.parent;
@@ -4172,7 +4173,13 @@ if(moving)phase+=dt*9;
   [buildUndoButton,buildRedoButton].forEach((button,index)=>{button.type='button';button.textContent=index?'重做':'撤销';button.setAttribute('aria-label',index?'重做上一步建造操作':'撤销上一步建造操作');Object.assign(button.style,{border:'0',borderRadius:'10px',padding:'8px 11px',fontFamily:'inherit',fontSize:'12px',fontWeight:'600',background:'#e4d8c7',color:'#554839',cursor:'pointer',touchAction:'manipulation'})});
   buildUndoButton.onclick=()=>{const result=arday3D.houseEditor.undo();if(!result.ok)toast(result.reason)};
   buildRedoButton.onclick=()=>{const result=arday3D.houseEditor.redo();if(!result.ok)toast(result.reason)};
-  decorateTools.append(buildUndoButton,buildRedoButton,dyePalette,doorDestinationButton,rotateFurnitureButton,removeFurnitureButton);stage.appendChild(decorateTools);
+  const createRoomButton=document.createElement('button'),splitRoomButton=document.createElement('button'),mergeRoomButton=document.createElement('button');
+  [[createRoomButton,'新房间'],[splitRoomButton,'拆分'],[mergeRoomButton,'合并']].forEach(([button,label])=>{button.type='button';button.textContent=label;button.setAttribute('aria-label',label+'房间');Object.assign(button.style,{border:'0',borderRadius:'10px',padding:'8px 10px',fontFamily:'inherit',fontSize:'12px',fontWeight:'600',background:'#e4d8c7',color:'#554839',cursor:'pointer',touchAction:'manipulation'})});
+  const getBuildRoom=()=>s.house?.floors?.flatMap(f=>f.rooms||[]).find(r=>r.id===roomMode&&r.floorId===activeFloorId)||s.house?.floors?.flatMap(f=>f.rooms||[]).find(r=>r.legacySceneKey===roomMode&&r.floorId===activeFloorId);
+  createRoomButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可编辑房间');const b=window.ArdayHouseEditor.roomRect(room),width=6,depth=b.maxZ-b.minZ,origin=[b.maxX+width/2,0,(b.minZ+b.maxZ)/2];const result=arday3D.houseEditor.createRoom(activeFloorId,'新房间',origin,width,depth,{legacySceneKey:roomMode,wallColor:room.wallColor,floorColor:room.floorColor});if(!result.ok)toast(result.reason);else toast('已创建相邻房间')};
+  splitRoomButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可拆分房间');const b=window.ArdayHouseEditor.roomRect(room),result=arday3D.houseEditor.splitRoom(room.id,'x',(b.minX+b.maxX)/2);if(!result.ok)toast(result.reason);else toast('房间已拆分')};
+  mergeRoomButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可合并房间');const b=window.ArdayHouseEditor.roomRect(room),adjacent=s.house.floors.flatMap(f=>f.rooms||[]).find(other=>other.id!==room.id&&other.floorId===room.floorId&&other.legacySceneKey===room.legacySceneKey&&(()=>{const x=window.ArdayHouseEditor.roomRect(other);return Math.abs(x.maxX-b.minX)<.001||Math.abs(b.maxX-x.minX)<.001||Math.abs(x.maxZ-b.minZ)<.001||Math.abs(b.maxZ-x.minZ)<.001})());if(!adjacent)return toast('没有可合并的相邻房间');const result=arday3D.houseEditor.mergeRooms(room.id,adjacent.id);if(!result.ok)toast(result.reason);else toast('房间已合并')};
+  decorateTools.append(createRoomButton,splitRoomButton,mergeRoomButton,buildUndoButton,buildRedoButton,dyePalette,doorDestinationButton,rotateFurnitureButton,removeFurnitureButton);stage.appendChild(decorateTools);
   stage.classList.add('three-ready');resize();setRoom('living');updateActivity(s.currentActivity||'idle');
   if(window.ResizeObserver){arday3D.ro=new ResizeObserver(resize);arday3D.ro.observe(stage)}window.addEventListener('resize',resize);
   arday3D.raf=requestAnimationFrame(frame);return true;
