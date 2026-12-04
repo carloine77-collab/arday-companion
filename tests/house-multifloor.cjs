@@ -223,7 +223,7 @@ test("generated room walls can be removed, disappear from topology, and be resto
   const wallId = wall.id;
   assert.equal(editor.deleteWallSegment(wallId).ok, true);
   assert.equal(state.placed.some(item => item.id === "legacy-window"), false);
-  assert.equal(house.floors[0].walls.find(item => item.id === wallId).suppressedByUser, true);
+  assert.equal(house.floors[0].walls.some(item => item.id === wallId), false);
   assert.equal(house.floors[0].topology.edges.some(edge => edge.wallIds.includes(wallId)), false);
   assert.equal(editor.undo().ok, true);
   assert.equal(state.placed.some(item => item.id === "legacy-window"), true);
@@ -444,6 +444,16 @@ test("closed free wall loops create topology rooms without roomRect",()=>{
  const house={stairs:[],floors:[{id:"p",wallHeight:4.8,rooms:[],walls,floorSlabs:[],floorSurfaces:[],ceilings:[],openings:[]}]};
  context.ArdayHouseTopology.syncHouse(house);const rooms=house.floors[0].topologyRooms;
  assert.equal(rooms.length,1);assert.ok(Math.abs(rooms[0].area-16)<.001);assert.equal(rooms[0].polygon.length,4);
+});
+test("legacy scene geometry is a one-way projection after canonical migration",()=>{
+ const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0];
+ const wall=floor.wallSegments[0],surface=floor.floorSurfaces[0],wallStart=wall.start.slice(),polygon=surface.polygon.map(point=>point.slice());
+ floor.walls[0].center=[999,999,999];floor.floorSlabs[0].center=[888,888,888];
+ context.ArdayHouseTopology.syncHouse(house);
+ assert.deepEqual(Array.from(floor.wallSegments[0].start),Array.from(wallStart));
+ assert.deepEqual(Array.from(floor.floorSurfaces[0].polygon,point=>Array.from(point)),polygon);
+ assert.notDeepEqual(Array.from(floor.walls[0].center),[999,999,999]);
+ assert.notDeepEqual(Array.from(floor.floorSlabs[0].center),[888,888,888]);
 });
 test("canonical floor polygons and wall coordinates survive JSON save-load",()=>{
  const state=createLegacyState();context.ArdayHouseData.migrate(state);const floor=state.house.floors[0],surface=floor.floorSurfaces[0],polygon=[[0,0],[4,0],[4,1],[1,1],[1,4],[0,4]];
