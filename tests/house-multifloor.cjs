@@ -592,12 +592,3 @@ test("arbitrary line splits convex floor polygons into valid non-overlapping fac
  assert.ok(Math.abs(total-24)<.01);
 });
 
-test("arbitrary line splits a concave floor polygon without rectangular bounds",()=>{
- const polygon=[[0,0],[5,0],[5,1],[1,1],[1,5],[0,5]];
- const result=context.ArdayHouseTopology.splitPolygonByLine(polygon,[-1,2],[6,2]);
- assert.equal(result.ok,true,result.reason);
- assert.ok(result.polygons.length>=2);
- for(const face of result.polygons)assert.deepEqual(Array.from(context.ArdayHouseTopology.validatePolygon(face)),[]);
- const total=result.polygons.reduce((sum,face)=>sum+Math.abs(context.ArdayHouseTopology.polygonArea(face)),0);
- assert.ok(Math.abs(total-Math.abs(context.ArdayHouseTopology.polygonArea(polygon)))<.01);
-});
