@@ -210,8 +210,8 @@ const viewports = [
           mode: document.querySelector("#decorate")?.dataset.mode,
           resizeHandleCount: visibleHandles.length,
           dockHidden: !!dock && getComputedStyle(dock).display === "none",
-          structureToolsHidden: !!structureTools && structureTools.hidden,
-          furnitureToolsHidden: !!furnitureTools && furnitureTools.hidden,
+          structureToolsHidden: !structureTools || structureTools.hidden,
+          furnitureToolsHidden: !furnitureTools || furnitureTools.hidden,
           buildTitleRemoved: !document.querySelector(".house-build-header strong")
         };
       });
