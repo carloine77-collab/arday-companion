@@ -169,12 +169,27 @@ function create(house,placed=[],onCommit=()=>{}){
   });
  }
  function updateWallSegment(wallId,start,end){
-  return commit('update-wall-segment',(h)=>{
+  return commit('update-wall-segment',(h,p)=>{
    let floor=null,room=null;for(const candidate of h.floors||[]){const segment=(candidate.wallSegments||[]).find(item=>item.sourceWallId===wallId||item.id===wallId||item.sourceSegmentId===wallId);if(segment){floor=candidate;room=candidate.rooms?.find(item=>item.id===segment.roomId)||null;break}}
    if(!floor)return '找不到自定义墙段';const values=[start?.[0],start?.[1],end?.[0],end?.[1]];if(values.some(value=>value==null||String(value).trim()===''||!Number.isFinite(Number(value))))return '墙段起止点必须是有效数字';
    const [x1,z1,x2,z2]=values.map(Number);if(Math.hypot(x2-x1,z2-z1)<.3)return '墙段长度至少为 0.3';
    if(room){const bounds=roomRect(room);if([x1,x2].some(x=>x<bounds.minX-EPS||x>bounds.maxX+EPS)||[z1,z2].some(z=>z<bounds.minZ-EPS||z>bounds.maxZ+EPS))return '墙段起止点必须位于房间范围内'}
    const members=(floor.wallSegments||[]).filter(item=>item.sourceWallId===wallId||item.sourceSegmentId===wallId||item.id===wallId);if(!members.length)return '墙段几何数据不存在';
+   const original=members[0],thickness=finite(original.thickness,.2),halfThickness=thickness/2;
+   for(const item of p.filter(item=>item.room===original.roomId)){
+    if(item.wallSide){if(pointSegmentDistance(finite(item.x),finite(item.z),x1,z1,x2,z2)<Math.max(.28,finite(item.width,.5)/2+halfThickness))return '墙段与门窗或墙面物件发生碰撞';continue}
+    const halfW=Math.max(.12,finite(item.width,.5)/2),halfD=Math.max(.12,finite(item.depth,.5)/2),angle=finite(item.rotation),extentX=Math.abs(Math.cos(angle))*halfW+Math.abs(Math.sin(angle))*halfD,extentZ=Math.abs(Math.sin(angle))*halfW+Math.abs(Math.cos(angle))*halfD;
+    if(segmentIntersectsBounds(x1,z1,x2,z2,{minX:finite(item.x)-extentX-halfThickness,maxX:finite(item.x)+extentX+halfThickness,minZ:finite(item.z)-extentZ-halfThickness,maxZ:finite(item.z)+extentZ+halfThickness}))return '墙段与家具发生碰撞，请先移动家具';
+   }
+   for(const stair of (h.stairs||[]).filter(stair=>stair.lowerRoomId===original.roomId||stair.upperRoomId===original.roomId)){
+    const rotated=[90,270].includes(Number(stair.direction)),hx=(rotated?finite(stair.run,3.6):finite(stair.width,1.2))/2+.15+halfThickness,hz=(rotated?finite(stair.width,1.2):finite(stair.run,3.6))/2+.15+halfThickness,p0=stair.origin||[0,0,0];
+    if(segmentIntersectsBounds(x1,z1,x2,z2,{minX:finite(p0[0])-hx,maxX:finite(p0[0])+hx,minZ:finite(p0[2])-hz,maxZ:finite(p0[2])+hz}))return '墙段与楼梯结构发生碰撞';
+   }
+   const cross=(ax,az,bx,bz,cx,cz)=>(bx-ax)*(cz-az)-(bz-az)*(cx-ax),intersects=(a,b,c,d)=>{const o1=cross(...a,...b,...c),o2=cross(...a,...b,...d),o3=cross(...c,...d,...a),o4=cross(...c,...d,...b);return o1*o2<-EPS&&o3*o4<-EPS};
+   for(const other of floor.wallSegments||[])if(other.roomId===original.roomId&&!members.some(member=>member.id===other.id||member.sourceSegmentId===other.sourceSegmentId)){
+    const a=other.start,d=other.end;if(!a||!d)continue;const shares=[[x1,z1],[x2,z2]].some(point=>[a,d].some(q=>Math.hypot(point[0]-q[0],point[1]-q[1])<.08));
+    if(!shares&&intersects([x1,z1],[x2,z2],a,d))return '墙段不能交叉；请让墙角端点准确连接';
+   }
    const first=members[0],rootId=first.sourceSegmentId||first.id;floor.wallSegments=floor.wallSegments.filter(item=>!(item.sourceWallId===wallId||item.sourceSegmentId===rootId||item.id===rootId));
    floor.wallSegments.push({...first,id:rootId,sourceSegmentId:rootId,sourceT0:0,sourceT1:1,start:[x1,z1],end:[x2,z2],startNodeId:null,endNodeId:null,sourceWallId:first.sourceWallId||wallId});return true;
   });
@@ -182,7 +197,10 @@ function create(house,placed=[],onCommit=()=>{}){
  function deleteWallSegment(wallId){
   return commit('delete-wall-segment',(h,p)=>{
    for(const floor of h.floors||[]){const members=(floor.wallSegments||[]).filter(item=>item.sourceWallId===wallId||item.id===wallId||item.sourceSegmentId===wallId||item.id.startsWith(wallId+'@'));if(!members.length)continue;
-    const sourceWallIds=new Set(members.map(item=>item.sourceWallId).filter(Boolean)),roomIds=new Set(members.map(item=>item.roomId).filter(Boolean));floor.wallSegments=floor.wallSegments.filter(item=>!members.includes(item));
+    const sourceWallIds=new Set(members.map(item=>item.sourceWallId).filter(Boolean)),roomIds=new Set(members.map(item=>item.roomId).filter(Boolean));
+    const legacyWall=floor.walls?.find(wall=>wall.id===wallId||sourceWallIds.has(wall.id));
+    if(legacyWall&&legacyWall.side!=='custom')legacyWall.suppressedByUser=true;
+    floor.wallSegments=floor.wallSegments.filter(item=>!members.includes(item));
     for(const room of floor.rooms||[])room.wallIds=(room.wallIds||[]).filter(id=>id!==wallId&&!sourceWallIds.has(id));
     const attached=(floor.openings||[]).filter(item=>sourceWallIds.has(item.wallId)||item.wallId===wallId),objectIds=new Set(attached.map(item=>item.sourceObjectId).filter(Boolean));floor.openings=(floor.openings||[]).filter(item=>!attached.includes(item));
     for(let i=p.length-1;i>=0;i--)if(roomIds.has(p[i]?.room)&&(objectIds.has(p[i].id)||p[i].wallSide&&members.some(segment=>segment.legacySide===p[i].wallSide&&segment.roomId===p[i].room)))p.splice(i,1);return true;
