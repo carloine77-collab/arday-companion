@@ -112,6 +112,63 @@ const viewports = [
       if (viewport.name === "ipad-mini-landscape-1133x744" && metrics.stageRect.width < 600) problems.push(`iPad landscape room is too narrow: ${metrics.stageRect.width}px`);
       if (pageErrors.length) problems.push(`uncaught page errors: ${pageErrors.join(" | ")}`);
 
+      if (viewport.name === "desktop-1440x900") {
+        const beforeReload = await page.evaluate(() => {
+          const raw = localStorage.getItem("arday-save-v2");
+          if (!raw) return { ok: false, reason: "main save is missing" };
+          const state = JSON.parse(raw), house = state.house;
+          if (!house || !Array.isArray(house.floors)) return { ok: false, reason: "house floors are missing" };
+          const fingerprint = value => JSON.stringify({
+            floors: (value.house.floors || []).map(floor => ({
+              id: floor.id,
+              elevation: floor.elevation,
+              rooms: (floor.rooms || []).map(room => room.id).sort(),
+              walls: (floor.wallSegments || []).map(segment => [segment.id, segment.start, segment.end]).sort((a,b) => String(a[0]).localeCompare(String(b[0]))),
+              surfaces: (floor.floorSurfaces || []).map(surface => [surface.id, !!surface.suppressedByUser, surface.polygon]).sort((a,b) => String(a[0]).localeCompare(String(b[0])))
+            })),
+            stairs: (value.house.stairs || []).map(stair => [stair.id, stair.lowerFloorId, stair.upperFloorId, stair.lowerRoomId, stair.upperRoomId]).sort((a,b) => String(a[0]).localeCompare(String(b[0]))),
+            furniture: (value.placed || []).map(item => [item.id, item.room, item.x, item.y, item.z, item.rotation, item.wallSide, item.wallOffset]).sort((a,b) => String(a[0]).localeCompare(String(b[0])))
+          });
+          house.metadata = { ...(house.metadata || {}), viewportPersistenceMarker: "arday-refresh-roundtrip-v1" };
+          localStorage.setItem("arday-save-v2", JSON.stringify(state));
+          return { ok: true, fingerprint: fingerprint(state) };
+        });
+        if (!beforeReload.ok) {
+          problems.push("save/reload acceptance could not read the main save: " + beforeReload.reason);
+        } else {
+          await page.reload({ waitUntil: "domcontentloaded", timeout: 45000 });
+          await page.waitForTimeout(2500);
+          const afterReload = await page.evaluate(() => {
+            const raw = localStorage.getItem("arday-save-v2");
+            if (!raw) return { ok: false, reason: "main save disappeared after reload" };
+            const state = JSON.parse(raw);
+            const fingerprint = value => JSON.stringify({
+              floors: (value.house?.floors || []).map(floor => ({
+                id: floor.id,
+                elevation: floor.elevation,
+                rooms: (floor.rooms || []).map(room => room.id).sort(),
+                walls: (floor.wallSegments || []).map(segment => [segment.id, segment.start, segment.end]).sort((a,b) => String(a[0]).localeCompare(String(b[0]))),
+                surfaces: (floor.floorSurfaces || []).map(surface => [surface.id, !!surface.suppressedByUser, surface.polygon]).sort((a,b) => String(a[0]).localeCompare(String(b[0])))
+              })),
+              stairs: (value.house?.stairs || []).map(stair => [stair.id, stair.lowerFloorId, stair.upperFloorId, stair.lowerRoomId, stair.upperRoomId]).sort((a,b) => String(a[0]).localeCompare(String(b[0]))),
+              furniture: (value.placed || []).map(item => [item.id, item.room, item.x, item.y, item.z, item.rotation, item.wallSide, item.wallOffset]).sort((a,b) => String(a[0]).localeCompare(String(b[0])))
+            });
+            return {
+              ok: true,
+              marker: state.house?.metadata?.viewportPersistenceMarker,
+              fingerprint: fingerprint(state),
+              floors: state.house?.floors?.length || 0
+            };
+          });
+          if (!afterReload.ok) problems.push("save/reload acceptance failed: " + afterReload.reason);
+          else {
+            if (afterReload.marker !== "arday-refresh-roundtrip-v1") problems.push("house metadata did not survive browser refresh");
+            if (afterReload.fingerprint !== beforeReload.fingerprint) problems.push("walls, floors, rooms, stairs, floor surfaces, or furniture changed across browser refresh");
+            if (!afterReload.floors) problems.push("no floors were restored after browser refresh");
+          }
+        }
+      }
+
       await page.screenshot({
         path: path.join(outputDir, `${viewport.name}.png`),
         fullPage: false,
