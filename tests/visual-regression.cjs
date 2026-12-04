@@ -166,9 +166,15 @@ const viewports = [
         mode: window.ArdayInteractionMode?.mode,
         canFurniture: window.ArdayInteractionMode?.can("furniture"),
         canArchitecture: window.ArdayInteractionMode?.can("architecture"),
-        canGameplay: window.ArdayInteractionMode?.can("gameplay")
+        canGameplay: window.ArdayInteractionMode?.can("gameplay"),
+        moveFurniture: window.ArdayInteractionMode?.can("moveFurniture"),
+        rotateFurniture: window.ArdayInteractionMode?.can("rotateFurniture"),
+        purchaseFurniture: window.ArdayInteractionMode?.can("purchaseFurniture"),
+        removeFurniture: window.ArdayInteractionMode?.can("removeFurniture"),
+        moveWall: window.ArdayInteractionMode?.can("moveWall"),
+        createWall: window.ArdayInteractionMode?.can("createWall")
       }));
-      if (furnishingMode.mode !== "furnishing" || !furnishingMode.canFurniture || furnishingMode.canArchitecture || furnishingMode.canGameplay) {
+      if (furnishingMode.mode !== "furnishing" || !furnishingMode.canFurniture || furnishingMode.canArchitecture || furnishingMode.canGameplay || !furnishingMode.moveFurniture || !furnishingMode.rotateFurniture || !furnishingMode.purchaseFurniture || !furnishingMode.removeFurniture || furnishingMode.moveWall || furnishingMode.createWall) {
         problems.push("furnishing mode permissions are not exclusive: " + JSON.stringify(furnishingMode));
       }
       await decorateButton.click({ timeout: 5000 });
@@ -176,9 +182,18 @@ const viewports = [
         mode: window.ArdayInteractionMode?.mode,
         canFurniture: window.ArdayInteractionMode?.can("furniture"),
         canArchitecture: window.ArdayInteractionMode?.can("architecture"),
-        canGameplay: window.ArdayInteractionMode?.can("gameplay")
+        canGameplay: window.ArdayInteractionMode?.can("gameplay"),
+        moveWall: window.ArdayInteractionMode?.can("moveWall"),
+        createWall: window.ArdayInteractionMode?.can("createWall"),
+        demolishWall: window.ArdayInteractionMode?.can("demolishWall"),
+        extendFloor: window.ArdayInteractionMode?.can("extendFloor"),
+        demolishFloor: window.ArdayInteractionMode?.can("demolishFloor"),
+        moveFurniture: window.ArdayInteractionMode?.can("moveFurniture"),
+        rotateFurniture: window.ArdayInteractionMode?.can("rotateFurniture"),
+        purchaseFurniture: window.ArdayInteractionMode?.can("purchaseFurniture"),
+        removeFurniture: window.ArdayInteractionMode?.can("removeFurniture")
       }));
-      if (buildMode.mode !== "build" || buildMode.canFurniture || !buildMode.canArchitecture || buildMode.canGameplay) {
+      if (buildMode.mode !== "build" || buildMode.canFurniture || !buildMode.canArchitecture || buildMode.canGameplay || !buildMode.moveWall || !buildMode.createWall || !buildMode.demolishWall || !buildMode.extendFloor || !buildMode.demolishFloor || buildMode.moveFurniture || buildMode.rotateFurniture || buildMode.purchaseFurniture || buildMode.removeFurniture) {
         problems.push("build mode permissions are not exclusive: " + JSON.stringify(buildMode));
       }
       try {
