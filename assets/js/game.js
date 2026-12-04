@@ -2768,7 +2768,7 @@ function initArday3D(){
    if(!root||!roomId)return false;
    const floor=s.house?.floors?.find(f=>f.rooms?.some(r=>r.id===roomId)),room=floor?.rooms?.find(r=>r.id===roomId);
    if(!floor||!room)return false;
-   const materials=root.userData.architecturalMaterials||{floorMaterial:M(room.floorColor??0xc4a783),wallMaterial:M(room.wallColor??0xd5d1c9),wallColor:room.wallColor??0xd5d1c9};
+   let materials=root.userData.architecturalMaterials;if(!materials){const floorMaterial=applyPainterMap(M(room.floorColor??0xc4a783),roomFloorMap,.0018),wallMaterial=applyPainterMap(M(room.wallColor??0xd5d1c9),roomWallMap,.004);floorMaterial.userData.houseOwnedMaterial=true;wallMaterial.userData.houseOwnedMaterial=true;materials=root.userData.architecturalMaterials={floorMaterial,wallMaterial,wallColor:room.wallColor??0xd5d1c9,floorColor:room.floorColor??0xc4a783}}
    const removeNode=node=>{if(!node)return;node.parent?.remove(node);node.traverse?.(child=>{child.geometry?.dispose?.();const materials=Array.isArray(child.material)?child.material:[child.material];materials.forEach(material=>{if(material?.userData?.houseOwnedMaterial)material.dispose?.()})})};root.children.filter(node=>node.userData?.architecturalTrim).forEach(removeNode);
    removeNode(root.userData.floorMesh);removeNode(root.userData.ceilingMesh);
    ['backWall','frontWall','leftWall','rightWall','customWallGroup'].forEach(key=>removeNode(root.userData[key]));
@@ -3808,7 +3808,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
      if(raycaster.ray.intersectPlane(plane,dragPoint)){
       const edgeAxis=side==='back'||side==='front'?'z':'x',room=s.house.floors.flatMap(f=>f.rooms||[]).find(r=>r.id===wallDragRoomId),bounds=window.ArdayHouseEditor.roomRect(room);
       const startEdge=side==='back'?bounds.minZ:side==='front'?bounds.maxZ:side==='left'?bounds.minX:bounds.maxX;
-      wallDrag={pointerId:e.pointerId,roomId:room.id,side,plane,root:wallMesh.parent,startPoint:dragPoint.clone(),startEdge,edgeAxis,lastUpdate:0,moved:false,lastReject:''};wallDragRoomId=null;
+      wallDrag={pointerId:e.pointerId,roomId:room.id,side,wallId:wallRecord.id,wallSide:wallRecord.side,plane,root:wallMesh.parent,startPoint:dragPoint.clone(),startEdge,edgeAxis,lastUpdate:0,moved:false,lastReject:''};wallDragRoomId=null;
       arday3D?.houseEditor?.beginGroup?.();selectFurniture(null);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return;
      }
     }
@@ -3975,8 +3975,17 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    }
    lastPointerTime=e.timeStamp;e.preventDefault();
   });
+  function showWallContextAction(wallId,x,y){
+   stage.querySelector('.house-wall-context-action')?.remove();
+   if(!wallId)return;
+   const action=document.createElement('button');action.type='button';action.className='house-wall-context-action';action.textContent='拆除墙段';action.setAttribute('aria-label','拆除选中的自定义墙段');
+   Object.assign(action.style,{position:'absolute',left:Math.max(8,Math.min(stage.clientWidth-104,x-stage.getBoundingClientRect().left))+'px',top:Math.max(8,Math.min(stage.clientHeight-42,y-stage.getBoundingClientRect().top))+'px',zIndex:'120',border:'1px solid #b98d72',borderRadius:'8px',padding:'8px 12px',background:'#fff4e8',color:'#75452f',font:'600 12px inherit',boxShadow:'0 2px 9px #38271933',touchAction:'manipulation'});
+   action.addEventListener('pointerdown',event=>event.stopPropagation());
+   action.addEventListener('click',()=>{const result=arday3D?.houseEditor?.deleteWallSegment?.(wallId);if(result?.ok){action.remove();toast('墙段已拆除')}else toast(result?.reason||'墙段拆除失败')});
+   stage.appendChild(action);
+  }
   function endPointer(e){
-   if(wallDrag&&wallDrag.pointerId===e.pointerId){const state=wallDrag;wallDrag=null;wallDragRoomId=null;if(e.type==='pointercancel'||!state.moved)arday3D?.houseEditor?.cancelGroup?.();else arday3D?.houseEditor?.endGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(state.moved&&e.type==='pointerup')toast('墙体位置已更新');return}
+   if(wallDrag&&wallDrag.pointerId===e.pointerId){const state=wallDrag;wallDrag=null;wallDragRoomId=null;if(e.type==='pointercancel'||!state.moved)arday3D?.houseEditor?.cancelGroup?.();else arday3D?.houseEditor?.endGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(state.moved&&e.type==='pointerup')toast('墙体位置已更新');else if(e.type==='pointerup'&&state.wallSide==='custom')showWallContextAction(state.wallId,e.clientX,e.clientY);return}
    if(furnitureDrag&&furnitureDrag.pointerId===e.pointerId){
     const dragState=furnitureDrag,g=dragState.group,item=furnitureRegistry.find(x=>x.group===g);furnitureDrag=null;
     if(e.type==='pointercancel'&&!dragState.item?.pendingPlacement){arday3D?.houseEditor?.cancelGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;return}
