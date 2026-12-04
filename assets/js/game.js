@@ -3056,7 +3056,7 @@ function initArday3D(){
   function houseCameraBounds(){
    const floors=floorDisplayMode==='overview'?(s.house?.floors||[]):(s.house?.floors||[]).filter(f=>f.id===activeFloorId),entries=[];
    const selected=getActiveHouseRoomRecord();
-   for(const floor of floors){const rooms=selected?[...(floor.id===selected.floorId?[selected]:[])]:floor.rooms||[];for(const room of rooms){const bounds=window.ArdayHouseEditor?.roomRect?.(room);if(bounds)entries.push({bounds,minY:Number(floor.elevation)||0,maxY:(Number(floor.elevation)||0)+(Number(floor.wallHeight)||4.8)})}}
+   for(const floor of floors){const rooms=selected?(floorDisplayMode==='overview'?(floor.rooms||[]).filter(room=>(room.legacySceneKey||room.id)===(selected.legacySceneKey||selected.id)):(floor.rooms||[]).filter(room=>room.id===selected.id)):(floor.rooms||[]);for(const room of rooms){const bounds=window.ArdayHouseEditor?.roomRect?.(room);if(bounds)entries.push({bounds,minY:Number(floor.elevation)||0,maxY:(Number(floor.elevation)||0)+(Number(floor.wallHeight)||4.8)})}}
    if(!entries.length)return null;
    return {minX:Math.min(...entries.map(x=>x.bounds.minX)),maxX:Math.max(...entries.map(x=>x.bounds.maxX)),minZ:Math.min(...entries.map(x=>x.bounds.minZ)),maxZ:Math.max(...entries.map(x=>x.bounds.maxZ)),minY:Math.min(...entries.map(x=>x.minY)),maxY:Math.max(...entries.map(x=>x.maxY))};
   }
