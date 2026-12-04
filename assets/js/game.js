@@ -2703,6 +2703,7 @@ function initArday3D(){
   function roomShell(group,wallColor,floorColor,roomId){
    const floorMaterial=applyPainterMap(M(floorColor),roomFloorMap,.0018),wallMaterial=applyPainterMap(M(wallColor),roomWallMap,.004);
    group.userData.architecturalMaterials={floorMaterial,wallMaterial,wallColor,floorColor};
+   group.userData.architecturalMaterials={floorMaterial,wallMaterial,wallColor,floorColor};
    const houseFloor=s.house?.floors?.find(floor=>floor.rooms?.some(room=>room.id===roomId))||s.house?.floors?.find(floor=>floor.id==='floor-1');
    const houseRoom=houseFloor?.rooms?.find(room=>room.id===roomId);
    const floorElevation=Number(houseFloor?.elevation)||0;
@@ -2715,6 +2716,7 @@ function initArday3D(){
    const slabRecord=slab||{id:roomId+'-floor',center:[0,-.14,0],size:[10.8,.28,8.4]};
    const ceilingRecord=ceiling||{id:roomId+'-ceiling',center:[0,4.78,0],size:[10.8,.12,8.4],renderSource:'standalone-ceiling'};
    group.userData.houseRoomId=houseRoom?.id||roomId;
+   group.userData.houseLegacySceneKey=houseRoom?.legacySceneKey||roomId;
    group.userData.houseFloorId=houseFloor?.id||'floor-1';
    group.userData.houseFloorElevation=floorElevation;
    group.position.y=floorElevation;
@@ -2922,7 +2924,7 @@ function initArday3D(){
    const activeRoot=[living,bedroom,kitchen,bathroom].find(root=>root.userData.houseFloorId===floorId&&root.userData.houseRoomId===roomMode);
    if(!floor||!activeRoot)return false;
    activeFloorId=floorId;floorDisplayMode=mode==='overview'?'overview':'play';
-   [living,bedroom,kitchen,bathroom].forEach(root=>{root.visible=root===activeRoot&&window.ArdayHouseData.isFloorVisible(root.userData.houseFloorId,activeFloorId,floorDisplayMode)});
+   [...roomSceneRoots.values()].forEach(root=>{root.visible=root.userData.houseLegacySceneKey===roomMode&&root.userData.houseFloorId===floorId&&window.ArdayHouseData.isFloorVisible(root.userData.houseFloorId,activeFloorId,floorDisplayMode)});
    syncCamera(1);return true;
   }
   function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
@@ -3472,7 +3474,7 @@ function persistFurniture(item){
   function setRoom(mode){
    const requestedRoom=mode==='hall'?'hall':privateRoomKeys.includes(mode)?mode:'living';
    roomMode=privateRoomKeys.includes(requestedRoom)&&!s.roomUnlocks?.[requestedRoom]?'living':requestedRoom;
-   living.visible=roomMode==='living'&&window.ArdayHouseData.isFloorVisible(living.userData.houseFloorId,activeFloorId,floorDisplayMode);bedroom.visible=roomMode==='bedroom'&&window.ArdayHouseData.isFloorVisible(bedroom.userData.houseFloorId,activeFloorId,floorDisplayMode);kitchen.visible=roomMode==='kitchen'&&window.ArdayHouseData.isFloorVisible(kitchen.userData.houseFloorId,activeFloorId,floorDisplayMode);bathroom.visible=roomMode==='bathroom'&&window.ArdayHouseData.isFloorVisible(bathroom.userData.houseFloorId,activeFloorId,floorDisplayMode);hall.visible=roomMode==='hall';
+   living.visible=roomMode==='living'&&window.ArdayHouseData.isFloorVisible(living.userData.houseFloorId,activeFloorId,floorDisplayMode);bedroom.visible=roomMode==='bedroom'&&window.ArdayHouseData.isFloorVisible(bedroom.userData.houseFloorId,activeFloorId,floorDisplayMode);kitchen.visible=roomMode==='kitchen'&&window.ArdayHouseData.isFloorVisible(kitchen.userData.houseFloorId,activeFloorId,floorDisplayMode);bathroom.visible=roomMode==='bathroom'&&window.ArdayHouseData.isFloorVisible(bathroom.userData.houseFloorId,activeFloorId,floorDisplayMode);roomSceneRoots.forEach(root=>{root.visible=root.userData.houseLegacySceneKey===roomMode&&window.ArdayHouseData.isFloorVisible(root.userData.houseFloorId,activeFloorId,floorDisplayMode)});hall.visible=roomMode==='hall';
    if(roomMode==='hall'){
     furnitureRegistry.forEach(item=>{if(item.button)item.button.style.visibility='hidden'});
     scene.background.set(0x07111f);cameraTarget.set(person.position.x,6.2,person.position.z);hallCameraOffset.set(0,0,0);targetTheta=.72;targetPhi=1.22;targetRadius=92;applyCamera();updateDaylight(true);renderer.shadowMap.needsUpdate=true;scene.background.set(0x07111f);return;
@@ -3647,7 +3649,7 @@ function persistFurniture(item){
   }
   // One-finger orbit and two-finger pinch work on iPad; mouse drag and wheel work too.
   const pointers=new Map();let drag=null,pinchStart=0,pinchRadius=radius,pinchCenter=null,pinchAngle=0,doorTap=null,furnitureTap=null,sceneDismissTap=null,inertiaTheta=0,inertiaPhi=0,dragVelocityTheta=0,dragVelocityPhi=0,lastPointerTime=0;
-  let selectedFurniture=null,furnitureDrag=null,characterTap=null,hallTap=null;
+  let selectedFurniture=null,furnitureDrag=null,wallDrag=null,characterTap=null,hallTap=null;
   const floorPlane=new T.Plane(new T.Vector3(0,1,0),0),dragPoint=new T.Vector3(),dragOffset=new T.Vector3();
   const raycaster=new T.Raycaster(),pointerNdc=new T.Vector2(),gestureRight=new T.Vector3(),gestureForward=new T.Vector3();
   const hallInteractionTargets=hall.children.filter(object=>object.userData?.hallFloor||object.userData?.hallAction||object.userData?.roomTarget),hallRaycastTargets=[...hallInteractionTargets,person];
@@ -3665,6 +3667,20 @@ function persistFurniture(item){
    const activeRoom=roomMode==='hall'?hall:roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living;
    // Arday is attached to the scene root, not to any room group. Include the character explicitly so its meshes can receive tap hits in every room.
    const hits=raycaster.intersectObjects(roomMode==='hall'?hallRaycastTargets:[...activeRoom.children,person],true);
+   if(decorating&&roomMode!=='hall'){
+    const architecturalHits=raycaster.intersectObjects([...activeRoom.children],true);
+    let wallMesh=null,wallRecord=null;
+    for(const hit of architecturalHits){let node=hit.object;while(node&&node!==activeRoom&&!node.userData?.architecturalSourceWallId)node=node.parent;if(node?.userData?.architecturalSourceWallId){const floor=s.house?.floors?.find(f=>f.rooms?.some(r=>r.id===activeRoom.userData.houseRoomId));wallRecord=floor?.walls?.find(w=>w.id===node.userData.architecturalSourceWallId);if(wallRecord){wallMesh=node;break}}}
+    if(wallMesh&&wallRecord){
+     const side=wallRecord.side,normal=camera.getWorldDirection(new T.Vector3()).normalize(),plane=new T.Plane().setFromNormalAndCoplanarPoint(normal,wallMesh.getWorldPosition(new T.Vector3()));
+     if(raycaster.ray.intersectPlane(plane,dragPoint)){
+      const edgeAxis=side==='back'||side==='front'?'z':'x',room=s.house.floors.flatMap(f=>f.rooms||[]).find(r=>r.id===activeRoom.userData.houseRoomId),bounds=window.ArdayHouseEditor.roomRect(room);
+      const startEdge=side==='back'?bounds.minZ:side==='front'?bounds.maxZ:side==='left'?bounds.minX:bounds.maxX;
+      wallDrag={pointerId:e.pointerId,roomId:room.id,side,plane,root:activeRoom,startPoint:dragPoint.clone(),startEdge,edgeAxis,lastUpdate:0,moved:false};
+      arday3D?.houseEditor?.beginGroup?.();selectFurniture(null);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return;
+     }
+    }
+   }
    if(decorating){
     // Ignore scene occlusion while selecting furniture: a sofa can be covered
     // by another mesh but must remain directly selectable for repositioning.
@@ -3734,6 +3750,13 @@ function persistFurniture(item){
    lastPointerTime=e.timeStamp;e.preventDefault();
   });
   gestureSurface.addEventListener('pointermove',e=>{
+   if(wallDrag&&wallDrag.pointerId===e.pointerId){
+    const now=performance.now();if(now-wallDrag.lastUpdate<(isTouchDevice?28:18)){e.preventDefault();return}wallDrag.lastUpdate=now;
+    const rect=stage.getBoundingClientRect();pointerNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointerNdc,camera);
+    const point=raycaster.ray.intersectPlane(wallDrag.plane,new T.Vector3());
+    if(point){const delta=point[wallDrag.edgeAxis]-wallDrag.startPoint[wallDrag.edgeAxis],target=wallDrag.startEdge+delta;if(Math.abs(delta)>.08){wallDrag.moved=true;const result=arday3D.houseEditor.moveWall(wallDrag.roomId,wallDrag.side,target);if(!result.ok)toast(result.reason)}}
+    e.preventDefault();return;
+   }
    if(furnitureDrag&&furnitureDrag.pointerId===e.pointerId){
     const now=performance.now();
     if(now-furnitureDrag.lastUpdate<(isTouchDevice?24:16)){e.preventDefault();return}
