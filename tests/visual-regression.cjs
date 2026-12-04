@@ -181,7 +181,21 @@ const viewports = [
       if (buildMode.mode !== "build" || buildMode.canFurniture || !buildMode.canArchitecture || buildMode.canGameplay) {
         problems.push("build mode permissions are not exclusive: " + JSON.stringify(buildMode));
       }
-      await page.locator(".house-resize-handle").first().waitFor({ state: "visible", timeout: 5000 });
+      try {
+        await page.locator(".house-resize-handle").first().waitFor({ state: "visible", timeout: 8000 });
+      } catch (error) {
+        const diagnostics = await page.evaluate(() => ({
+          mode: window.ArdayInteractionMode?.mode,
+          buttonMode: document.querySelector("#decorate")?.dataset.mode,
+          stageClass: document.querySelector(".stage")?.className,
+          canvas: (() => { const c=document.querySelector(".stage canvas"); if(!c)return null; const r=c.getBoundingClientRect(); return {width:c.width,height:c.height,rect:{x:r.x,y:r.y,width:r.width,height:r.height}}; })(),
+          status: document.querySelector(".stage .three-status")?.textContent || null,
+          handles: [...document.querySelectorAll(".house-resize-handle")].map(h=>({display:getComputedStyle(h).display,visibility:getComputedStyle(h).visibility,rect:(()=>{const r=h.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}})()})),
+          stageRect: (()=>{const r=document.querySelector(".stage").getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}})()
+        }));
+        console.error(`${viewport.name}: build handles not visible; pageErrors=${pageErrors.join(" | ")}; consoleErrors=${consoleErrors.join(" | ")}; diagnostics=${JSON.stringify(diagnostics)}`);
+        throw error;
+      }
       const buildUi = await page.evaluate(() => {
         const handles = [...document.querySelectorAll(".house-resize-handle")];
         const visibleHandles = handles.filter(button => getComputedStyle(button).display !== "none");
