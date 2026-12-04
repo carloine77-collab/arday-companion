@@ -606,6 +606,8 @@ test("build actions are mounted in the scene and the furnishing dock contains on
  assert.match(game,/依次点击墙段起点和终点/);
   assert.match(game,/if\(wallDrawMode\)\{[\s\S]{0,120}const room=getBuildRoom\(\)/);
  assert.match(game,/buildActionTools\.hidden=constructionMode!=='build'\|\|roomMode==='hall'/);
+ assert.match(game,/furnitureContextTools\.append\(rotateFurnitureButton,removeFurnitureButton\)/);
+ assert.match(game,/stage\.appendChild\(dyePalette\)/);
  assert.match(game,/decorateTools\.replaceChildren\(furnitureContextTools,pendingPlacementTools\)/);
  assert.match(game,/const showContextDock=!!decorating&&!building&&!!selectedFurniture/);
  assert.doesNotMatch(game,/structureContextTools|buildUndoButton|buildRedoButton|function showWallContextAction|拆除墙段/);
