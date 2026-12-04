@@ -247,6 +247,8 @@ function create(house,placed=[],onCommit=()=>{}){
    if(x-w/2<b.minX+.3||x+w/2>b.maxX-.3||z-length/2<b.minZ+.3||z+length/2>b.maxZ-.3)return '楼梯及其平台必须完整位于房间内';
    const upperRoom=upper.rooms.find(r=>(r.legacySceneKey||r.id)===(room.legacySceneKey||room.id))||upper.rooms[0];
    if(!upperRoom)return '上层没有对应房间，无法开设楼板洞口';
+   const upperBounds=roomRect(upperRoom),holeWidth=w+.28,holeDepth=Math.min(length*.58,2.25),holeCenterZ=z-length*.22;
+   if(x-holeWidth/2<upperBounds.minX+.02||x+holeWidth/2>upperBounds.maxX-.02||holeCenterZ-holeDepth/2<upperBounds.minZ+.02||holeCenterZ+holeDepth/2>upperBounds.maxZ-.02)return '楼梯洞口超出上层楼板范围，请调整楼梯位置';
    if((h.stairs||[]).some(item=>item.upperRoomId===upperRoom.id))return '该房间已经有楼梯洞口，请先调整现有楼梯';
    const stairId=id('stair'),stair={id:stairId,lowerFloorId:lower.id,upperFloorId:upper.id,lowerRoomId:room.id,upperRoomId:upperRoom.id,origin:[x,0,z],width:w,run:length,rise:finite(upper.elevation)-finite(lower.elevation),steps:12,opening:{width:w+.28,depth:Math.min(length*.58,2.25),center:[x,z-length*.22]}};
    h.stairs=Array.isArray(h.stairs)?h.stairs:[];h.stairs.push(stair);
