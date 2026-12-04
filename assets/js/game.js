@@ -4029,9 +4029,8 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
     pointers.delete(e.pointerId);drag=null;pinchCenter=null;inertiaTheta=0;inertiaPhi=0;
     return true;
    }return false;}
-  function handleNormalModePointerUp(){return false;}
-  function endPointer(e){
-   if(constructionPointerHandlers[constructionMode]?.pointerup?.(e))return;
+  function handleNormalModePointerUp(e){if(constructionMode!=='play')return false;if(doorTap&&doorTap.pointerId===e.pointerId){
+    const tap=doorTap,dist=MterHandlers[constructionMode]?.pointerup?.(e))return;
    if(doorTap&&doorTap.pointerId===e.pointerId){
     const tap=doorTap,dist=Math.hypot(e.clientX-tap.x,e.clientY-tap.y);doorTap=null;sceneDismissTap=null;
     if(e.type==='pointerup'&&dist<18){
