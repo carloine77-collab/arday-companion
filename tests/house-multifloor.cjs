@@ -58,6 +58,8 @@ test("missing room geometry uses the six-by-six build-grid default", () => {
   assert.equal(room.footprint.width, 7.2);
   assert.equal(room.footprint.depth, 7.2);
   room.footprint = undefined;
+  room.topologyPolygons = [];
+  room.topologyPolygon = null;
   const bounds = context.ArdayHouseEditor.roomRect(room);
   assert.equal(bounds.minX, -3.6);
   assert.equal(bounds.maxX, 3.6);
