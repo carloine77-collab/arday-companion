@@ -144,6 +144,11 @@ function create(house,placed=[],onCommit=()=>{}){
  };
  function updateCanonicalRoomBoundary(floor,room,oldBounds,nextBounds,side){
   const axis=side==='left'||side==='right'?0:1,oldValue=side==='back'?oldBounds.minZ:side==='front'?oldBounds.maxZ:side==='left'?oldBounds.minX:oldBounds.maxX,newValue=side==='back'?nextBounds.minZ:side==='front'?nextBounds.maxZ:side==='left'?nextBounds.minX:nextBounds.maxX;
+  // roomRect() reads topologyPolygons before legacy origin/footprint. Keep that
+  // canonical source in sync or every subsequent drag frame measures from the
+  // original edge and the pointer-up billing sees no increase in bounds.
+  const topologyPolygons=[...(Array.isArray(room.topologyPolygons)?room.topologyPolygons:[]),...(Array.isArray(room.topologyPolygon)?[room.topologyPolygon]:[])];
+  for(const polygon of topologyPolygons)for(const point of polygon||[])if(Array.isArray(point)&&Math.abs(finite(point[axis])-oldValue)<EPS)point[axis]=newValue;
   const movedNodes=new Map(),movedPoints=[];
   for(const segment of floor.wallSegments||[])if(segment.roomId===room.id)for(const key of ['start','end']){
    const point=segment[key];if(!Array.isArray(point)||Math.abs(finite(point[axis])-oldValue)>=EPS)continue;
