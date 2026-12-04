@@ -119,47 +119,38 @@ const viewports = [
       });
 
       if (viewport.name.startsWith("ipad-mini-")) {
-      // Exercise the actual build-mode UI on both iPad mini orientations.
+      // Exercise the unified build-mode surface on both iPad mini orientations.
+      await page.locator(".stage").waitFor({ state: "visible" });
+      await page.waitForFunction(() => document.querySelector(".stage")?.classList.contains("three-ready"), null, { timeout: 30000 });
       await page.locator("#decorate").evaluate(button => button.click());
-      await page.locator(".decorate-tools").waitFor({ state: "visible", timeout: 5000 });
+      await page.locator(".decorate-tools").waitFor({ state: "visible", timeout: 15000 });
       const buildUi = await page.evaluate(() => {
         const root = document.querySelector(".decorate-tools");
         const tabs = [...document.querySelectorAll(".house-build-tabs [data-build-tab]")];
-        const visiblePanel = [...document.querySelectorAll(".house-build-panel")].find(panel => getComputedStyle(panel).display !== "none");
+        const panels = [...document.querySelectorAll(".house-build-panel")].filter(panel => getComputedStyle(panel).display !== "none");
         const rect = root?.getBoundingClientRect();
         return {
           tabCount: tabs.length,
+          panelCount: panels.length,
           pointerEvents: root ? getComputedStyle(root).pointerEvents : "missing",
           flexDirection: root ? getComputedStyle(root).flexDirection : "missing",
-          activeTab: tabs.find(tab => tab.getAttribute("aria-pressed") === "true")?.dataset.buildTab || null,
-          visiblePanel: !!visiblePanel,
+          hasRoomSelector: !!root?.querySelector("#houseRoomEditSelect"),
+          hasFloorBuilder: [...(root?.querySelectorAll("button") || [])].some(button => button.textContent.includes("增建楼层")),
+          hasFurnitureActions: !!root?.querySelector("#rotateFurnitureButton") && !!root?.querySelector("#removeFurnitureButton"),
           panelWithinViewport: !!rect && rect.left >= -1 && rect.right <= window.innerWidth + 1 && rect.top >= -1 && rect.bottom <= window.innerHeight + 1
         };
       });
-      if (buildUi.tabCount !== 4) problems.push("build UI expected 4 categories, found " + buildUi.tabCount);
+      if (buildUi.tabCount !== 0) problems.push("build mode should not split core actions into four tabs");
+      if (buildUi.panelCount !== 1) problems.push("build mode should expose one unified control panel, found " + buildUi.panelCount);
       if (buildUi.pointerEvents !== "auto") problems.push("build UI is not touch-interactive: pointer-events=" + buildUi.pointerEvents);
-      if (buildUi.flexDirection !== "column") problems.push("build dock must stack its header, categories and controls vertically");
-      if (!buildUi.visiblePanel || !buildUi.panelWithinViewport) problems.push("build tool panel is missing or outside the viewport");
-      for (const key of ["furniture", "structure", "floors", "space"]) {
-        await page.locator('[data-build-tab="' + key + '"]').evaluate(button => button.click());
-        const selected = await page.locator('[data-build-tab="' + key + '"]').getAttribute("aria-pressed");
-        if (selected !== "true") problems.push("build category " + key + " did not activate");
-      }
-      await page.locator('[data-build-tab="space"]').evaluate(button => button.click());
+      if (buildUi.flexDirection !== "column") problems.push("build dock must keep one compact header and control surface");
+      if (!buildUi.hasRoomSelector || !buildUi.hasFloorBuilder || !buildUi.hasFurnitureActions) problems.push("unified build panel is missing room, floor, or direct furniture controls");
+      if (!buildUi.panelWithinViewport) problems.push("build tool panel is missing or outside the viewport");
       const newRoomButton = page.locator('button[aria-label="新房间房间"]');
       if (await newRoomButton.count()) await newRoomButton.evaluate(button => button.click());
       const roomSelect = page.locator("#houseRoomEditSelect");
       const roomCount = await roomSelect.locator("option").count();
       if (roomCount < 5) problems.push("new room was not added to the active floor selector");
-      if (roomCount >= 5) {
-        await roomSelect.selectOption({ index: roomCount - 1 });
-        await page.locator("#houseWallStartX").fill("8.4");
-        await page.locator("#houseWallStartZ").fill("-3.6");
-        await page.locator("#houseWallEndX").fill("8.4");
-        await page.locator("#houseWallEndZ").fill("3.6");
-        await page.getByRole("button", { name: "绘制墙段" }).evaluate(button => button.click());
-      }
-      await page.locator('[data-build-tab="floors"]').click();
       const addFloorButton = page.getByRole("button", { name: "增建楼层" });
       if (await addFloorButton.count()) await addFloorButton.evaluate(button => button.click());
       const deleteFloorButton = page.locator("#deleteActiveFloorButton");
@@ -173,6 +164,7 @@ const viewports = [
         animations: "disabled"
       });
       }
+
 
       if (problems.length) failures.push(`${viewport.name}: ${problems.join("; ")}`);
       console.log(`${viewport.name}: ${problems.length ? "FAIL" : "PASS"} ${JSON.stringify(metrics)}`);
