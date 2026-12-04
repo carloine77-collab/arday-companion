@@ -19,6 +19,17 @@ function gridTileCount(bounds,module=FLOOR_MODULE_GRID){
  return width*depth;
 }
 function countAddedGridTiles(before,after,module=FLOOR_MODULE_GRID){return Math.max(0,gridTileCount(after,module)-gridTileCount(before,module))}
+function polygonArea(polygon){
+ if(!Array.isArray(polygon)||polygon.length<3||polygon.some(point=>!Array.isArray(point)||!Number.isFinite(Number(point[0]))||!Number.isFinite(Number(point[1]))))return null;
+ let area=0;for(let i=0;i<polygon.length;i++){const a=polygon[i],b=polygon[(i+1)%polygon.length];area+=Number(a[0])*Number(b[1])-Number(b[0])*Number(a[1])}
+ return Math.abs(area/2);
+}
+function countAddedFloorModules(beforePolygon,afterPolygon,module=FLOOR_MODULE_GRID){
+ const beforeArea=polygonArea(beforePolygon),afterArea=polygonArea(afterPolygon);
+ if(beforeArea==null||afterArea==null)return 0;
+ const addedArea=afterArea-beforeArea,unit=Math.max(.05,finite(module,FLOOR_MODULE_GRID));
+ return addedArea>1e-5?Math.ceil((addedArea-1e-5)/(unit*unit)):0;
+}
 function expansionCost(tileCount){
  let remaining=Math.max(0,Math.floor(finite(tileCount))),total=0;
  for(const tier of [{limit:6,price:100},{limit:6,price:150},{limit:6,price:220},{limit:12,price:300},{limit:Infinity,price:400}]){
@@ -592,5 +603,5 @@ function mergeRooms(roomAId,roomBId){
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
  return {resizeEdge,moveWall,moveOpening,moveObject,gridSegments,addWallSegment,updateWallSegment,deleteWallSegment,deleteFloorSlab,restoreFloorSlab,setFloorSlabEdge,moveFloorVertex,setCeilingEdge,createRoom,createFloor,deleteFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
 }
-window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,gridSegments,grid:GRID,floorModuleGrid:FLOOR_MODULE_GRID,gridTileCount,countAddedGridTiles,expansionCost};
+window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,gridSegments,grid:GRID,floorModuleGrid:FLOOR_MODULE_GRID,gridTileCount,countAddedGridTiles,countAddedFloorModules,expansionCost};
 })();
