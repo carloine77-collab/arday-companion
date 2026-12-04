@@ -961,6 +961,10 @@ test("floor controls remain in the lower-left strip with wall tool before the ad
  assert.ok(game.includes('showHousePaymentDialog({title,detail:'));
  assert.ok(game.includes('finishPaidFloorExpansion({beforeBounds:state.startBounds,afterBounds'));
  assert.ok(game.includes("measure:state.floorResize?'polygon':'bounds'"), 'wall dragging must bill from the resized room bounds, not a potentially stale floor-surface polygon');
+assert.ok(game.includes('wallDrag.lastTarget=target'), 'successful wall-edge moves must retain the actual committed edge coordinate for billing');
+assert.ok(game.includes('Number.isFinite(state.lastTarget)?{...state.startBounds,[edgeKey]:state.lastTarget}:actualAfterBounds'), 'wall expansion billing must use the successfully applied edge coordinate even if topology bounds lag');
+assert.match(css,/\.house-payment-dialog:before/);
+
  assert.ok(game.includes("measure='polygon'"), 'floor-vertex edits retain polygon-area billing');
  assert.ok(game.includes('startBounds:{...bounds}'));
  assert.ok(game.includes('startPolygon:houseFloorSurfacePolygon(room.id)'), 'scene wall dragging must snapshot the actual floor polygon for billing');
