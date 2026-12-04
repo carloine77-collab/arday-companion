@@ -568,9 +568,9 @@ chatInput.addEventListener('focus',renderChatTopics);chatInput.addEventListener(
 document.addEventListener('click',event=>{if(chatTopics&&!event.target.closest('.chat,.chat-topic-popover'))chatTopics.hidden=true});
 let gameMode='normal',decorating=false,building=false,furnishing=false;
 const interactionPermissions=Object.freeze({
- normal:Object.freeze({gameplay:true,architecture:false,furniture:false}),
- build:Object.freeze({gameplay:false,architecture:true,furniture:false}),
- furnishing:Object.freeze({gameplay:false,architecture:false,furniture:true})
+ normal:Object.freeze({gameplay:true,architecture:false,furniture:false,moveWall:false,createWall:false,demolishWall:false,extendFloor:false,demolishFloor:false,selectFurniture:false,moveFurniture:false,rotateFurniture:false,placeFurniture:false,purchaseFurniture:false,removeFurniture:false}),
+ build:Object.freeze({gameplay:false,architecture:true,furniture:false,moveWall:true,createWall:true,demolishWall:true,extendFloor:true,demolishFloor:true,selectFurniture:false,moveFurniture:false,rotateFurniture:false,placeFurniture:false,purchaseFurniture:false,removeFurniture:false}),
+ furnishing:Object.freeze({gameplay:false,architecture:false,furniture:true,moveWall:false,createWall:false,demolishWall:false,extendFloor:false,demolishFloor:false,selectFurniture:true,moveFurniture:true,rotateFurniture:true,placeFurniture:true,purchaseFurniture:true,removeFurniture:true})
 });
 window.ArdayInteractionMode=Object.freeze({
  get mode(){return gameMode},
