@@ -603,6 +603,7 @@ test("build mode exposes only floor-level controls and furnishing dock is icon-o
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(game,/const buildActionTools=document\.createElement\('nav'\)/);
  assert.match(game,/buildActionTools\.append\(buildFloorSwitch\)/);
+ assert.match(game,/floorDisplayButton\.onclick=\(\)=>\{setFloorDisplayMode\(floorDisplayMode==='overview'\?'play':'overview'\)/);
  assert.match(game,/createFloorButton\.onclick=\(\)=>\{/);
  assert.match(game,/setActiveFloor\(top\.id,'overview'\)/);
  assert.doesNotMatch(game,/createRoomButton|splitRoomButton|mergeRoomButton|createStairButton|drawWallButton|wallDrawMode|绘制墙段|新建房间|拆分房间|合并房间|建造楼梯/);
