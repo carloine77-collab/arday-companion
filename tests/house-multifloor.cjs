@@ -629,20 +629,23 @@ test("floor picking resolves nearest semantic hit and reveals handles immediatel
  assert.match(game,/selectedFloorSlabSelected=true;[\s\S]{0,120}updateResizeHandles\(\);advanceEditTutorial\('build-floor-selected'\)/);
 });
 
-test("moving a shared room-boundary node also moves attached walls owned by another room",()=>{
- const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living");
- const originalBounds=context.ArdayHouseEditor.roomRect(room);
- const boundary=floor.wallSegments.find(segment=>segment.roomId===room.id&&["start","end"].some(key=>Math.abs(segment[key]?.[1]-originalBounds.minZ)<.001));
- assert.ok(boundary);
- const endpointKey=Math.abs(boundary.start[1]-originalBounds.minZ)<.001?"start":"end",oldPoint=boundary[endpointKey].slice(),adjacentId="adjacent-shared-node-wall";
- floor.wallSegments.push({id:adjacentId,sourceSegmentId:adjacentId,sourceT0:0,sourceT1:1,floorId:floor.id,start:oldPoint.slice(),end:[oldPoint[0]-1.2,oldPoint[1]],startNodeId:"separate-legacy-node",endNodeId:"adjacent-shared-node-end",sourceWallId:adjacentId,roomId:null,legacySide:"custom",kind:"custom",height:4.8,thickness:.2});
- const editor=context.ArdayHouseEditor.create(house,state.placed);
- assert.equal(editor.moveWall(room.id,"back",originalBounds.minZ-1.2).ok,true);
- let linked=house.floors.find(item=>item.id===floor.id).wallSegments.find(segment=>segment.id===adjacentId);
- assert.ok(Math.abs(linked.start[1]-(originalBounds.minZ-1.2))<.001);
- assert.equal(editor.moveWall(room.id,"back",originalBounds.minZ).ok,true);
- linked=house.floors.find(item=>item.id===floor.id).wallSegments.find(segment=>segment.id===adjacentId);
- assert.ok(Math.abs(linked.start[1]-originalBounds.minZ)<.001);
+test("all four room walls return to their original boundaries after expansion and retraction",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),roomId="living",editor=context.ArdayHouseEditor.create(house,state.placed);
+ const sides=["back","front","left","right"];
+ const edgeValue=(bounds,side)=>side==="back"?bounds.minZ:side==="front"?bounds.maxZ:side==="left"?bounds.minX:bounds.maxX;
+ for(const side of sides){
+  const before=context.ArdayHouseEditor.roomRect(house.floors[0].rooms.find(item=>item.id===roomId)),original=edgeValue(before,side),delta=side==="back"||side==="left"?-1.2:1.2;
+  assert.equal(editor.moveWall(roomId,side,original+delta).ok,true,"wall should expand: "+side);
+  let floor=house.floors[0],room=floor.rooms.find(item=>item.id===roomId),expanded=context.ArdayHouseEditor.roomRect(room);
+  assert.ok(Math.abs(edgeValue(expanded,side)-(original+delta))<.001,"expanded boundary should move: "+side);
+  assert.equal(editor.moveWall(roomId,side,original).ok,true,"wall should retract: "+side);
+  floor=house.floors[0];room=floor.rooms.find(item=>item.id===roomId);
+  const restored=context.ArdayHouseEditor.roomRect(room),axis=side==="back"||side==="front"?1:0;
+  assert.ok(Math.abs(edgeValue(restored,side)-original)<.001,"room bounds should restore: "+side);
+  const generated=floor.wallSegments.filter(segment=>segment.roomId===roomId&&segment.legacySide===side&&!segment.suppressedByUser&&!segment.suppressedBySharedBoundary);
+  assert.ok(generated.length>0,"generated wall should remain at restored boundary: "+side);
+  assert.ok(generated.every(segment=>[segment.start,segment.end].every(point=>Math.abs(point[axis]-original)<.001)),"all wall pieces should align to restored boundary: "+side);
+ }
 });
 
 test("floor module is four base cells and wall resizing moves the attached floor boundary",()=>{
