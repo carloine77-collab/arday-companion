@@ -432,6 +432,12 @@ test("opening binds to a custom wall segment and follows its edited geometry",()
  assert.equal(opening.anchorT,.5);
  assert.equal(opening.cutsWall,true);
  assert.ok(Math.abs(windowRecord.x+.21)<.001);
+ const shrink=editor.updateWallSegment(wall.id,[0,-1],[0,1]);
+ assert.equal(shrink.ok,false);
+ assert.match(shrink.reason,/门窗/);
+ const blockedDelete=editor.deleteWallSegment(wall.id);
+ assert.equal(blockedDelete.ok,false);
+ assert.match(blockedDelete.reason,/绑定门窗/);
  const moved=editor.updateWallSegment(wall.id,[1,-3.8],[1,3.8]);
  assert.equal(moved.ok,true);
  windowRecord=state.placed.find(item=>item.id==="legacy-window");
