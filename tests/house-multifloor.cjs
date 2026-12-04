@@ -603,6 +603,8 @@ test("build actions are mounted in the scene and the furnishing dock contains on
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(game,/const buildActionTools=document\.createElement\('nav'\)/);
  assert.match(game,/buildActionTools\.append\(buildFloorSwitch,roomEditSelect,createFloorButton,createRoomButton,createStairButton,splitRoomButton,mergeRoomButton\)/);
+ assert.match(game,/依次点击墙段起点和终点/);
+ assert.match(game,/if\(wallDrawMode\)\{const room=getBuildRoom\(\)/);
  assert.match(game,/buildActionTools\.hidden=constructionMode!=='build'\|\|roomMode==='hall'/);
  assert.match(game,/decorateTools\.replaceChildren\(furnitureContextTools,pendingPlacementTools\)/);
  assert.match(game,/const showContextDock=!!decorating&&!building&&!!selectedFurniture/);
