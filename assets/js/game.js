@@ -2422,10 +2422,17 @@ function initArday3D(){
    spot.position.set(0,centerY,.16);spot.target.position.set(0,centerY-2.33,3.75);
    spot.castShadow=false;spot.shadow.mapSize.set(256,256);spot.shadow.camera.near=.1;spot.shadow.camera.far=10;spot.shadow.bias=-.00012;spot.shadow.normalBias=.025;spot.shadow.radius=5;
    windowGroup.add(spot,spot.target);
-   // The physical spotlight illuminates the floor. Do not add a horizontal
-   // additive ShaderMaterial plane here: it floats just above the floor and
-   // paints a rectangular, over-bright patch unrelated to surface lighting.
-   daylightWindows.push({root,windowGroup,spot});
+   // Retain the original soft pool of window daylight with a broad falloff
+   // and low opacity; avoid a hard-edged, over-bright rectangular overlay.
+   const beam=new T.Mesh(new T.PlaneGeometry(3.25,4.1),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.NormalBlending,toneMapped:true,
+    uniforms:{sunColor:{value:new T.Color(0xffe6c4)},sunStrength:{value:0}},
+    vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader:`uniform vec3 sunColor;uniform float sunStrength;varying vec2 vUv;
+     void main(){vec2 p=(vUv-.5)*2.0;float radial=exp(-dot(p*vec2(.82,1.0),p*vec2(.82,1.0))*2.15);float edge=smoothstep(1.0,.12,length(p));float alpha=radial*edge*sunStrength*.055;gl_FragColor=vec4(sunColor,alpha);}`
+   }));
+   beam.rotation.x=-Math.PI/2;beam.position.set(0,centerY-2.574,1.42);beam.renderOrder=1;beam.frustumCulled=false;windowGroup.add(beam);
+   daylightWindows.push({root,windowGroup,spot,beam});
   }
   function updateDaylight(force=false){
    const now=Date.now();if(!force&&now-lastDaylightUpdate<1000)return;lastDaylightUpdate=now;
@@ -2437,7 +2444,7 @@ function initArday3D(){
    sun.position.set(-Math.cos((h-6)/12*Math.PI)*7,8,Math.sin((h-6)/12*Math.PI)*5+1);sun.target.position.set(0,0,0);sun.target.updateMatrixWorld();
    fill.color.copy(col).lerp(new T.Color(0xa8c4e2),.48);fill.intensity=mix(a.e,b.e);renderer.toneMappingExposure=mix(.70,.78,Math.min(1,hemi.intensity));scene.background.copy(col).lerp(new T.Color(0xd9d7d1),.58);
    const daylight=Math.max(0,Math.min(1,(h-5.8)/1.7,(20-h)/2.2)),night=h>=20||h<5?1:h>=18?(h-18)/2:h<7?(7-h)/2:0;
-   daylightWindows.forEach(w=>{const active=w.root===(roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living)&&w.windowGroup.visible!==false,strength=mix(a.s,b.s)*.92*daylight*(active?1:.12),sunDrift=Math.sin((h-8)/12*Math.PI)*1.05;w.spot.intensity=strength;w.spot.target.position.set(sunDrift,.32,3.75);w.spot.target.updateMatrixWorld();w.spot.castShadow=false});
+   daylightWindows.forEach(w=>{const active=w.root===(roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living)&&w.windowGroup.visible!==false,strength=mix(a.s,b.s)*.92*daylight*(active?1:.12),sunDrift=Math.sin((h-8)/12*Math.PI)*1.05;w.spot.intensity=strength;w.spot.target.position.set(sunDrift,.32,3.75);w.spot.target.updateMatrixWorld();w.spot.castShadow=false;if(w.beam){w.beam.material.uniforms.sunColor.value.copy(sun.color).lerp(new T.Color(0xffe6c4),.45);w.beam.material.uniforms.sunStrength.value=strength*(active?1:.08)}});
    practicalLights.forEach(item=>{item.light.intensity=item.enabled?item.base*(item.light.distance>9?.48+.52*night:.5+.5*night):0;if(item.bulb){item.bulb.material.color.setHex(item.enabled?0xffe4b5:0x786f63);item.bulb.material.emissive?.setHex(item.enabled?0x8d5422:0x000000);item.bulb.material.emissiveIntensity=item.enabled?.55:0}if(item.glow)item.glow.visible=item.enabled});
    // Only one light owns real-time shadow casting at a time: daylight sun first,
    // otherwise the enabled practical light nearest to Arday in the active room.
@@ -3602,17 +3609,19 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
   function applyFloorToRoom(root,id){
    const floorMesh=root?.userData?.floorMesh;
    if(!floorMesh)return;
-   const material=finishMaterial(id||'buy-floor-oak-plank','floor');
-   // buildFloorSlab always returns a Group, including the no-opening case.
-   // Assigning .material to that Group silently leaves its child slab meshes
-   // unchanged; apply the selected finish to every actual slab surface.
+   // Keep the original painter-mapped floor unless the player has explicitly
+   // selected a finish. A fallback oak override erased the room's wood grain.
+   const material=id?finishMaterial(id,'floor'):root.userData.architecturalMaterials?.floorMaterial;
+   if(!material)return;
    floorMesh.traverse(object=>{
     if(!object.isMesh||object.userData.architecturalRole!=='floor-slab')return;
     object.material=material;
     object.material.needsUpdate=true;
-    object.userData.floorFinish=id||'buy-floor-oak-plank';
+    if(id)object.userData.floorFinish=id;
+    else delete object.userData.floorFinish;
    });
-   floorMesh.userData.floorFinish=id||'buy-floor-oak-plank';
+   if(id)floorMesh.userData.floorFinish=id;
+   else delete floorMesh.userData.floorFinish;
   }
   function applyWallpaperToRoom(root,id){
    const wallpaper=id||'buy-wallpaper-warm-white';
@@ -3631,7 +3640,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    }
    const root=roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living,finish=s.roomFinishes?.[roomMode]||{};
    applyWallpaperToRoom(root,finish.wallpaper||'buy-wallpaper-warm-white');
-   applyFloorToRoom(root,finish.floor||'buy-floor-oak-plank');
+   applyFloorToRoom(root,finish.floor||null);
    const colors={living:0x343b46,bedroom:0x3b4654,kitchen:0x343b46,bathroom:0x3b4546};scene.background.set(colors[roomMode]);
    cameraTarget.set(0,(Number(s.house?.floors?.find(f=>f.id===activeFloorId)?.elevation)||0)+1,roomMode==='kitchen'?-1:roomMode==='bathroom'?-.35:0);updateDaylight(true);
    targetTheta=roomMode==='bedroom'?.55:roomMode==='kitchen'?.78:roomMode==='bathroom'?.72:.68;targetPhi=1.08;targetRadius=roomMode==='bedroom'?12.7:roomMode==='bathroom'?13.1:13.4;applyCamera();
