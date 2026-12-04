@@ -498,3 +498,54 @@ test("canonical wall segment API maintains node references",()=>{
  assert.equal(created.ok,true);assert.equal(house.floors[0].wallSegments.length,1);assert.equal(house.floors[0].nodes.length,2);assert.equal(house.floors[0].walls[0].side,'custom');assert.equal(house.floors[0].walls[0].segments.length,1);
  assert.equal(context.ArdayHouseTopology.removeWallSegment(house,"api","api-wall").ok,true);assert.equal(house.floors[0].wallSegments.length,0);
 });
+
+test("wall segment endpoint coordinates are projections of authoritative nodes",()=>{
+ const house={stairs:[],floors:[{id:"node-authority",wallHeight:4.8,rooms:[],walls:[],wallSegments:[],wallSegmentsVersion:1,floorSurfaces:[],floorSurfacesVersion:1,floorSlabs:[],ceilings:[],openings:[]}]};
+ assert.equal(context.ArdayHouseTopology.addWallSegment(house,"node-authority",[0,0],[4,0],{id:"authority-wall"}).ok,true);
+ const floor=house.floors[0],segment=floor.wallSegments[0],nodeId=segment.startNodeId,node=floor.nodes.find(item=>item.id===nodeId),expected=[node.x,node.z];
+ segment.start=[99,99];
+ context.ArdayHouseTopology.syncHouse(house);
+ assert.deepEqual(Array.from(floor.wallSegments.find(item=>item.sourceWallId==="authority-wall").start),expected);
+});
+test("moving a wall node updates every incident segment and preserves node identity",()=>{
+ const house={stairs:[],floors:[{id:"move-node",wallHeight:4.8,rooms:[],walls:[],wallSegments:[],wallSegmentsVersion:1,floorSurfaces:[],floorSurfacesVersion:1,floorSlabs:[],ceilings:[],openings:[]}]};
+ context.ArdayHouseTopology.addWallSegment(house,"move-node",[0,0],[4,0],{id:"move-h"});
+ context.ArdayHouseTopology.addWallSegment(house,"move-node",[2,-2],[2,2],{id:"move-v"});
+ const floor=house.floors[0],node=floor.nodes.find(item=>Math.abs(item.x-2)<.001&&Math.abs(item.z)<.001),nodeId=node.id;
+ const moved=context.ArdayHouseTopology.moveNode(house,"move-node",nodeId,[2.5,.5]);
+ assert.equal(moved.ok,true);assert.equal(moved.node.id,nodeId);
+ const incident=floor.wallSegments.filter(item=>item.startNodeId===nodeId||item.endNodeId===nodeId);
+ assert.equal(incident.length,4);
+ for(const segment of incident){const point=segment.startNodeId===nodeId?segment.start:segment.end;assert.deepEqual(Array.from(point),[2.5,.5])}
+ assert.equal(context.ArdayHouseTopology.validateHouse(house).ok,true);
+});
+test("wall segment splitting creates one shared node and preserves source parameter ranges",()=>{
+ const house={stairs:[],floors:[{id:"split-node",wallHeight:4.8,rooms:[],walls:[],wallSegments:[],wallSegmentsVersion:1,floorSurfaces:[],floorSurfacesVersion:1,floorSlabs:[],ceilings:[],openings:[]}]};
+ context.ArdayHouseTopology.addWallSegment(house,"split-node",[0,0],[4,0],{id:"split-wall"});
+ const result=context.ArdayHouseTopology.splitWallSegment(house,"split-node","split-wall",[2,0]);
+ assert.equal(result.ok,true);
+ const parts=house.floors[0].wallSegments.filter(item=>item.sourceSegmentId==="split-wall");
+ assert.equal(parts.length,2);
+ assert.equal(parts[0].endNodeId,parts[1].startNodeId);
+ assert.ok(Math.abs(parts[0].sourceT1-.5)<.001);
+ assert.ok(Math.abs(parts[1].sourceT0-.5)<.001);
+});
+test("merging wall nodes rewires every incident endpoint through the topology API",()=>{
+ const house={stairs:[],floors:[{id:"merge-node",wallHeight:4.8,rooms:[],walls:[],wallSegments:[],wallSegmentsVersion:1,floorSurfaces:[],floorSurfacesVersion:1,floorSlabs:[],ceilings:[],openings:[]}]};
+ context.ArdayHouseTopology.addWallSegment(house,"merge-node",[0,0],[1,0],{id:"merge-a"});
+ context.ArdayHouseTopology.addWallSegment(house,"merge-node",[1.1,0],[2,0],{id:"merge-b"});
+ const floor=house.floors[0],source=floor.nodes.find(node=>Math.abs(node.x-1.1)<.001),target=floor.nodes.find(node=>Math.abs(node.x-1)<.001);
+ const result=context.ArdayHouseTopology.mergeNodes(house,"merge-node",source.id,target.id);
+ assert.equal(result.ok,true);
+ const joined=floor.wallSegments.filter(segment=>segment.startNodeId===target.id||segment.endNodeId===target.id);
+ assert.equal(joined.length,2);
+ assert.equal(context.ArdayHouseTopology.validateHouse(house).ok,true);
+});
+test("floor elevation and ceiling links derive from canonical floor surfaces, not legacy slabs",()=>{
+ const floor={id:"base",elevation:0,wallHeight:4.8,rooms:[{id:"base-room",floorSlabId:"legacy-base"}],floorSurfaces:[{id:"base-surface",legacyRoomId:"base-room",thickness:.6}],floorSlabs:[{id:"legacy-base",roomId:"base-room",size:[10,9,10]}],ceilings:[{roomId:"base-room",size:[10,.2,10]}]};
+ assert.ok(Math.abs(context.ArdayHouseData.floorStep(floor)-(4.8+(.6+.2)/2))<.001);
+ const upper={id:"upper",elevation:5.2,wallHeight:4.8,rooms:[{id:"upper-room",legacySceneKey:"base-room",floorSlabId:"legacy-upper"}],floorSurfaces:[{id:"upper-surface",legacyRoomId:"upper-room",sourceSlabId:"legacy-upper",thickness:.28}],floorSlabs:[{id:"legacy-upper",roomId:"upper-room",size:[10,9,10]}],ceilings:[]};
+ context.ArdayHouseData.linkCeilingSurfaces({floors:[floor,upper]});
+ assert.equal(floor.ceilings[0].sourceSurfaceId,"upper-surface");
+ assert.equal(floor.ceilings[0].sourceSlabId,"legacy-upper");
+});
