@@ -41,10 +41,22 @@ test("fresh house initialization creates one canonical room and discards old par
   assert.equal(house.floors.length, 1);
   assert.deepEqual(Array.from(house.floors[0].rooms, room => room.id), ["living"]);
   assert.equal(house.floors[0].rooms[0].roomStackId, "living");
+  assert.equal(house.floors[0].rooms[0].footprint.width, 7.2);
+  assert.equal(house.floors[0].rooms[0].footprint.depth, 7.2);
   assert.equal(house.floors[0].rooms.some(room => room.layoutMode === "isolated-overlay"), false);
   assert.equal(house.objects.some(item => item.id === "legacy-sofa" && item.roomId === "living"), true);
   assert.equal(state.placed.length, 2);
   assert.equal(state.placed.some(item => item.id === 'obsolete-bedroom-sofa'), false);
+});
+
+test("starter expansion pricing counts new 1.2m floor modules and uses marginal tiers", () => {
+  const before={minX:-3.6,maxX:3.6,minZ:-3.6,maxZ:3.6};
+  const after={minX:-4.8,maxX:3.6,minZ:-3.6,maxZ:3.6};
+  assert.equal(context.ArdayHouseEditor.gridTileCount(before),36);
+  assert.equal(context.ArdayHouseEditor.countAddedGridTiles(before,after),6);
+  assert.equal(context.ArdayHouseEditor.expansionCost(6),600);
+  assert.equal(context.ArdayHouseEditor.expansionCost(12),1500);
+  assert.equal(context.ArdayHouseEditor.expansionCost(18),2820);
 });
 
 test("second, third and additional floors are generated with linked rooms and valid elevations", () => {
@@ -878,8 +890,11 @@ test("floor controls remain in the lower-left strip with wall tool before the ad
  const css=fs.readFileSync(path.join(process.cwd(),"assets/css/game-panels.css"),"utf8");
  const html=fs.readFileSync(path.join(process.cwd(),"index.html"),"utf8");
  assert.match(game,/buildFloorSwitch\.append\(floorDisplayButton,wallCreationButton,createFloorButton\)/);
- assert.match(css,/\.house-build-action-tools\{position:fixed!important;left:12px!important;right:auto!important;top:auto!important;bottom:calc\(76px \+ env\(safe-area-inset-bottom\)\)!important;/);
- assert.match(game,/document\.body\.appendChild\(buildActionTools\)/);
+ assert.match(css,/\.house-build-action-tools\{position:absolute!important;left:12px!important;right:auto!important;top:auto!important;bottom:12px!important;/);
+ assert.match(game,/stage\.appendChild\(buildActionTools\)/);
+ assert.match(game,/showHousePaymentDialog\(\{title:'房屋扩建'/);
+ assert.match(game,/countAddedGridTiles\(state\.startBounds,afterBounds\)/);
+ assert.match(game,/floorCosts=\[50000,100000,180000/);
  assert.match(game,/if\(!saved\)\{[\s\S]*?id,name,room,kind:'scene',[\s\S]*?wallOffset:initialOffset/);
  assert.doesNotMatch(html,/id="roomLabel"|class="room-label"/);
 });
