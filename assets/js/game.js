@@ -2696,6 +2696,18 @@ function initArday3D(){
    mesh.userData.architecturalSourceWallId=record.sourceWallId||null;
    return mesh;
   }
+  function buildFloorSlab(parent,record,material,role='floor-slab'){
+   const cutouts=Array.isArray(record?.openings)?record.openings.filter(x=>Array.isArray(x.center)&&Array.isArray(x.size)):[],group=new T.Group();parent.add(group);
+   if(!cutouts.length){buildArchitecturalBox(group,record,material,role);return group}
+   const [cx,cy,cz]=record.center,[sx,thick,sz]=record.size,slab={minX:cx-sx/2,maxX:cx+sx/2,minZ:cz-sz/2,maxZ:cz+sz/2};
+   for(const hole of cutouts){
+    const hx=Number(hole.center[0]),hz=Number(hole.center[1]),hw=Number(hole.size[0])/2,hd=Number(hole.size[1])/2,x0=Math.max(slab.minX,hx-hw),x1=Math.min(slab.maxX,hx+hw),z0=Math.max(slab.minZ,hz-hd),z1=Math.min(slab.maxZ,hz+hd);
+    if(x1<=x0||z1<=z0)continue;
+    const add=(x,z,w,d)=>{if(w>.02&&d>.02)box(group,x,cy,z,w,thick,d,material)};
+    add(cx,(slab.minZ+z0)/2,sx,z0-slab.minZ);add(cx,(z1+slab.maxZ)/2,sx,slab.maxZ-z1);add((slab.minX+x0)/2,(z0+z1)/2,x0-slab.minX,z1-z0);add((x1+slab.maxX)/2,(z0+z1)/2,slab.maxX-x1,z1-z0);
+   }
+   group.userData.architecturalRole=role;group.userData.architecturalId=record.id||null;return group;
+  }
   function buildArchitecturalWall(parent,wall,material,openings){
    if(wall?.suppressedBySharedBoundary)return [];
    const segments=window.ArdayHouseData.getWallSegments(wall,openings);
@@ -2721,7 +2733,7 @@ function initArday3D(){
    group.userData.houseFloorId=houseFloor?.id||'floor-1';
    group.userData.houseFloorElevation=floorElevation;
    group.position.y=floorElevation;
-   group.userData.floorMesh=buildArchitecturalBox(group,slabRecord,floorMaterial,'floor-slab');
+   group.userData.floorMesh=buildFloorSlab(group,slabRecord,floorMaterial,'floor-slab');
    const backWallGroup=new T.Group();group.add(backWallGroup);group.userData.backWall=backWallGroup;
    const backWallSegments=wallRecords.back?buildArchitecturalWall(backWallGroup,wallRecords.back,wallMaterial,openings):[];
    group.userData.backWallSegments=backWallSegments;group.userData.backWallMaterial=wallMaterial;group.userData.wallMeshes=backWallSegments;
@@ -2729,7 +2741,7 @@ function initArday3D(){
    const ceilingMaterial=M(0xe9e3d8);ceilingMaterial.transparent=true;ceilingMaterial.opacity=.22;ceilingMaterial.depthWrite=false;ceilingMaterial.side=T.DoubleSide;
    const sourceFloor=ceilingSourceSlab?s.house?.floors?.find(floor=>(floor.floorSlabs||[]).some(slab=>slab.id===ceilingSourceSlab.id)):null;
    const ceilingElevation=ceilingSourceSlab?(Number(sourceFloor?.elevation)||0)-floorElevation:0;
-   group.userData.ceilingMesh=buildArchitecturalBox(group,ceilingSourceSlab||ceilingRecord,ceilingMaterial,ceilingSourceSlab?'shared-upper-floor-slab-ceiling':'ceiling-surface',ceilingElevation);
+   group.userData.ceilingMesh=ceilingSourceSlab?buildFloorSlab(group,ceilingSourceSlab,ceilingMaterial,'shared-upper-floor-slab-ceiling'):buildArchitecturalBox(group,ceilingRecord,ceilingMaterial,'ceiling-surface');group.userData.ceilingMesh.position.y+=ceilingElevation;
    group.userData.ceilingMesh.visible=false;group.userData.ceilingMesh.castShadow=false;group.userData.ceilingMesh.renderOrder=8;
    group.userData.ceilingRecord=ceilingRecord;
    const sideWallMaterial=M(wallColor);sideWallMaterial.transparent=false;sideWallMaterial.opacity=1;sideWallMaterial.depthWrite=true;
@@ -2763,12 +2775,12 @@ function initArday3D(){
    root.position.y=Number(floor.elevation)||0;root.userData.houseFloorId=floor.id;root.userData.houseFloorElevation=root.position.y;root.userData.houseRoomId=room.id;
    const slab=floor.floorSlabs?.find(x=>x.id===room.floorSlabId||x.roomId===room.id);
    const ceiling=floor.ceilings?.find(x=>x.id===room.ceilingId||x.roomId===room.id);
-   if(slab)root.userData.floorMesh=buildArchitecturalBox(root,slab,materials.floorMaterial,'floor-slab');
+   if(slab)root.userData.floorMesh=buildFloorSlab(root,slab,materials.floorMaterial,'floor-slab');
    if(ceiling){
     const upper=ceiling.sourceSlabId?s.house.floors.flatMap(f=>f.floorSlabs||[]).find(x=>x.id===ceiling.sourceSlabId):null;
     const upperFloor=upper?s.house.floors.find(f=>(f.floorSlabs||[]).some(x=>x.id===upper.id)):null;
     const mat=M(0xe9e3d8);mat.transparent=true;mat.opacity=.22;mat.depthWrite=false;mat.side=T.DoubleSide;
-    root.userData.ceilingMesh=buildArchitecturalBox(root,upper||ceiling,mat,upper?'shared-upper-floor-slab-ceiling':'ceiling-surface',upper?(Number(upperFloor?.elevation)||0)-root.position.y:0);
+    root.userData.ceilingMesh=upper?buildFloorSlab(root,upper,mat,'shared-upper-floor-slab-ceiling'):buildArchitecturalBox(root,ceiling,mat,'ceiling-surface');if(upper)root.userData.ceilingMesh.position.y+=(Number(upperFloor?.elevation)||0)-root.position.y;
     root.userData.ceilingMesh.visible=!!decorating;root.userData.ceilingMesh.castShadow=false;root.userData.ceilingMesh.renderOrder=8;
    }
    const wallBySide=side=>floor.walls?.find(w=>w.id===room.wallIds?.find(id=>floor.walls.find(x=>x.id===id)?.side===side))||floor.walls?.find(w=>w.roomId===room.id&&w.side===side);
