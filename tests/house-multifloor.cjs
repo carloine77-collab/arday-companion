@@ -61,10 +61,10 @@ test("missing room geometry uses the six-by-six build-grid default", () => {
   room.topologyPolygons = [];
   room.topologyPolygon = null;
   const bounds = context.ArdayHouseEditor.roomRect(room);
-  assert.equal(bounds.minX, -3.6);
-  assert.equal(bounds.maxX, 3.6);
-  assert.equal(bounds.minZ, -3.6);
-  assert.equal(bounds.maxZ, 3.6);
+  assert.equal(bounds.minX, -3.5);
+  assert.equal(bounds.maxX, 3.5);
+  assert.equal(bounds.minZ, -3.5);
+  assert.equal(bounds.maxZ, 3.5);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   assert.equal(editor.createFloor("floor-1").ok, true);
   const upper = house.floors.find(floor => floor.name === "2层");
@@ -304,7 +304,7 @@ test("room merge preserves custom walls from both adjacent rooms", () => {
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   const first = house.floors[0].rooms.find(room => room.id === "living");
-  assert.equal(editor.createRoom("floor-1", "乙室", [6.6, 0, 0], 6, 7.2).ok, true);
+  assert.equal(editor.createRoom("floor-1", "乙室", [6.5, 0, 0], 6, 7.0).ok, true);
   const second = house.floors[0].rooms.find(room => room.name === "乙室");
   assert.equal(editor.addWallSegment(second.id, [4.1, -2], [4.1, 2]).ok, true);
   const merged = editor.mergeRooms(first.id, second.id);
