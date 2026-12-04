@@ -572,3 +572,32 @@ test("editor deletes the selected floor surface by canonical surface ID",()=>{
  assert.equal(surfaces.find(item=>item.id===extra.surface.id).suppressedByUser,true);
  assert.equal(surfaces.find(item=>item.id===source.id).suppressedByUser,false);
 });
+
+
+test("scene interaction permissions are enforced by the active construction mode",()=>{
+ const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(source,/let constructionMode='play',decorating=false,building=false/);
+ assert.match(source,/function setConstructionMode\(next\)\{\s*constructionMode=next==='build'\?'build':next==='decorate'\?'decorate':'play';\s*decorating=constructionMode!=='play';building=constructionMode==='build';/);
+ assert.match(source,/function handleBuildModePointerDown\(e\)\{if\(constructionMode!=='build'/);
+ assert.match(source,/function handleFurnishingModePointerDown\(e\)\{if\(constructionMode!=='decorate'/);
+ assert.match(source,/function handleNormalScenePointerDown\(e,hits,activeRoom\)\{if\(constructionMode!=='play'/);
+ assert.match(source,/function handleBuildModePointerMove\(e\)\{if\(constructionMode!=='build'/);
+ assert.match(source,/function handleFurnishingModePointerMove\(e\)\{if\(constructionMode!=='decorate'/);
+ assert.match(source,/function handleBuildModePointerUp\(e\)\{if\(constructionMode!=='build'/);
+ assert.match(source,/function handleFurnishingModePointerUp\(e\)\{if\(constructionMode!=='decorate'/);
+ const dispatcher=source.slice(source.indexOf("const constructionPointerHandlers="),source.indexOf("gestureSurface.addEventListener('pointerdown'"));
+ assert.match(dispatcher,/play:\{beforeScene:handleNormalStairPointerDown,scene:handleNormalScenePointerDown,pointermove:handleNormalModePointerMove,pointerup:handleNormalModePointerUp\}/);
+ assert.match(dispatcher,/build:\{scene:handleBuildModePointerDown,pointermove:handleBuildModePointerMove,pointerup:handleBuildModePointerUp\}/);
+ assert.match(dispatcher,/decorate:\{scene:handleFurnishingModePointerDown,pointermove:handleFurnishingModePointerMove,pointerup:handleFurnishingModePointerUp\}/);
+});
+
+test("legacy top-level construction panels remain absent while contextual tools are selection-scoped",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ const html=fs.readFileSync(path.join(process.cwd(),"index.html"),"utf8");
+ assert.doesNotMatch(game,/house-build-header/);
+ assert.doesNotMatch(html,/house-build-header|house-structure-context-tools|house-furniture-context-tools/);
+ assert.match(game,/const decorateTools=document\.createElement\('div'\)/);
+ assert.match(game,/const showContextDock=!!decorating&&\(structureSelected\|\|\(!building&&!!selectedFurniture\)\)/);
+ assert.match(game,/structureContextTools\.hidden=!structureSelected/);
+ assert.match(game,/furnitureContextTools\.hidden=building\|\|!selectedFurniture/);
+});
