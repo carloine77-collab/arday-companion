@@ -378,6 +378,17 @@ function create(house,placed=[],onCommit=()=>{}){
    for(const side of sides)if(!floor.walls.some(w=>w.roomId===room.id&&w.side===side))errors.push(room.name+'缺少'+side+'墙');
    if(!floor.floorSlabs.some(x=>x.roomId===room.id))errors.push(room.name+'缺少楼板');
   }
+  for(const floor of house.floors||[])for(const wall of floor.walls||[])if(wall.side==='custom'){
+   const room=floor.rooms?.find(item=>item.id===wall.roomId),bounds=room&&roomRect(room);
+   if(!room){errors.push('自定义墙段 '+wall.id+' 缺少所属房间');continue}
+   if(!Array.isArray(wall.segments)||!wall.segments.length)errors.push('自定义墙段 '+wall.id+' 缺少几何数据');
+   for(const segment of wall.segments||[]){
+    const a=segment.start,b=segment.end,length=a&&b?Math.hypot(Number(b[0])-Number(a[0]),Number(b[1])-Number(a[1])):0;
+    if(length<.3)errors.push('自定义墙段 '+wall.id+' 的端点或长度无效');
+    if(a&&b&&([a[0],b[0]].some(x=>x<bounds.minX-EPS||x>bounds.maxX+EPS)||[a[1],b[1]].some(z=>z<bounds.minZ-EPS||z>bounds.maxZ+EPS)))errors.push('自定义墙段 '+wall.id+' 超出房间边界');
+    if(!(Number(segment.size?.[1])>0&&Number(segment.size?.[2])>0))errors.push('自定义墙段 '+wall.id+' 的墙体尺寸无效');
+   }
+  }
   const stairIds=new Set();
   for(const stair of house.stairs||[]){
    if(stairIds.has(stair.id))errors.push('重复楼梯ID：'+stair.id);stairIds.add(stair.id);
