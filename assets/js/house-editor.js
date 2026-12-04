@@ -71,6 +71,14 @@ function create(house,placed=[],onCommit=()=>{}){
    if(Math.abs(step)<EPS)return '移动距离太小';
    if(side==='back')b.minZ+=step;if(side==='front')b.maxZ+=step;if(side==='left')b.minX+=step;if(side==='right')b.maxX+=step;
    const width=b.maxX-b.minX,depth=b.maxZ-b.minZ;
+   for(const other of floor.rooms||[]){
+    if(other.id===room.id||other.layoutMode==='isolated-overlay'||room.layoutMode==='isolated-overlay')continue;
+    const a=roomRect(other);if(b.minX<a.maxX-EPS&&b.maxX>a.minX+EPS&&b.minZ<a.maxZ-EPS&&b.maxZ>a.minZ+EPS)return '墙体移动会与相邻房间重叠';
+   }
+   for(const item of p.filter(x=>x.room===roomId&&!x.wallSide)){
+    const x=finite(item.x),z=finite(item.z),halfW=Math.max(.12,finite(item.width,.3)/2),halfD=Math.max(.12,finite(item.depth,.3)/2);
+    if(x-halfW<b.minX+EPS||x+halfW>b.maxX-EPS||z-halfD<b.minZ+EPS||z+halfD>b.maxZ-EPS)return '墙体移动会挤压家具，请先移动家具';
+   }
    room.origin=[(b.minX+b.maxX)/2,0,(b.minZ+b.maxZ)/2];room.footprint={width,depth};
    const invalid=validateRoom(room);if(invalid)return invalid;
    rebuildRoomGeometry(floor,room);
