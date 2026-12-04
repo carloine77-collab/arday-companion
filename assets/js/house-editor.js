@@ -27,7 +27,7 @@ function rebuildRoomGeometry(floor,room){
  const slab=floor.floorSlabs.find(x=>x.id===room.floorSlabId||x.roomId===room.id);
  if(slab){slab.center=[(b.minX+b.maxX)/2,-.14,(b.minZ+b.maxZ)/2];slab.size=[b.maxX-b.minX,.28,b.maxZ-b.minZ];slab.bounds={minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ}}
  const ceiling=floor.ceilings.find(x=>x.id===room.ceilingId||x.roomId===room.id);
- if(ceiling){ceiling.center=[(b.minX+b.maxX)/2,4.78,(b.minZ+b.maxZ)/2];ceiling.size=[b.maxX-b.minX,.12,b.maxZ-b.minZ]}
+ if(ceiling){ceiling.center=[(b.minX+b.maxX)/2,h-.02,(b.minZ+b.maxZ)/2];ceiling.size=[b.maxX-b.minX,.12,b.maxZ-b.minZ]}
 }
 function validateRoom(room){
  const w=finite(room.footprint?.width),d=finite(room.footprint?.depth);
@@ -46,7 +46,7 @@ function createRoomRecord(floor,name,origin,width,depth,template={}){
  floor.rooms.push(room);
  for(const side of sides){const wallId=roomId+'-wall-'+side;room.wallIds.push(wallId);floor.walls.push({id:wallId,roomId:roomId,side,center:[0,0,0],size:[1,1,1],segmentMode:'generated',segments:[]})}
  floor.floorSlabs.push({id:room.floorSlabId,roomId,center:[0,-.14,0],size:[width,.28,depth],structuralRole:'inter-floor-slab'});
- floor.ceilings.push({id:room.ceilingId,roomId,center:[0,4.78,0],size:[width,.12,depth],displayMode:'controlled-by-active-floor'});
+ floor.ceilings.push({id:room.ceilingId,roomId,center:[0,finite(floor.wallHeight,4.8)-.02,0],size:[width,.12,depth],displayMode:'controlled-by-active-floor'});
  rebuildRoomGeometry(floor,room);return room;
 }
 function create(house,placed=[],onCommit=()=>{}){
@@ -228,7 +228,7 @@ function create(house,placed=[],onCommit=()=>{}){
    const source=findFloor(h,sourceFloorId)||floors.slice().sort((a,b)=>finite(b.elevation)-finite(a.elevation))[0];
    if(!source)return '找不到可复制的楼层';
    const top=floors.slice().sort((a,b)=>finite(b.elevation)-finite(a.elevation))[0],height=finite(top.wallHeight,4.8);
-   const floorId=id('floor'),floor={id:floorId,name:name||((floors.length+1)+'层'),elevation:finite(top.elevation)+height+.2,wallHeight:height,rooms:[],walls:[],floorSlabs:[],ceilings:[],openings:[],objects:[]};
+   const floorId=id('floor'),step=window.ArdayHouseData?.floorStep?.(top)||height+.2,floor={id:floorId,name:name||((floors.length+1)+'层'),elevation:finite(top.elevation)+step,wallHeight:height,rooms:[],walls:[],floorSlabs:[],ceilings:[],openings:[],objects:[]};
    floors.push(floor);
    source.rooms.forEach(old=>{
     const room=createRoomRecord(floor,old.name,[finite(old.origin?.[0]),0,finite(old.origin?.[2])],finite(old.footprint?.width,10.8),finite(old.footprint?.depth,8.4),{legacySceneKey:old.legacySceneKey||old.id,wallColor:old.wallColor,floorColor:old.floorColor});
