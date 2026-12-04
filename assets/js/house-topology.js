@@ -6,9 +6,9 @@ const keyPoint=p=>Math.round(p[0]/SNAP)+':'+Math.round(p[1]/SNAP);
 const edgeKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 const cleanId=value=>String(value||'').replace(/[^a-zA-Z0-9_-]/g,'-');
 function segmentOf(wall,segment,nodes){
- if(Array.isArray(segment?.start)&&Array.isArray(segment?.end))return {start:[finite(segment.start[0]),finite(segment.start[1])],end:[finite(segment.end[0]),finite(segment.end[1])]};
  const a=nodes?.find(node=>node.id===segment?.startNodeId),b=nodes?.find(node=>node.id===segment?.endNodeId);
  if(a&&b)return {start:[finite(a.x),finite(a.z)],end:[finite(b.x),finite(b.z)]};
+ if(Array.isArray(segment?.start)&&Array.isArray(segment?.end))return {start:[finite(segment.start[0]),finite(segment.start[1])],end:[finite(segment.end[0]),finite(segment.end[1])]};
  const c=wall.center||[0,0,0],s=wall.size||[0,0,0];
  if(wall.side==='back'||wall.side==='front')return {start:[c[0]-s[0]/2,c[2]],end:[c[0]+s[0]/2,c[2]]};
  if(wall.side==='left'||wall.side==='right')return {start:[c[0],c[2]-s[2]/2],end:[c[0],c[2]+s[2]/2]};
@@ -111,6 +111,55 @@ function validatePolygon(poly){const errors=[];if(!Array.isArray(poly)||poly.len
 
 function addWallSegment(house,floorId,start,end,properties={}){const floor=house?.floors?.find(x=>x.id===floorId);if(!floor)return {ok:false,reason:'找不到楼层'};const values=[start?.[0],start?.[1],end?.[0],end?.[1]];if(values.some(v=>v==null||String(v).trim()===''||!Number.isFinite(Number(v))))return {ok:false,reason:'墙段端点必须是有效数字'};const a=values.slice(0,2).map(Number),b=values.slice(2).map(Number);if(Math.hypot(b[0]-a[0],b[1]-a[1])<SNAP)return {ok:false,reason:'墙段长度过短'};floor.wallSegments=Array.isArray(floor.wallSegments)?floor.wallSegments:[];floor.wallSegmentsVersion=1;const segmentId=properties.id||'wall-segment-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),segment={id:segmentId,sourceSegmentId:segmentId,sourceT0:0,sourceT1:1,floorId,start:a,end:b,startNodeId:'node-'+cleanId(keyPoint(a)),endNodeId:'node-'+cleanId(keyPoint(b)),sourceWallId:properties.sourceWallId||segmentId,roomId:properties.roomId||null,kind:properties.kind||'custom',legacySide:properties.legacySide||'custom',segmentMode:'custom',height:finite(properties.height,floor.wallHeight||4.8),thickness:finite(properties.thickness,.2),material:properties.material||null};if(floor.wallSegments.some(x=>x.id===segment.id))return {ok:false,reason:'墙段ID重复'};floor.wallSegments.push(segment);syncHouse(house);return {ok:true,segment:floor.wallSegments.find(x=>x.id===segment.id)||segment}}
 function removeWallSegment(house,floorId,segmentId){const floor=house?.floors?.find(x=>x.id===floorId);if(!floor)return {ok:false,reason:'找不到楼层'};const indexes=(floor.wallSegments||[]).map((x,i)=>x.id===segmentId||x.id.startsWith(segmentId+'@')||x.sourceWallId===segmentId?i:-1).filter(i=>i>=0);if(!indexes.length)return {ok:false,reason:'找不到墙段'};for(const index of indexes.reverse())floor.wallSegments.splice(index,1);floor.wallSegmentsVersion=1;syncHouse(house);return {ok:true}}
+function moveNode(house,floorId,nodeId,position){
+ const floor=house?.floors?.find(item=>item.id===floorId),node=floor?.nodes?.find(item=>item.id===nodeId);
+ if(!floor||!node)return {ok:false,reason:'找不到墙角节点'};
+ if(!Array.isArray(position)||!Number.isFinite(Number(position[0]))||!Number.isFinite(Number(position[1])))return {ok:false,reason:'节点坐标无效'};
+ const x=Number(position[0]),z=Number(position[1]);
+ node.x=x;node.z=z;node.position=[x,z];
+ for(const segment of floor.wallSegments||[]){if(segment.startNodeId===nodeId)segment.start=[x,z];if(segment.endNodeId===nodeId)segment.end=[x,z]}
+ syncHouse(house);
+ return {ok:true,node:floor.nodes.find(item=>item.id===nodeId)||null};
+}
+function mergeNodes(house,floorId,sourceNodeId,targetNodeId){
+ const floor=house?.floors?.find(item=>item.id===floorId),source=floor?.nodes?.find(item=>item.id===sourceNodeId),target=floor?.nodes?.find(item=>item.id===targetNodeId);
+ if(!floor||!source||!target)return {ok:false,reason:'找不到待合并节点'};
+ if(sourceNodeId===targetNodeId)return {ok:true,node:target};
+ for(const segment of floor.wallSegments||[]){
+  const a=segment.startNodeId===sourceNodeId?targetNodeId:segment.startNodeId,b=segment.endNodeId===sourceNodeId?targetNodeId:segment.endNodeId;
+  if(a===b)return {ok:false,reason:'合并节点会产生零长度墙段'};
+ }
+ for(const segment of floor.wallSegments||[]){
+  if(segment.startNodeId===sourceNodeId){segment.startNodeId=targetNodeId;segment.start=[finite(target.x),finite(target.z)]}
+  if(segment.endNodeId===sourceNodeId){segment.endNodeId=targetNodeId;segment.end=[finite(target.x),finite(target.z)]}
+ }
+ syncHouse(house);
+ return {ok:true,node:floor.nodes.find(item=>item.id===targetNodeId)||null};
+}
+function splitWallSegment(house,floorId,segmentId,point){
+ const floor=house?.floors?.find(item=>item.id===floorId),segment=floor?.wallSegments?.find(item=>item.id===segmentId);
+ if(!floor||!segment)return {ok:false,reason:'找不到待拆分墙段'};
+ if(!Array.isArray(point)||!Number.isFinite(Number(point[0]))||!Number.isFinite(Number(point[1])))return {ok:false,reason:'拆分点坐标无效'};
+ const line=segmentOf({},segment,floor.nodes);if(!line)return {ok:false,reason:'墙段缺少有效端点'};
+ const dx=line.end[0]-line.start[0],dz=line.end[1]-line.start[1],length2=dx*dx+dz*dz;
+ if(length2<SNAP*SNAP)return {ok:false,reason:'墙段长度过短'};
+ const t=((Number(point[0])-line.start[0])*dx+(Number(point[1])-line.start[1])*dz)/length2;
+ if(t<=SNAP||t>=1-SNAP)return {ok:false,reason:'拆分点必须位于墙段内部'};
+ const split=[line.start[0]+dx*t,line.start[1]+dz*t];
+ if(Math.hypot(split[0]-Number(point[0]),split[1]-Number(point[1]))>Math.max(.08,SNAP*4))return {ok:false,reason:'拆分点不在墙段上'};
+ const existing=floor.nodes.find(node=>Math.hypot(finite(node.x)-split[0],finite(node.z)-split[1])<SNAP*2);
+ const nodeId=existing?.id||'node-'+cleanId(keyPoint(split)),rootId=segment.sourceSegmentId||segment.id,t0=finite(segment.sourceT0,0),t1=finite(segment.sourceT1,1),globalT=t0+(t1-t0)*t;
+ const first={...segment,end:split.slice(),endNodeId:nodeId,sourceT1:globalT};
+ const second={...segment,id:rootId+'@'+globalT.toFixed(4)+'-'+t1.toFixed(4),sourceSegmentId:rootId,start:split.slice(),startNodeId:nodeId,sourceT0:globalT,sourceT1:t1};
+ const index=floor.wallSegments.indexOf(segment);floor.wallSegments.splice(index,1,first,second);syncHouse(house);
+ return {ok:true,node:floor.nodes.find(node=>node.id===nodeId)||null,segments:floor.wallSegments.filter(item=>item.sourceSegmentId===rootId||item.id===rootId)};
+}
+function deleteNode(house,floorId,nodeId){
+ const floor=house?.floors?.find(item=>item.id===floorId),node=floor?.nodes?.find(item=>item.id===nodeId);
+ if(!floor||!node)return {ok:false,reason:'找不到墙角节点'};
+ if((floor.wallSegments||[]).some(segment=>segment.startNodeId===nodeId||segment.endNodeId===nodeId))return {ok:false,reason:'节点仍连接墙段，必须先拆除或重连墙段'};
+ floor.nodes=floor.nodes.filter(item=>item.id!==nodeId);syncHouse(house);return {ok:true};
+}
 function createFloorSurface(floor,polygon,properties={}){const errors=validatePolygon(polygon);if(errors.length)return {ok:false,reason:errors.join('；')};const surface={id:properties.id||'surface-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),floorId:floor.id,legacyRoomId:properties.roomId||null,polygon:polygon.map(p=>[finite(p[0]),finite(p[1])]),elevation:finite(properties.elevation),thickness:Math.max(.02,finite(properties.thickness,.28)),material:properties.material||null,finish:properties.finish||null,openings:Array.isArray(properties.openings)?properties.openings.map(x=>({...x})):[],geometryEdited:true};if((floor.floorSurfaces||[]).some(x=>x.id===surface.id))return {ok:false,reason:'地板区域ID重复'};floor.floorSurfaces=Array.isArray(floor.floorSurfaces)?floor.floorSurfaces:[];floor.floorSurfacesVersion=1;floor.floorSurfaces.push(surface);return {ok:true,surface}}
 function updateFloorSurface(floor,surfaceId,polygon){const surface=(floor.floorSurfaces||[]).find(x=>x.id===surfaceId&&!x.suppressedByUser);if(!surface)return {ok:false,reason:'找不到地板区域'};const errors=validatePolygon(polygon);if(errors.length)return {ok:false,reason:errors.join('；')};for(const opening of surface.openings||[]){const c=opening.center||[0,0],size=opening.size||[0,0],hx=finite(size[0])/2,hz=finite(size[1])/2,corners=[[c[0]-hx,c[1]-hz],[c[0]+hx,c[1]-hz],[c[0]+hx,c[1]+hz],[c[0]-hx,c[1]+hz]];if(corners.some(point=>!pointInPolygon(point,polygon)))return {ok:false,reason:'地板边界不能穿过楼板开口'}}surface.polygon=polygon.map(p=>[finite(p[0]),finite(p[1])]);surface.geometryEdited=true;return {ok:true,surface}}
 function deleteFloorSurface(floor,surfaceId){const surface=(floor.floorSurfaces||[]).find(x=>x.id===surfaceId&&!x.suppressedByUser);if(!surface)return {ok:false,reason:'找不到地板区域'};if((surface.openings||[]).length)return {ok:false,reason:'请先处理地板上的楼板开口'};surface.suppressedByUser=true;return {ok:true}}
@@ -123,7 +172,18 @@ function syncHouse(house,options={}){
  house.verticalConnections=house.verticalConnections||{};house.verticalConnections.stairs=house.stairs||[];house.verticalConnections.floorOpenings=[];
  for(const floor of house?.floors||[]){const previous=options.previousHouse?.floors?.find(x=>x.id===floor.id);if(!Array.isArray(floor.wallSegments)||floor.wallSegmentsVersion!==1)importLegacyWalls(floor);
   if(!Array.isArray(floor.floorSurfaces)||floor.floorSurfacesVersion!==1)importLegacySurfaces(floor,previous);
-  const nodeMap=new Map(),segmentIds=new Set();for(const segment of floor.wallSegments||[]){segment.floorId=floor.id;segmentIds.add(segment.id);for(const [key,point] of [['startNodeId',segment.start],['endNodeId',segment.end]]){const id=segment[key]||'node-'+cleanId(keyPoint(point||[0,0]));segment[key]=id;let node=nodeMap.get(id);if(!node){node={id,x:finite(point?.[0]),z:finite(point?.[1]),position:[finite(point?.[0]),finite(point?.[1])],wallSegmentIds:[]};nodeMap.set(id,node)}if(!node.wallSegmentIds.includes(segment.id))node.wallSegmentIds.push(segment.id)}}
+  const priorNodes=new Map((floor.nodes||[]).map(node=>[node.id,node])),nodeMap=new Map(),segmentIds=new Set();
+  for(const segment of floor.wallSegments||[]){
+   segment.floorId=floor.id;segmentIds.add(segment.id);
+   for(const [key,endpoint] of [['startNodeId','start'],['endNodeId','end']]){
+    const cached=Array.isArray(segment[endpoint])?segment[endpoint]:[0,0],requestedId=segment[key],requested=requestedId&&priorNodes.get(requestedId),coordinateId='node-'+cleanId(keyPoint(cached)),byCoordinate=priorNodes.get(coordinateId),source=requested||byCoordinate;
+    const id=source?.id||coordinateId,point=source?[finite(source.x),finite(source.z)]:[finite(cached[0]),finite(cached[1])];
+    segment[key]=id;let node=nodeMap.get(id);
+    if(!node){node={id,x:point[0],z:point[1],position:point.slice(),wallSegmentIds:[]};nodeMap.set(id,node)}
+    segment[endpoint]=[node.x,node.z];
+    if(!node.wallSegmentIds.includes(segment.id))node.wallSegmentIds.push(segment.id);
+   }
+  }
   floor.nodes=[...nodeMap.values()];floor.topology=build(floor);const result=validate(floor.topology);if(!result.ok)throw new Error('House topology invalid: '+result.errors.join('; '));
   const sourceSegments=new Map((floor.wallSegments||[]).map(segment=>[segment.id,segment])),topologyNodes=new Map(floor.topology.nodes.map(node=>[node.id,node])),splitSegments=[];
   for(const edge of floor.topology.edges)for(const source of edge.sourceSegments||[]){const original=sourceSegments.get(source.segmentId);if(!original)continue;const a=topologyNodes.get(edge.a),b=topologyNodes.get(edge.b);if(!a||!b)continue;const rootId=original.sourceSegmentId||original.id,rootT0=finite(original.sourceT0,0),rootT1=finite(original.sourceT1,1),t0=rootT0+(rootT1-rootT0)*source.t0,t1=rootT0+(rootT1-rootT0)*source.t1,suffix=t0<=EPS&&t1>=1-EPS?'':'@'+t0.toFixed(4)+'-'+t1.toFixed(4);splitSegments.push({...original,id:rootId+suffix,sourceSegmentId:rootId,sourceT0:t0,sourceT1:t1,startNodeId:edge.a,endNodeId:edge.b,start:[a.x,a.z],end:[b.x,b.z]})}
@@ -136,5 +196,5 @@ function syncHouse(house,options={}){
  }
  house.navigation=navigationGraph(house);const result=validateHouse(house);if(!result.ok)throw new Error('House building model invalid: '+result.errors.join('; '));return house;
 }
-window.ArdayHouseTopology={version:3,build,validate,validateHouse,extractFaces,pointInPolygon,polygonArea,surfaceArea,validatePolygon,addWallSegment,removeWallSegment,createFloorSurface,updateFloorSurface,deleteFloorSurface,wallVisibility,navigationGraph,syncHouse,importLegacyWalls,importLegacySurfaces,projectCanonicalWalls,projectCanonicalSurfaces};
+window.ArdayHouseTopology={version:4,build,validate,validateHouse,extractFaces,pointInPolygon,polygonArea,surfaceArea,validatePolygon,addWallSegment,removeWallSegment,moveNode,mergeNodes,splitWallSegment,deleteNode,createFloorSurface,updateFloorSurface,deleteFloorSurface,wallVisibility,navigationGraph,syncHouse,importLegacyWalls,importLegacySurfaces,projectCanonicalWalls,projectCanonicalSurfaces};
 })();
