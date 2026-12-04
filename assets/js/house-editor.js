@@ -297,6 +297,7 @@ function create(house,placed=[],onCommit=()=>{}){
    for(const candidate of h.floors||[]){const found=(candidate.openings||[]).find(item=>item.id===openingId);if(found){floor=candidate;opening=found;break}}
    if(!opening)return '找不到门窗记录';
    const wall=floor.walls.find(item=>item.id===wallId);if(!wall)return '找不到目标墙段';
+   if(wall.roomId!==opening.roomId)return '门窗只能绑定到所属房间的墙段';
    const custom=wall.side==='custom'&&Array.isArray(wall.segments)&&wall.segments.length,segment=custom?(wall.segments.find(item=>item.id===opening.segmentId)||wall.segments[0]):wall;
    const line=custom?{start:segment.start,end:segment.end}:wall.side==='back'||wall.side==='front'?{start:[wall.center[0]-wall.size[0]/2,wall.center[2]],end:[wall.center[0]+wall.size[0]/2,wall.center[2]]}:{start:[wall.center[0],wall.center[2]-wall.size[2]/2],end:[wall.center[0],wall.center[2]+wall.size[2]/2]};
    if(!line.start||!line.end)return '目标墙段缺少端点';
