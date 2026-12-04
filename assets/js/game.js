@@ -2909,6 +2909,7 @@ function initArday3D(){
    const selectedId=building&&activeBuildRoomId?activeBuildRoomId:null;
    return (selectedId&&floor.rooms?.find(room=>room.id===selectedId))
     ||floor.rooms?.find(room=>room.id===roomMode)
+    ||floor.rooms?.find(room=>(room.roomStackId||room.id)===roomMode)
     ||floor.rooms?.[0]
     ||null;
   }
