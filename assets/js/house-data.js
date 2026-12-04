@@ -105,7 +105,7 @@ function migrate(state){
  if(!state||typeof state!=='object')throw new TypeError('Arday house initialization requires a save-state object');
  const placed=Array.isArray(state.placed)?state.placed:[];
  let house=state.house&&typeof state.house==='object'?state.house:null;
- if(!house||Number(house.schemaVersion)<VERSION||Number(house.buildingModel?.version)<1){
+ if(!house||Number(house.schemaVersion)!==VERSION||Number(house.buildingModel?.version)!==1){
   state.placed=placed.filter(item=>item&&item.room==='living');
   const room={id:'living',name:'客厅',floorId:'floor-1',roomStackId:'living',origin:[0,0,0],footprint:{width:10.8,depth:8.4},bounds:{minX:-5.4,maxX:5.4,minZ:-4.2,maxZ:4.2},wallColor:0xd5d1c9,floorColor:0xc4a783,wallIds:[],openingIds:[],objectIds:[],floorSlabId:'living-floor',ceilingId:'living-ceiling'};
   const floor={id:'floor-1',name:'一层',elevation:0,wallHeight:4.8,rooms:[room],walls:[
