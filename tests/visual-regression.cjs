@@ -25,8 +25,9 @@ const viewports = [
         viewport: { width: viewport.width, height: viewport.height },
         deviceScaleFactor: 1
       });
-      const pageErrors = [];
+      const pageErrors = [], consoleErrors = [];
       page.on("pageerror", error => pageErrors.push(error.message));
+      page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
 
       const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
       if (!response || !response.ok()) {
@@ -35,7 +36,12 @@ const viewports = [
         continue;
       }
 
-      await page.locator(".stage").waitFor({ state: "visible", timeout: 30000 });
+      try {
+        await page.locator(".stage").waitFor({ state: "visible", timeout: 30000 });
+      } catch (error) {
+        console.error(`${viewport.name}: stage wait failed; pageErrors=${pageErrors.join(" | ")}; consoleErrors=${consoleErrors.join(" | ")}`);
+        throw error;
+      }
       await page.waitForTimeout(2500);
 
       const metrics = await page.evaluate(() => {
