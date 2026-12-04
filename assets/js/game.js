@@ -3052,47 +3052,24 @@ function initArday3D(){
   let target=new T.Vector3(0,0,1.7),pose='idle',phase=0,last=performance.now(),lastDraw=0,lastHotspotUpdate=0;
   let activeActivity='idle',activityFacing=person.rotation.y,idleNextMove=performance.now()+900,idleWalkStartedAt=0,idleNextGesture=performance.now()+4200,idleGestureUntil=0,basePose='idle',walkRoute=[],walkIndex=0,walkPauseUntil=0,lastBlink=performance.now()+2600,wakeStartedAt=0,wakeLookAt=0,seatedHeight=0,activityTargetY=0,activityScaleY=1,wakeExitTarget=null,wakeExitLanding=false;
    let chatSeatRoam=null,stairTraversal=null;
-  let roomMode='living',activeFloorId=s.house?.floors?.[0]?.id||'floor-1',floorDisplayMode='play',ceilingDisplayMode='hidden',theta=.68,phi=.78,radius=4.8,targetTheta=.68,targetPhi=.78,targetRadius=4.8,cameraTarget=new T.Vector3(0,1.2,0),hallCameraOffset=new T.Vector3();
+  let roomMode='living',activeFloorId=s.house?.floors?.[0]?.id||'floor-1',floorDisplayMode='play',ceilingDisplayMode='hidden',theta=.68,phi=1.08,radius=13.4,targetTheta=.68,targetPhi=1.08,targetRadius=13.4,cameraTarget=new T.Vector3(0,1,0),hallCameraOffset=new T.Vector3();
   function houseCameraBounds(){
    const floors=floorDisplayMode==='overview'?(s.house?.floors||[]):(s.house?.floors||[]).filter(f=>f.id===activeFloorId),entries=[];
-   const selected=getActiveHouseRoomRecord();
-   for(const floor of floors){const rooms=selected?(floorDisplayMode==='overview'?(floor.rooms||[]).filter(room=>(room.legacySceneKey||room.id)===(selected.legacySceneKey||selected.id)):(floor.rooms||[]).filter(room=>room.id===selected.id)):(floor.rooms||[]);for(const room of rooms){const bounds=window.ArdayHouseEditor?.roomRect?.(room);if(bounds)entries.push({bounds,minY:Number(floor.elevation)||0,maxY:(Number(floor.elevation)||0)+(Number(floor.wallHeight)||4.8)})}}
+   const selected=building?getActiveHouseRoomRecord():null;
+   for(const floor of floors){const rooms=selected?[...(floor.id===selected.floorId?[selected]:[])]:floor.rooms||[];for(const room of rooms){const bounds=window.ArdayHouseEditor?.roomRect?.(room);if(bounds)entries.push({bounds,minY:Number(floor.elevation)||0,maxY:(Number(floor.elevation)||0)+(Number(floor.wallHeight)||4.8)})}}
    if(!entries.length)return null;
    return {minX:Math.min(...entries.map(x=>x.bounds.minX)),maxX:Math.max(...entries.map(x=>x.bounds.maxX)),minZ:Math.min(...entries.map(x=>x.bounds.minZ)),maxZ:Math.max(...entries.map(x=>x.bounds.maxZ)),minY:Math.min(...entries.map(x=>x.minY)),maxY:Math.max(...entries.map(x=>x.maxY))};
   }
-  function houseCameraMaxRadius(){const b=houseCameraBounds();if(!b)return 8;const margin=.38,sx=Math.abs(Math.sin(targetTheta)*Math.sin(targetPhi)),sz=Math.abs(Math.cos(targetTheta)*Math.sin(targetPhi)),sy=Math.abs(Math.cos(targetPhi));const limits=[sx>.001?((b.maxX-b.minX)/2-margin)/sx:Infinity,sz>.001?((b.maxZ-b.minZ)/2-margin)/sz:Infinity,sy>.001?((b.maxY-b.minY)-.9)/sy:Infinity];return Math.max(2.8,Math.min(...limits))}
+  function houseCameraMaxRadius(){const b=houseCameraBounds();return b?Math.max(21,Math.hypot(b.maxX-b.minX,b.maxZ-b.minZ,b.maxY-b.minY)*1.25):21}
   function fitCameraToHouse(){
    if(roomMode==='hall')return false;
    const b=houseCameraBounds();if(!b)return false;
-   const width=b.maxX-b.minX,depth=b.maxZ-b.minZ;
-   cameraTarget.set((b.minX+b.maxX)/2,b.minY+1.2,(b.minZ+b.maxZ)/2);
-   targetPhi=.78;phi=.78;targetRadius=Math.max(2.8,Math.min(5.2,Math.min(width,depth)*.58));
-   applyCamera();clampHouseCameraTarget();syncCamera(1);return true;
+   const width=b.maxX-b.minX,depth=b.maxZ-b.minZ,height=b.maxY-b.minY,verticalFov=(camera.fov||40)*Math.PI/180,horizontalFov=2*Math.atan(Math.tan(verticalFov/2)*Math.max(.1,camera.aspect||1));
+   const distance=Math.max(width/(2*Math.tan(horizontalFov/2)),depth/(2*Math.tan(verticalFov/2)),height/(2*Math.tan(verticalFov/2)))*1.22;
+   cameraTarget.set((b.minX+b.maxX)/2,(b.minY+b.maxY)/2,(b.minZ+b.maxZ)/2);targetRadius=Math.max(7.2,distance);applyCamera();syncCamera(1);return true;
   }
-  function clampHouseCameraTarget(){
-   if(roomMode==='hall')return;
-   const b=houseCameraBounds();if(!b)return;
-   const horizontal=targetRadius*Math.sin(targetPhi),ox=horizontal*Math.sin(targetTheta),oz=horizontal*Math.cos(targetTheta),oy=targetRadius*Math.cos(targetPhi),margin=.32;
-   cameraTarget.x=Math.max(b.minX+margin-ox,Math.min(b.maxX-margin-ox,cameraTarget.x));
-   cameraTarget.z=Math.max(b.minZ+margin-oz,Math.min(b.maxZ-margin-oz,cameraTarget.z));
-   cameraTarget.y=Math.max(b.minY+.55-oy,Math.min(b.maxY-.3-oy,cameraTarget.y));
-  }
-  function applyCamera(){targetPhi=Math.max(roomMode==='hall'?.78:.48,Math.min(roomMode==='hall'?1.48:1.12,targetPhi));targetRadius=roomMode==='hall'?Math.max(28,Math.min(175,targetRadius)):Math.max(2.8,Math.min(houseCameraMaxRadius(),targetRadius))}
-  function syncCamera(dt=1){const ease=1-Math.exp(-dt*13);theta+=(targetTheta-theta)*ease;phi+=(targetPhi-phi)*ease;radius+=(targetRadius-radius)*ease;if(roomMode!=='hall'){clampHouseCameraTarget();const horizontal=radius*Math.sin(phi),ox=horizontal*Math.sin(theta),oz=horizontal*Math.cos(theta),oy=radius*Math.cos(phi),b=houseCameraBounds();if(b){cameraTarget.x=Math.max(b.minX+.32-ox,Math.min(b.maxX-.32-ox,cameraTarget.x));cameraTarget.z=Math.max(b.minZ+.32-oz,Math.min(b.maxZ-.32-oz,cameraTarget.z));cameraTarget.y=Math.max(b.minY+.55-oy,Math.min(b.maxY-.3-oy,cameraTarget.y));}}camera.position.set(cameraTarget.x+radius*Math.sin(phi)*Math.sin(theta),cameraTarget.y+radius*Math.cos(phi),cameraTarget.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(cameraTarget);
-   if(roomMode!=='hall'){
-    syncHouseRoomVisibility(false);
-    for(const root of roomSceneRoots.values()){
-     if(!root.visible||!root.userData.wallVisibilityRecords)continue;
-     root.updateMatrixWorld(true);
-     const localCamera=root.worldToLocal(camera.position.clone()),cameraPoint=[localCamera.x,localCamera.y,localCamera.z];
-     for(const entry of root.userData.wallVisibilityRecords){
-      const visible=window.ArdayHouseData.shouldShowWall(entry.record,cameraPoint,.04);
-      entry.container.visible=true;
-      for(const mesh of entry.meshes||[])mesh.visible=visible;
-     }
-    }
-   }else syncHouseRoomVisibility();
-  }
+  function applyCamera(){targetPhi=Math.max(roomMode==='hall'?.78:.48,Math.min(roomMode==='hall'?1.48:1.42,targetPhi));targetRadius=roomMode==='hall'?Math.max(28,Math.min(175,targetRadius)):Math.max(7.2,Math.min(houseCameraMaxRadius(),targetRadius))}
+  function syncCamera(dt=1){const ease=1-Math.exp(-dt*13);theta+=(targetTheta-theta)*ease;phi+=(targetPhi-phi)*ease;radius+=(targetRadius-radius)*ease;camera.position.set(cameraTarget.x+radius*Math.sin(phi)*Math.sin(theta),cameraTarget.y+radius*Math.cos(phi),cameraTarget.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(cameraTarget);
   function setActiveFloor(floorId,mode='play'){
    const floor=s.house?.floors?.find(item=>item.id===floorId);if(!floor)return false;
    const matching=getActiveHouseRoomRecord(floorId);
