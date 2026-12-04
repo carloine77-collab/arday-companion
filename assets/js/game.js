@@ -3616,7 +3616,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
      else if(item.wallSide==='left')hotspotWorld.set(item.group.position.x+.12,wallY,item.group.position.z);
      else hotspotWorld.set(item.group.position.x-.12,wallY,item.group.position.z);
     }
-    else{const a=item.anchor,co=Math.cos(item.group.rotation.y),si=Math.sin(item.group.rotation.y);hotspotWorld.set(item.group.position.x+a[0]*co+a[1]*si,a[2]||1.05,item.group.position.z-a[0]*si+a[1]*co);}
+    else{const a=item.anchor,co=Math.cos(item.group.rotation.y),si=Math.sin(item.group.rotation.y);hotspotWorld.set(item.group.position.x+a[0]*co+a[1]*si,item.group.position.y+(a[2]||1.05),item.group.position.z-a[0]*si+a[1]*co);}
     const p=hotspotWorld.project(camera);
     const visible=p.z>=-1&&p.z<=1&&Math.abs(p.x)<=1.08&&Math.abs(p.y)<=1.08;
     b.style.visibility=visible?'visible':'hidden';
