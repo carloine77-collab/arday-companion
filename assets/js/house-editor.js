@@ -216,8 +216,8 @@ function create(house,placed=[],onCommit=()=>{}){
    }return '找不到墙段';
   });
  }
- function deleteFloorSlab(roomId){
-  return commit('delete-floor-slab',(h)=>{const found=findRoom(h,roomId);if(!found)return '找不到地板所属房间';const surface=found.floor.floorSurfaces?.find(item=>item.legacyRoomId===roomId||item.sourceSlabId===found.room.floorSlabId);if(!surface)return '找不到地板';if(surface.suppressedByUser)return '地板已经拆除';surface.suppressedByUser=true;return true});
+ function deleteFloorSlab(roomId,surfaceId=null){
+  return commit('delete-floor-slab',(h)=>{const found=findRoom(h,roomId);if(!found)return '找不到地板所属房间';const surface=found.floor.floorSurfaces?.find(item=>surfaceId?item.id===surfaceId:(item.legacyRoomId===roomId||item.sourceSlabId===found.room.floorSlabId));if(!surface)return '找不到地板';if(surface.suppressedByUser)return '地板已经拆除';surface.suppressedByUser=true;return true},[roomId]);
  }
  function restoreFloorSlab(roomId){
   return commit('restore-floor-slab',(h)=>{const found=findRoom(h,roomId);if(!found)return '找不到地板所属房间';const surface=found.floor.floorSurfaces?.find(item=>item.legacyRoomId===roomId||item.sourceSlabId===found.room.floorSlabId);if(!surface)return '找不到地板';surface.suppressedByUser=false;return true});
