@@ -3984,7 +3984,7 @@ if(wallMesh&&wallRecord){
       const normal=camera.getWorldDirection(new T.Vector3()).normalize(),plane=new T.Plane().setFromNormalAndCoplanarPoint(normal,wallMesh.getWorldPosition(new T.Vector3()));
       if(raycaster.ray.intersectPlane(plane,dragPoint)){
        const edgeAxis=side==='back'||side==='front'?'z':'x',bounds=window.ArdayHouseEditor.roomRect(room),startEdge=side==='back'?bounds.minZ:side==='front'?bounds.maxZ:side==='left'?bounds.minX:bounds.maxX;
-       wallDrag={pointerId:e.pointerId,roomId:room.id,side,wallId:wallRecord.id,wallSide:wallRecord.side,plane,root:wallMesh.parent,startPoint:dragPoint.clone(),startEdge,startBounds:{...bounds},edgeAxis,lastUpdate:0,moved:false,lastReject:''};
+       wallDrag={pointerId:e.pointerId,roomId:room.id,side,wallId:wallRecord.id,wallSide:wallRecord.side,plane,root:wallMesh.parent,startPoint:dragPoint.clone(),startEdge,startBounds:{...bounds},startPolygon:houseFloorSurfacePolygon(room.id),edgeAxis,lastUpdate:0,moved:false,lastReject:''};
        wallDragRoomId=null;arday3D?.houseEditor?.beginGroup?.();selectFurniture(null);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return true;
       }
      }
