@@ -631,10 +631,11 @@ test("floor picking resolves nearest semantic hit and reveals handles immediatel
 
 test("moving a shared room-boundary node also moves attached walls owned by another room",()=>{
  const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living");
- const boundary=floor.wallSegments.find(segment=>segment.roomId===room.id&&segment.legacySide==="back");
- assert.ok(boundary&&boundary.startNodeId);
- const originalBounds=context.ArdayHouseEditor.roomRect(room),nodeId=boundary.startNodeId,oldPoint=boundary.start.slice(),adjacentId="adjacent-shared-node-wall";
- floor.wallSegments.push({id:adjacentId,sourceSegmentId:adjacentId,sourceT0:0,sourceT1:1,floorId:floor.id,start:oldPoint.slice(),end:[oldPoint[0]-1.2,oldPoint[1]],startNodeId:nodeId,endNodeId:"adjacent-shared-node-end",sourceWallId:adjacentId,roomId:null,legacySide:"custom",kind:"custom",height:4.8,thickness:.2});
+ const originalBounds=context.ArdayHouseEditor.roomRect(room);
+ const boundary=floor.wallSegments.find(segment=>segment.roomId===room.id&&["start","end"].some(key=>Math.abs(segment[key]?.[1]-originalBounds.minZ)<.001));
+ assert.ok(boundary);
+ const endpointKey=Math.abs(boundary.start[1]-originalBounds.minZ)<.001?"start":"end",oldPoint=boundary[endpointKey].slice(),adjacentId="adjacent-shared-node-wall";
+ floor.wallSegments.push({id:adjacentId,sourceSegmentId:adjacentId,sourceT0:0,sourceT1:1,floorId:floor.id,start:oldPoint.slice(),end:[oldPoint[0]-1.2,oldPoint[1]],startNodeId:"separate-legacy-node",endNodeId:"adjacent-shared-node-end",sourceWallId:adjacentId,roomId:null,legacySide:"custom",kind:"custom",height:4.8,thickness:.2});
  const editor=context.ArdayHouseEditor.create(house,state.placed);
  assert.equal(editor.moveWall(room.id,"back",originalBounds.minZ-1.2).ok,true);
  let linked=floor.wallSegments.find(segment=>segment.id===adjacentId);
