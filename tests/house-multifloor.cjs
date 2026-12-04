@@ -77,3 +77,31 @@ test("stair creation cuts the upper slab and exposes reciprocal traversal routes
   assert.equal(down.floorId, "floor-1");
   assert.equal(editor.validate().ok, true);
 });
+
+
+test("room splitting accepts an explicit off-center world coordinate", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  const result = editor.splitRoom("living", "x", -1.5);
+  assert.equal(result.ok, true);
+  const rooms = house.floors[0].rooms.filter(room => room.legacySceneKey === "living");
+  assert.equal(rooms.length, 2);
+  const widths = rooms.map(room => room.footprint.width).sort((a, b) => a - b);
+  assert.ok(Math.abs(widths[0] - 3.9) < 0.001);
+  assert.ok(Math.abs(widths[1] - 6.9) < 0.001);
+  assert.equal(editor.validate().ok, true);
+});
+
+test("stair placement rejects overlapping stair footprints across rooms on one floor", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  assert.equal(editor.createFloor("floor-1").ok, true);
+  assert.equal(editor.createStaircase("floor-1", "living", [0, 0, 0], 1.2, 3.6).ok, true);
+  const collision = editor.createStaircase("floor-1", "bathroom", [0, 0, 0], 1.2, 3.6);
+  assert.equal(collision.ok, false);
+  assert.match(collision.reason, /重叠/);
+  assert.equal(house.stairs.length, 1);
+  assert.equal(editor.validate().ok, true);
+});
