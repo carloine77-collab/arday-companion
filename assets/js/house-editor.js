@@ -227,7 +227,20 @@ function create(house,placed=[],onCommit=()=>{}){
     const a=other.start,d=other.end;if(!a||!d)continue;const shares=[[x1,z1],[x2,z2]].some(point=>[a,d].some(q=>Math.hypot(point[0]-q[0],point[1]-q[1])<.08));
     if(!shares&&intersects([x1,z1],[x2,z2],a,d))return '墙段不能交叉；请让墙角端点准确连接';
    }
-   const first=members[0],rootId=first.sourceSegmentId||first.id;floor.wallSegments=floor.wallSegments.filter(item=>!(item.sourceWallId===wallId||item.sourceSegmentId===rootId||item.id===rootId));
+   const first=members[0],rootId=first.sourceSegmentId||first.id;
+   const ordered=members.slice().sort((a,b)=>finite(a.sourceT0)-finite(b.sourceT0)),oldStart=ordered[0].start?.slice(),oldEnd=ordered[ordered.length-1].end?.slice();
+   if(room&&oldStart&&oldEnd){
+    for(const surface of floor.floorSurfaces||[]){
+     if(surface.roomId!==room.id||!Array.isArray(surface.polygon))continue;
+     const polygon=surface.polygon.map(point=>point.slice());let changed=false;
+     for(const point of polygon){
+      if(Math.hypot(finite(point[0])-finite(oldStart[0]),finite(point[1])-finite(oldStart[1]))<.24){point[0]=x1;point[1]=z1;changed=true}
+      else if(Math.hypot(finite(point[0])-finite(oldEnd[0]),finite(point[1])-finite(oldEnd[1]))<.24){point[0]=x2;point[1]=z2;changed=true}
+     }
+     if(changed){const result=window.ArdayHouseTopology?.updateFloorSurface(floor,surface.id,polygon);if(!result?.ok)return result?.reason||'墙体与地板边界无法同步'}
+    }
+   }
+   floor.wallSegments=floor.wallSegments.filter(item=>!(item.sourceWallId===wallId||item.sourceSegmentId===rootId||item.id===rootId));
    floor.wallSegments.push({...first,id:rootId,sourceSegmentId:rootId,sourceT0:0,sourceT1:1,start:[x1,z1],end:[x2,z2],startNodeId:null,endNodeId:null,sourceWallId:first.sourceWallId||wallId});return true;
   });
  }
