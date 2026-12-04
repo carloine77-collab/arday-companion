@@ -2728,7 +2728,7 @@ function initArday3D(){
    return segments.map(segment=>buildArchitecturalBox(parent,segment,material,'wall-segment'));
   }
   function buildCanonicalWallSegment(parent,segment,material,openings=[]){
-   if(!segment||segment.suppressedByUser)return [];
+   if(!segment||segment.suppressedByUser||segment.suppressedBySharedBoundary)return [];
    const a=segment.start||[],b=segment.end||[],dx=Number(b[0])-Number(a[0]),dz=Number(b[1])-Number(a[1]),length=Math.hypot(dx,dz);if(!Number.isFinite(length)||length<.001)return [];
    const height=Math.max(.1,Number(segment.height)||4.8),thickness=Math.max(.04,Number(segment.thickness)||.2),center=[(a[0]+b[0])/2,height/2,(a[1]+b[1])/2],sourceId=segment.sourceWallId||segment.id,linked=openings.filter(item=>item.wallId===sourceId&&item.cutsWall===true);
    if(linked.length&&segment.legacySide&&['back','front','left','right'].includes(segment.legacySide)&&(Math.abs(dx)<1e-4||Math.abs(dz)<1e-4)){
