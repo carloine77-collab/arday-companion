@@ -3977,14 +3977,14 @@ if(wallMesh&&wallRecord){
       if(start&&end&&raycaster.ray.intersectPlane(plane,dragPoint)){
        const endpointIndex=Math.hypot(dragPoint.x-start[0],dragPoint.z-start[1])<=Math.hypot(dragPoint.x-end[0],dragPoint.z-end[1])?0:1;
        selectedCustomWall={wallId:wallRecord.id,roomId:room.id};selectedFloorRoomId=room.id;
-       wallDrag={pointerId:e.pointerId,roomId:room.id,wallId:wallRecord.id,wallSide:'custom',custom:true,endpointIndex,customStart:start.slice(),customEnd:end.slice(),plane,root,startPoint:dragPoint.clone(),lastUpdate:0,moved:false,lastReject:''};
+       pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});wallDrag={pointerId:e.pointerId,roomId:room.id,wallId:wallRecord.id,wallSide:'custom',custom:true,endpointIndex,customStart:start.slice(),customEnd:end.slice(),plane,root,startPoint:dragPoint.clone(),lastUpdate:0,moved:false,lastReject:''};
        arday3D?.houseEditor?.beginGroup?.();selectFurniture(null);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return true;
       }
      }else{
       const normal=camera.getWorldDirection(new T.Vector3()).normalize(),plane=new T.Plane().setFromNormalAndCoplanarPoint(normal,wallMesh.getWorldPosition(new T.Vector3()));
       if(raycaster.ray.intersectPlane(plane,dragPoint)){
        const edgeAxis=side==='back'||side==='front'?'z':'x',bounds=window.ArdayHouseEditor.roomRect(room),startEdge=side==='back'?bounds.minZ:side==='front'?bounds.maxZ:side==='left'?bounds.minX:bounds.maxX;
-       wallDrag={pointerId:e.pointerId,roomId:room.id,side,wallId:wallRecord.id,wallSide:wallRecord.side,plane,root:wallMesh.parent,startPoint:dragPoint.clone(),startEdge,startBounds:{...bounds},startPolygon:houseFloorSurfacePolygon(room.id),edgeAxis,lastUpdate:0,moved:false,lastReject:''};
+       pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});wallDrag={pointerId:e.pointerId,roomId:room.id,side,wallId:wallRecord.id,wallSide:wallRecord.side,plane,root:wallMesh.parent,startPoint:dragPoint.clone(),startEdge,startBounds:{...bounds},startPolygon:houseFloorSurfacePolygon(room.id),edgeAxis,lastUpdate:0,moved:false,lastReject:''};
        wallDragRoomId=null;arday3D?.houseEditor?.beginGroup?.();selectFurniture(null);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return true;
       }
      }
