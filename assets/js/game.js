@@ -2874,8 +2874,9 @@ function initArday3D(){
     const roomSelected=floorDisplayMode==='overview'?sameRoomType:!!activeRoomId&&roomId===activeRoomId&&owner?.id===activeFloorId;
     const ownerElevation=Number(owner?.elevation)||0,elevationVisible=floorDisplayMode!=='overview'||ownerElevation<=activeElevation+.001;
     const visible=!!roomSelected&&!!owner&&!!ownerRoom&&elevationVisible&&window.ArdayHouseData.isFloorVisible(owner.id,activeFloorId,floorDisplayMode)&&roomMode!=='hall';
+    item.group.visible=visible;
+    if(item.button)item.button.style.visibility=visible?'visible':'hidden';
    }
-    item.group.visible=visible;if(item.button)item.button.style.visibility=visible?'visible':'hidden';
    }
    return {record,root};
   }
