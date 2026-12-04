@@ -542,9 +542,9 @@ test("merging wall nodes rewires every incident endpoint through the topology AP
  assert.equal(context.ArdayHouseTopology.validateHouse(house).ok,true);
 });
 test("floor elevation and ceiling links derive from canonical floor surfaces, not legacy slabs",()=>{
- const floor={id:"base",elevation:0,wallHeight:4.8,rooms:[{id:"base-room",floorSlabId:"legacy-base"}],floorSurfaces:[{id:"base-surface",legacyRoomId:"base-room",thickness:.6}],floorSlabs:[{id:"legacy-base",roomId:"base-room",size:[10,9,10]}],ceilings:[{roomId:"base-room",size:[10,.2,10]}]};
+ const floor={id:"base",elevation:0,wallHeight:4.8,rooms:[{id:"base-room",legacySceneKey:"living",floorSlabId:"legacy-base"}],floorSurfaces:[{id:"base-surface",legacyRoomId:"base-room",thickness:.6}],floorSlabs:[{id:"legacy-base",roomId:"base-room",size:[10,9,10]}],ceilings:[{roomId:"base-room",size:[10,.2,10]}]};
  assert.ok(Math.abs(context.ArdayHouseData.floorStep(floor)-(4.8+(.6+.2)/2))<.001);
- const upper={id:"upper",elevation:5.2,wallHeight:4.8,rooms:[{id:"upper-room",legacySceneKey:"base-room",floorSlabId:"legacy-upper"}],floorSurfaces:[{id:"upper-surface",legacyRoomId:"upper-room",sourceSlabId:"legacy-upper",thickness:.28}],floorSlabs:[{id:"legacy-upper",roomId:"upper-room",size:[10,9,10]}],ceilings:[]};
+ const upper={id:"upper",elevation:5.2,wallHeight:4.8,rooms:[{id:"upper-room",legacySceneKey:"living",floorSlabId:"legacy-upper"}],floorSurfaces:[{id:"upper-surface",legacyRoomId:"upper-room",sourceSlabId:"legacy-upper",thickness:.28}],floorSlabs:[{id:"legacy-upper",roomId:"upper-room",size:[10,9,10]}],ceilings:[]};
  context.ArdayHouseData.linkCeilingSurfaces({floors:[floor,upper]});
  assert.equal(floor.ceilings[0].sourceSurfaceId,"upper-surface");
  assert.equal(floor.ceilings[0].sourceSlabId,"legacy-upper");
