@@ -4531,7 +4531,7 @@ if(moving)phase+=dt*9;
   function showHousePaymentDialog({title,detail,cost,onPay,onCancel}){
    const overlay=document.createElement('div');overlay.className='house-payment-backdrop';
    const panel=document.createElement('section');panel.className='house-payment-dialog';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title);
-   const kicker=document.createElement('small');kicker.textContent='CONSTRUCTION COST';
+   const kicker=document.createElement('small');kicker.textContent='建筑施工结算';
    const heading=document.createElement('h3');heading.textContent=title;
    const description=document.createElement('p');description.textContent=detail;
    const amount=document.createElement('strong');amount.className='house-payment-amount';amount.textContent='¥'+Number(cost).toLocaleString('zh-CN');
