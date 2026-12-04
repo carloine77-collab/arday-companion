@@ -2427,7 +2427,7 @@ function initArday3D(){
     uniforms:{sunColor:{value:new T.Color(0xffdfaa)},sunStrength:{value:0}},
     vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
     fragmentShader:`uniform vec3 sunColor;uniform float sunStrength;varying vec2 vUv;
-     void main(){vec2 p=vUv*2.0-1.0;float edgeX=1.0-smoothstep(.72,1.0,abs(p.x));float edgeY=1.0-smoothstep(.72,1.0,abs(p.y));float broad=pow(max(0.0,1.0-dot(p*vec2(.78,1.0),p*vec2(.78,1.0))),1.35);float streak=.94+.06*sin((p.x*8.0+p.y*2.0)*3.14159);float alpha=edgeX*edgeY*broad*streak*sunStrength*.18;gl_FragColor=vec4(sunColor,alpha);}`
+     void main(){vec2 p=vUv*2.0-1.0;float edgeX=1.0-smoothstep(.72,1.0,abs(p.x));float edgeY=1.0-smoothstep(.72,1.0,abs(p.y));float broad=pow(max(0.0,1.0-dot(p*vec2(.78,1.0),p*vec2(.78,1.0))),1.35);float streak=.94+.06*sin((p.x*8.0+p.y*2.0)*3.14159);float alpha=edgeX*edgeY*broad*streak*sunStrength*.055;gl_FragColor=vec4(sunColor,alpha);}`
    }));
    beam.rotation.x=-Math.PI/2;beam.position.set(0,centerY-2.574,1.42);beam.renderOrder=2;beam.frustumCulled=false;windowGroup.add(beam);
    daylightWindows.push({root,windowGroup,spot,beam});
@@ -3503,7 +3503,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
   }
   const doorDestinationButton=document.createElement('button');doorDestinationButton.type='button';doorDestinationButton.id='doorDestinationButton';doorDestinationButton.textContent='去向';doorDestinationButton.title='设置门的去向';doorDestinationButton.setAttribute('aria-label','设置门的去向');doorDestinationButton.hidden=true;
   doorDestinationButton.onclick=()=>{if(selectedFurniture?.isDoor&&!selectedFurniture.pendingPlacement)openDoorWheel(selectedFurniture)};
-  function selectFurniture(item){selectedFurniture=item;doorDestinationButton.hidden=!(item?.isDoor&&!item.pendingPlacement);rotateFurnitureButton.disabled=!!item.wallAxis;removeFurnitureButton.disabled=!item.owned;refreshDyePalette();}
+  function selectFurniture(item){selectedFurniture=item;doorDestinationButton.hidden=!(item?.isDoor&&!item.pendingPlacement);rotateFurnitureButton.disabled=!item||!!item.wallAxis;removeFurnitureButton.disabled=!item?.owned;refreshDyePalette();}
   const rotateFurnitureButton=document.createElement('button');
   rotateFurnitureButton.type='button';rotateFurnitureButton.id='rotateFurnitureButton';rotateFurnitureButton.textContent='↻';rotateFurnitureButton.disabled=true;
   const removeFurnitureButton=document.createElement('button');removeFurnitureButton.type='button';removeFurnitureButton.id='removeFurnitureButton';removeFurnitureButton.textContent='⌫';removeFurnitureButton.disabled=true;removeFurnitureButton.setAttribute('aria-label','回收家具');
@@ -4349,24 +4349,21 @@ if(moving)phase+=dt*9;
   drawWallButton.type='button';drawWallButton.textContent='绘制墙段';Object.assign(drawWallButton.style,{border:'0',borderRadius:'9px',padding:'7px 9px',fontSize:'11px',background:'#e4d8c7',color:'#554839',touchAction:'manipulation'});
   drawWallButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可编辑房间');const result=arday3D.houseEditor.addWallSegment(room.id,[wallStartX.value,wallStartZ.value],[wallEndX.value,wallEndZ.value]);if(!result.ok)toast(result.reason);else{renderFloorButtons();toast('已添加自定义墙段')}};
   const applyWallButton=document.createElement('button');applyWallButton.type='button';applyWallButton.textContent='应用墙段端点';Object.assign(applyWallButton.style,{border:'0',borderRadius:'9px',padding:'7px 9px',fontSize:'11px',background:'#e4d8c7',color:'#554839',touchAction:'manipulation'});applyWallButton.onclick=()=>{if(!wallEditSelect.value)return toast('请先选择墙段');const result=arday3D.houseEditor.updateWallSegment(wallEditSelect.value,[wallStartX.value,wallStartZ.value],[wallEndX.value,wallEndZ.value]);if(!result.ok)toast(result.reason);else{renderFloorButtons();toast('墙段端点已更新')}};
-  const buildHeader=document.createElement('div'),buildTitle=document.createElement('strong'),buildTabs=document.createElement('div');
-  buildHeader.className='house-build-header';buildTitle.textContent='建造工具';
+  const buildHeader=document.createElement('div'),buildTitle=document.createElement('strong');
+  const buildPanel=document.createElement('div');buildPanel.className='house-build-panel';
+  buildHeader.className='house-build-header';buildTitle.textContent='装修与建造';
   Object.assign(buildHeader.style,{display:'flex',alignItems:'center',gap:'6px',minHeight:'34px',flexShrink:'0'});
   Object.assign(buildTitle.style,{fontSize:'12px',fontWeight:'700',color:'#594936',marginRight:'auto',whiteSpace:'nowrap'});
   [buildUndoButton,buildRedoButton].forEach(button=>Object.assign(button.style,{minWidth:'48px',minHeight:'34px',padding:'5px 9px',fontSize:'11px'}));
   buildHeader.append(buildTitle,buildUndoButton,buildRedoButton,pendingPlacementTools);
-  buildTabs.className='house-build-tabs';Object.assign(buildTabs.style,{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:'4px',flexShrink:'0'});
-  const buildPanels={space:document.createElement('div'),furniture:document.createElement('div'),structure:document.createElement('div'),floors:document.createElement('div')};
-  const buildPanelTitles=[['space','墙体与房间'],['furniture','家具与装饰'],['structure','门窗与楼梯'],['floors','楼层与视图']];
-  const activateBuildTab=key=>{Object.entries(buildPanels).forEach(([name,panel])=>panel.style.display=name===key?'flex':'none');buildTabs.querySelectorAll('button').forEach(button=>{const active=button.dataset.buildTab===key;button.setAttribute('aria-pressed',String(active));button.style.background=active?'#8d6d52':'#f2e7d6';button.style.color=active?'#fff':'#594936';button.style.borderColor=active?'#8d6d52':'#ddcbb2'})};
-  buildPanelTitles.forEach(([key,label])=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.buildTab=key;button.setAttribute('aria-pressed','false');Object.assign(button.style,{minWidth:'0',minHeight:'36px',height:'36px',padding:'5px 3px',fontSize:'11px',fontWeight:'650',borderRadius:'9px',flex:'1 1 0',touchAction:'manipulation'});button.onclick=()=>activateBuildTab(key);buildTabs.append(button)});
-  Object.values(buildPanels).forEach(panel=>{panel.className='house-build-panel';Object.assign(panel.style,{display:'none',alignItems:'center',alignContent:'flex-start',flexWrap:'wrap',gap:'5px',minWidth:'0',maxHeight:'112px',overflowY:'auto',overflowX:'hidden',overscrollBehavior:'contain',scrollbarWidth:'none',touchAction:'pan-y'})});
-  buildPanels.space.append(roomEditSelect,createRoomButton,splitAxisSelect,splitPositionRange,splitPositionLabel,splitRoomButton,mergeRoomButton,wallEditSelect,applyWallButton,wallStartX,wallStartZ,wallEndX,wallEndZ,drawWallButton);
-  buildPanels.furniture.append(dyePalette,rotateFurnitureButton,removeFurnitureButton);
-  buildPanels.structure.append(doorDestinationButton,stairEditSelect,applyStairChanges,stairXRange,stairZRange,stairDirection,stairWidthRange,stairRunRange,createStairButton);
-  buildPanels.floors.append(floorTools,createFloorButton);
-  Object.values(buildPanels).forEach(panel=>{const controls=panel.querySelectorAll('button,select,input');controls.forEach(control=>{control.style.pointerEvents='auto';if(control.tagName==='BUTTON'){control.style.minHeight='36px';control.style.padding='6px 9px';control.style.fontSize='11px';control.style.flex='0 0 auto'}})});
-  decorateTools.replaceChildren(buildHeader,buildTabs,...Object.values(buildPanels));
+  Object.assign(buildPanel.style,{display:'flex',alignItems:'center',alignContent:'flex-start',flexWrap:'wrap',gap:'5px',minWidth:'0',maxHeight:'112px',overflowY:'auto',overflowX:'hidden',overscrollBehavior:'contain',scrollbarWidth:'none',touchAction:'pan-y'});
+  // Furniture remains directly selectable and draggable in the scene. The
+  // toolbar exposes only contextual actions plus room/floor navigation;
+  // wall extension is performed by dragging the wall itself, not by entering
+  // coordinates into a separate construction tool.
+  buildPanel.append(roomEditSelect,createRoomButton,floorTools,createFloorButton,stairEditSelect,createStairButton,doorDestinationButton,dyePalette,rotateFurnitureButton,removeFurnitureButton);
+  buildPanel.querySelectorAll('button,select,input').forEach(control=>{control.style.pointerEvents='auto';if(control.tagName==='BUTTON'){control.style.minHeight='36px';control.style.padding='6px 9px';control.style.fontSize='11px';control.style.flex='0 0 auto'}});
+  decorateTools.replaceChildren(buildHeader,buildPanel);
   Object.assign(decorateTools.style,{left:'8px',right:'8px',top:'8px',bottom:'auto',transform:'none',width:'auto',maxWidth:'none',maxHeight:'min(220px, calc(100% - 16px))',alignItems:'stretch',justifyContent:'flex-start',flexDirection:'column',flexWrap:'nowrap',gap:'6px',padding:'8px',background:'#fff9efed',border:'1px solid #dfcfb8',borderRadius:'14px',boxShadow:'var(--shadow)',boxSizing:'border-box'});
   ['pointer-events','background','border','box-shadow','padding','left','right','top','bottom','transform','z-index'].forEach((property)=>{const values={'pointer-events':'auto','background':'#fff9efed','border':'1px solid #dfcfb8','box-shadow':'var(--shadow)','padding':'8px','left':'8px','right':'8px','top':'8px','bottom':'auto','transform':'none','z-index':'96'};decorateTools.style.setProperty(property,values[property],'important')});
   activateBuildTab('space');stage.appendChild(decorateTools);renderFloorButtons();
