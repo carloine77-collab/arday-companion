@@ -3246,9 +3246,22 @@ function initArday3D(){
   }
   function registerWallObject({id,name,room,group,axis,side,range,anchor,action}){
    group.userData.furnitureKey=id;group.userData.roomKey=room;group.userData.wallObject=true;
-   const saved=s.placed?.find(item=>item.id===id),savedSide=saved?.wallSide||side||'back';
-   const offset=saved?.wallOffset??saved?.offset??saved?.position??(savedSide==='back'||savedSide==='front'?group.position.x:group.position.z);
-   wallTransform(group,savedSide,offset,saved?.y??group.position.y);
+   let saved=s.placed?.find(item=>item.id===id);
+   const savedSide=saved?.wallSide||side||'back';
+   const roomOrigin=s.house?.floors?.flatMap(floor=>floor.rooms||[]).find(record=>record.id===room)?.origin||[0,0,0];
+   const initialOffset=saved?.wallOffset??saved?.offset??saved?.position??(savedSide==='back'||savedSide==='front'?group.position.x-roomOrigin[0]:group.position.z-roomOrigin[2]);
+   wallTransform(group,savedSide,initialOffset,saved?.y??group.position.y,room);
+   // Built-in windows/doors need a canonical record before moveObject() is called.
+   // The starter legacy window record has a different ID, so the editor previously
+   // rejected the drag and the visual position reverted on reload.
+   if(!saved){
+    saved={id,name,room,kind:'scene',itemId:name,variant:'',wallSide:savedSide,wallOffset:initialOffset,
+     x:group.position.x,y:group.position.y-floorElevationForRoom(room),z:group.position.z,rotation:group.rotation.y||0,width:0,depth:0};
+    s.placed=s.placed||[];s.placed.push(saved);
+   }else{
+    saved.wallSide=savedSide;
+    if(!Number.isFinite(Number(saved.wallOffset)))saved.wallOffset=initialOffset;
+   }
    const button=document.createElement('button');button.className='hotspot furniture-hotspot wall-hotspot spot-'+id;button.type='button';button.textContent=id.includes('door')?'门':'窗';button.setAttribute('aria-label',name);button.dataset.object=name;button.dataset.furnitureId=id;stage.appendChild(button);
    const item={id,name,room,group,button,wallAxis:savedSide==='back'||savedSide==='front'?'x':'z',wallSide:savedSide,wallRange:range,anchor:anchor||[0,0],action,width:0,depth:0,wallAnchorY:(anchor?.[1]??2.55)-group.position.y};
    classifyFurnitureShadows(group,{name,width:0,depth:0,wallAxis:true});
@@ -4508,7 +4521,14 @@ if(moving)phase+=dt*9;
    if(top)setActiveFloor(top.id,'overview');
    renderFloorButtons();updateResizeHandles();toast('已增建'+(top?.name||'楼层'));
   };
-  buildActionTools.append(buildFloorSwitch);stage.appendChild(buildActionTools);renderFloorButtons();
+  buildActionTools.append(buildFloorSwitch);
+  // Keep the dock in viewport coordinates, independent of the transformed 3D stage.
+  Object.assign(buildActionTools.style,{position:'fixed',left:'12px',right:'auto',top:'auto',bottom:'calc(76px + env(safe-area-inset-bottom))',transform:'none',zIndex:'2147483000',pointerEvents:'auto',maxWidth:'calc(100vw - 24px)'});
+  ['position','left','right','top','bottom','transform','z-index'].forEach(property=>{
+   const values={position:'fixed',left:'12px',right:'auto',top:'auto',bottom:'calc(76px + env(safe-area-inset-bottom))',transform:'none','z-index':'2147483000'};
+   buildActionTools.style.setProperty(property,values[property],'important');
+  });
+  document.body.appendChild(buildActionTools);renderFloorButtons();
   const floorSwitchObserver=new MutationObserver(syncFloorSwitchVisibility);
   floorSwitchObserver.observe(stage,{attributes:true,attributeFilter:['class']});
   floorSwitchObserver.observe($('drawer'),{attributes:true,attributeFilter:['class']});
