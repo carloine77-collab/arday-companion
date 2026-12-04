@@ -197,3 +197,14 @@ test("custom wall segments can be edited and removed with history support", () =
   assert.equal(house.floors[0].walls.some(item => item.id === wallId), true);
   assert.equal(editor.validate().ok, true);
 });
+
+
+test("free wall placement rejects intersections with placed furniture", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  const result = editor.addWallSegment("living", [-2.5, -1], [-2.5, 1]);
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /家具/);
+  assert.equal(house.floors[0].walls.some(wall => wall.side === "custom"), false);
+});
