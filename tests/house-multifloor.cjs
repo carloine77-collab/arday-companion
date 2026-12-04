@@ -426,3 +426,47 @@ test("house migration and every editor transaction keep topology and navigation 
 
 
 test("closed custom wall loops are extracted as room faces",()=>{const walls=[[[0,0],[4,0]],[[4,0],[4,3]],[[4,3],[0,3]],[[0,3],[0,0]]].map((pair,i)=>({id:"w"+i,roomId:"polygon-room",side:"custom",segments:[{start:pair[0],end:pair[1]}]}));const graph=context.ArdayHouseTopology.build({walls});assert.equal(graph.faces.length,1);assert.equal(graph.faces[0].roomIds[0],"polygon-room");assert.equal(Math.abs(graph.faces[0].area),12)});
+
+test("legacy migration creates canonical node-wall-surface data",()=>{
+ const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0];
+ assert.equal(house.buildingModel.version,1);assert.equal(house.buildingModel.geometryAuthority,"nodes-wall-segments-floor-surfaces");assert.ok(house.metadata.id);assert.equal(house.buildingSettings.gridSize,.3);
+ assert.ok(floor.nodes.length>=4);assert.ok(floor.wallSegments.length>=4);assert.ok(floor.floorSurfaces.length>=1);assert.ok(floor.topologyRooms.length>=1);
+ for(const segment of floor.wallSegments){assert.ok(floor.nodes.some(n=>n.id===segment.startNodeId));assert.ok(floor.nodes.some(n=>n.id===segment.endNodeId))}
+ assert.equal(context.ArdayHouseTopology.validateHouse(house).ok,true);
+});
+test("crossing wall segments split at a shared node",()=>{
+ const house={stairs:[],floors:[{id:"j",wallHeight:4.8,rooms:[],walls:[{id:"h",side:"custom",segments:[{id:"hs",start:[-2,0],end:[2,0],size:[4,4.8,.2]}]},{id:"v",side:"custom",segments:[{id:"vs",start:[0,-2],end:[0,2],size:[4,4.8,.2]}]}],floorSlabs:[],floorSurfaces:[],ceilings:[],openings:[]}]};
+ context.ArdayHouseTopology.syncHouse(house);const floor=house.floors[0],node=floor.nodes.find(n=>Math.abs(n.x)<.001&&Math.abs(n.z)<.001);
+ assert.ok(node);assert.equal(node.wallSegmentIds.length,4);assert.equal(floor.wallSegments.length,4);assert.equal(floor.topology.edges.filter(e=>e.a===node.id||e.b===node.id).length,4);
+});
+test("closed free wall loops create topology rooms without roomRect",()=>{
+ const walls=[["n",[0,0],[4,0]],["e",[4,0],[4,4]],["s",[4,4],[0,4]],["w",[0,4],[0,0]]].map(([id,a,b])=>({id,side:"custom",segments:[{id:id+"s",start:a,end:b,size:[4,4.8,.2]}]}));
+ const house={stairs:[],floors:[{id:"p",wallHeight:4.8,rooms:[],walls,floorSlabs:[],floorSurfaces:[],ceilings:[],openings:[]}]};
+ context.ArdayHouseTopology.syncHouse(house);const rooms=house.floors[0].topologyRooms;
+ assert.equal(rooms.length,1);assert.ok(Math.abs(rooms[0].area-16)<.001);assert.equal(rooms[0].polygon.length,4);
+});
+test("canonical floor polygons and wall coordinates survive JSON save-load",()=>{
+ const state=createLegacyState();context.ArdayHouseData.migrate(state);const floor=state.house.floors[0],surface=floor.floorSurfaces[0],polygon=[[0,0],[4,0],[4,1],[1,1],[1,4],[0,4]];
+ surface.polygon=polygon.map(p=>p.slice());surface.geometryEdited=true;const walls=floor.wallSegments.map(s=>[s.id,s.start.slice(),s.end.slice()]);floor.rooms[0].footprint.width=22;
+ const loaded=JSON.parse(JSON.stringify(state));context.ArdayHouseData.migrate(loaded);const restored=loaded.house.floors[0];
+ assert.deepEqual(Array.from(restored.floorSurfaces[0].polygon,p=>Array.from(p)),polygon);assert.deepEqual(Array.from(restored.wallSegments,s=>[s.id,Array.from(s.start),Array.from(s.end)]),walls);
+ assert.equal(restored.rooms[0].footprint.width,22);assert.ok(Math.abs(context.ArdayHouseTopology.surfaceArea(restored.floorSurfaces[0])-7)<.001);
+});
+test("floor polygon validation rejects self-crossing and degenerate geometry",()=>{
+ assert.ok(context.ArdayHouseTopology.validatePolygon([[0,0],[4,4],[0,4],[4,0]]).some(x=>x.includes("自相交")));
+ assert.ok(context.ArdayHouseTopology.validatePolygon([[0,0],[1,0],[2,0]]).length>0);
+ assert.deepEqual(Array.from(context.ArdayHouseTopology.validatePolygon([[0,0],[4,0],[4,4],[0,4]])),[]);
+});
+test("independent floor surfaces support polygon create edit and delete",()=>{
+ const floor={id:"sf",floorSurfaces:[]},created=context.ArdayHouseTopology.createFloorSurface(floor,[[0,0],[4,0],[4,4],[0,4]],{id:"s"});
+ assert.equal(created.ok,true);assert.equal(context.ArdayHouseTopology.surfaceArea(created.surface),16);
+ const updated=context.ArdayHouseTopology.updateFloorSurface(floor,"s",[[0,0],[4,0],[4,1],[1,1],[1,4],[0,4]]);
+ assert.equal(updated.ok,true);assert.equal(context.ArdayHouseTopology.surfaceArea(updated.surface),7);
+ assert.equal(context.ArdayHouseTopology.deleteFloorSurface(floor,"s").ok,true);assert.equal(floor.floorSurfaces[0].suppressedByUser,true);
+});
+test("canonical wall segment API maintains node references",()=>{
+ const house={stairs:[],floors:[{id:"api",wallHeight:4.8,rooms:[],walls:[],wallSegments:[],wallSegmentsVersion:1,floorSurfaces:[],floorSurfacesVersion:1,floorSlabs:[],ceilings:[],openings:[]}]};
+ const created=context.ArdayHouseTopology.addWallSegment(house,"api",[0,0],[3,0],{id:"api-wall"});
+ assert.equal(created.ok,true);assert.equal(house.floors[0].wallSegments.length,1);assert.equal(house.floors[0].nodes.length,2);
+ assert.equal(context.ArdayHouseTopology.removeWallSegment(house,"api","api-wall").ok,true);assert.equal(house.floors[0].wallSegments.length,0);
+});

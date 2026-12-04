@@ -69,7 +69,7 @@ function create(house,placed=[],onCommit=()=>{}){
   try{
    result=mutator(nextHouse,nextPlaced);
    if(result!==true)return {ok:false,reason:typeof result==='string'?result:'操作无效'};
-   window.ArdayHouseTopology?.syncHouse(nextHouse);
+   window.ArdayHouseTopology?.syncHouse(nextHouse,{previousHouse:house});
   }catch(error){
    return {ok:false,reason:error?.message||'建筑操作失败'};
   }
