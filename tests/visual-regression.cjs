@@ -140,14 +140,29 @@ const viewports = [
       // Build tools are contextual now: the room exposes resize handles in edit mode,
       // while the action dock stays hidden until a scene object is selected.
       await page.locator("#decorate").click({ timeout: 5000 });
+      await page.waitForFunction(() => document.querySelector("#decorate")?.dataset.mode === "decorate");
+      await page.waitForFunction(() => {
+        const handles = [...document.querySelectorAll(".house-resize-handle")];
+        return handles.length === 4 && handles.every(button => getComputedStyle(button).display === "none");
+      }, { timeout: 5000 });
+      const decorateUi = await page.evaluate(() => ({
+        mode: document.querySelector("#decorate")?.dataset.mode,
+        buildHandlesHidden: [...document.querySelectorAll(".house-resize-handle")].every(button => getComputedStyle(button).display === "none")
+      }));
+      if (decorateUi.mode !== "decorate" || !decorateUi.buildHandlesHidden) problems.push("furnishing mode must not expose architectural resize handles");
+
+      await page.locator("#decorate").click({ timeout: 5000 });
+      await page.waitForFunction(() => document.querySelector("#decorate")?.dataset.mode === "build");
       await page.locator(".house-resize-handle").first().waitFor({ state: "visible", timeout: 5000 });
       const buildUi = await page.evaluate(() => {
+        document.querySelector(".furniture-hotspot")?.click();
         const handles = [...document.querySelectorAll(".house-resize-handle")];
         const visibleHandles = handles.filter(button => getComputedStyle(button).display !== "none");
         const dock = document.querySelector(".decorate-tools");
         const structureTools = document.querySelector(".house-structure-context-tools");
         const furnitureTools = document.querySelector(".house-furniture-context-tools");
         return {
+          mode: document.querySelector("#decorate")?.dataset.mode,
           resizeHandleCount: visibleHandles.length,
           dockHidden: !!dock && getComputedStyle(dock).display === "none",
           structureToolsHidden: !!structureTools && structureTools.hidden,
@@ -155,9 +170,10 @@ const viewports = [
           buildTitleRemoved: !document.querySelector(".house-build-header strong")
         };
       });
-      if (buildUi.resizeHandleCount !== 4) problems.push("edit mode expected four visible room-edge resize handles, found " + buildUi.resizeHandleCount);
-      if (!buildUi.dockHidden) problems.push("the standalone build dock should remain hidden until a scene object is selected");
-      if (!buildUi.structureToolsHidden || !buildUi.furnitureToolsHidden) problems.push("context actions should remain hidden before a scene selection");
+      if (buildUi.mode !== "build") problems.push("the second mode transition should enter build mode");
+      if (buildUi.resizeHandleCount !== 4) problems.push("build mode expected four visible room-edge resize handles, found " + buildUi.resizeHandleCount);
+      if (!buildUi.dockHidden) problems.push("the contextual dock should remain hidden until a structural object is selected");
+      if (!buildUi.structureToolsHidden || !buildUi.furnitureToolsHidden) problems.push("context actions should remain hidden before a structural selection");
       if (!buildUi.buildTitleRemoved) problems.push("the standalone build menu title is still present");
     }
     }
