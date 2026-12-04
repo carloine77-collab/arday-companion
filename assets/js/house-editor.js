@@ -250,7 +250,7 @@ function create(house,placed=[],onCommit=()=>{}){
    const upperBounds=roomRect(upperRoom),holeWidth=w+.28,holeDepth=Math.min(length*.58,2.25),holeCenterZ=z-length*.22;
    if(x-holeWidth/2<upperBounds.minX+.02||x+holeWidth/2>upperBounds.maxX-.02||holeCenterZ-holeDepth/2<upperBounds.minZ+.02||holeCenterZ+holeDepth/2>upperBounds.maxZ-.02)return '楼梯洞口超出上层楼板范围，请调整楼梯位置';
    const overlaps=(a,b)=>a.minX<b.maxX-EPS&&a.maxX>b.minX+EPS&&a.minZ<b.maxZ-EPS&&a.maxZ>b.minZ+EPS;
-   const stairBounds={minX:x-w/2-.14,maxX:x+w/2+.14,minZ:z-length/2-.14,maxZ:z+length/2+.14};
+   const stairBounds={minX:x-halfX-.14,maxX:x+halfX+.14,minZ:z-halfZ-.14,maxZ:z+halfZ+.14};
    if((h.stairs||[]).some(item=>{
     const p=item.origin||[0,0,0],rotated=[90,270].includes(Number(item.direction)),iw=rotated?finite(item.run,3.6):finite(item.width,1.2),ir=rotated?finite(item.width,1.2):finite(item.run,3.6);
     return item.lowerFloorId===lower.id&&overlaps(stairBounds,{minX:finite(p[0])-iw/2-.14,maxX:finite(p[0])+iw/2+.14,minZ:finite(p[2])-ir/2-.14,maxZ:finite(p[2])+ir/2+.14});
