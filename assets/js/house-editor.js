@@ -120,6 +120,32 @@ function create(house,placed=[],onCommit=()=>{}){
    room.wallIds=Array.isArray(room.wallIds)?room.wallIds:[];room.wallIds.push(wallId);return true;
   });
  }
+ function updateWallSegment(wallId,start,end){
+  return commit('update-wall-segment',(h)=>{
+   let floor=null,wall=null,room=null;
+   for(const item of h.floors||[]){const found=(item.walls||[]).find(w=>w.id===wallId&&w.side==='custom');if(found){floor=item;wall=found;room=item.rooms.find(r=>r.id===found.roomId);break}}
+   if(!wall||!room)return '找不到自定义墙段';
+   const b=roomRect(room),x1=finite(start?.[0]),z1=finite(start?.[1]),x2=finite(end?.[0]),z2=finite(end?.[1]),dx=x2-x1,dz=z2-z1,length=Math.hypot(dx,dz),segment=wall.segments?.[0];
+   if(!segment)return '墙段几何数据不存在';
+   if(length<.3)return '墙段长度至少为 0.3';
+   if([x1,x2].some(x=>x<b.minX-EPS||x>b.maxX+EPS)||[z1,z2].some(z=>z<b.minZ-EPS||z>b.maxZ+EPS))return '墙段起止点必须位于当前房间范围内';
+   const cross=(ax,az,bx,bz,cx,cz)=>(bx-ax)*(cz-az)-(bz-az)*(cx-ax),intersects=(a,b,c,d)=>{const o1=cross(...a,...b,...c),o2=cross(...a,...b,...d),o3=cross(...c,...d,...a),o4=cross(...c,...d,...b);return o1*o2<-EPS&&o3*o4<-EPS};
+   for(const other of floor.walls.filter(item=>item.roomId===room.id&&item.side==='custom'&&item.id!==wallId))for(const candidate of other.segments||[]){
+    const a=candidate.start,d=candidate.end;if(!a||!d)continue;
+    const shares=[[x1,z1],[x2,z2]].some(p=>[a,d].some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<.08));
+    if(!shares&&intersects([x1,z1],[x2,z2],a,d))return '墙段不能交叉；请让墙角端点准确连接';
+   }
+   const hgt=finite(segment.size?.[1],4.8),thick=finite(segment.size?.[2],.2);
+   Object.assign(segment,{start:[x1,z1],end:[x2,z2],center:[(x1+x2)/2,hgt/2,(z1+z2)/2],size:[length,hgt,thick],rotationY:Math.atan2(-dz,dx)});
+   wall.center=segment.center.slice();wall.size=segment.size.slice();return true;
+  });
+ }
+ function deleteWallSegment(wallId){
+  return commit('delete-wall-segment',(h)=>{
+   for(const floor of h.floors||[]){const index=(floor.walls||[]).findIndex(w=>w.id===wallId&&w.side==='custom');if(index<0)continue;const wall=floor.walls[index],room=floor.rooms.find(r=>r.id===wall.roomId);floor.walls.splice(index,1);if(room)room.wallIds=(room.wallIds||[]).filter(id=>id!==wallId);return true}
+   return '找不到自定义墙段';
+  });
+ }
  function createRoom(floorId,name,origin,width=6,depth=6,template={}){
   return commit('create-room',(h)=>{
    const floor=findFloor(h,floorId);if(!floor)return '找不到楼层';
@@ -349,7 +375,7 @@ function create(house,placed=[],onCommit=()=>{}){
  function cancelGroup(){if(!groupStart)return {ok:false};const snapshot=groupStart;groupStart=null;restoring=true;applySnapshot(snapshot);restoring=false;return {ok:true}}
  function undo(){if(!history.length)return {ok:false,reason:'没有可撤销的操作'};const current={house:clone(house),placed:clone(placed)},previous=history.pop();future.push(current);restoring=true;applySnapshot(previous);restoring=false;return {ok:true}}
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
- return {resizeEdge,moveWall,moveOpening,moveObject,addWallSegment,createRoom,createFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
+ return {resizeEdge,moveWall,moveOpening,moveObject,addWallSegment,updateWallSegment,deleteWallSegment,createRoom,createFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
 }
 window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,grid:GRID};
 })();
