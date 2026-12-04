@@ -4477,16 +4477,18 @@ if(moving)phase+=dt*9;
   let activeBuildRoomId=null;
   const buildActionTools=document.createElement('nav');buildActionTools.className='house-build-action-tools';buildActionTools.hidden=true;buildActionTools.setAttribute('aria-label','楼层显示');
   const buildFloorSwitch=document.createElement('div');buildFloorSwitch.className='house-build-floor-switch';
+  const floorDisplayButton=document.createElement('button');floorDisplayButton.type='button';floorDisplayButton.className='house-build-floor-chip';floorDisplayButton.textContent='◫';floorDisplayButton.title='切换全部楼层/当前楼层显示';floorDisplayButton.setAttribute('aria-label','切换楼层显示');
+  floorDisplayButton.onclick=()=>{setFloorDisplayMode(floorDisplayMode==='overview'?'play':'overview');renderBuildFloorSwitch()};
   const createFloorButton=document.createElement('button');createFloorButton.type='button';createFloorButton.className='house-build-floor-chip house-build-floor-add';createFloorButton.textContent='＋';createFloorButton.title='在当前楼层上方增建一层';createFloorButton.setAttribute('aria-label','增建楼层');
   function renderBuildFloorSwitch(){
    buildFloorSwitch.replaceChildren();
    const floors=(s.house?.floors||[]).slice().sort((a,b)=>Number(a.elevation)-Number(b.elevation));
    floors.forEach((floor,index)=>{
     const button=document.createElement('button');button.type='button';button.className='house-build-floor-chip';button.textContent=floor.name||((index+1)+'层');button.setAttribute('aria-pressed',String(floor.id===activeFloorId));button.setAttribute('aria-label','切换到'+button.textContent);
-    button.onclick=()=>{if(setActiveFloor(floor.id,'overview')){renderFloorButtons();updateResizeHandles()}};
+    button.onclick=()=>{if(setActiveFloor(floor.id,floorDisplayMode==='overview'?'overview':'play')){renderFloorButtons();updateResizeHandles()}};
     buildFloorSwitch.append(button);
    });
-   buildFloorSwitch.append(createFloorButton);
+   floorDisplayButton.setAttribute('aria-pressed',String(floorDisplayMode==='overview'));buildFloorSwitch.append(floorDisplayButton,createFloorButton);
   }
   const renderFloorButtons=()=>{
    const floor=s.house?.floors?.find(item=>item.id===activeFloorId),rooms=floor?.rooms||[];
