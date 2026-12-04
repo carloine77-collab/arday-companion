@@ -3190,7 +3190,7 @@ function initArday3D(){
   // Bridge the scene-local registry to the outer interaction-menu module without leaking the array.
   window.ArdayGetFurnitureHotspot=(id)=>{const item=furnitureRegistry.find(entry=>String(entry.id)===String(id));if(!item?.button)return null;item.button.__furnitureItem=item;return item.button};
   // Use the actual inner faces of all four room walls; previous bounds left 20–33 cm unusable margins.
-  const roomBounds={minX:-5.14,maxX:5.14,minZ:-3.92,maxZ:3.92};
+  const roomBounds={minX:-3.34,maxX:3.34,minZ:-3.34,maxZ:3.34};
   function wallTransform(group,side,offset,y=0,roomId=null){
    const item=furnitureRegistry.find(entry=>entry.group===group),ownerRoom=item?.room||roomId||group.userData.roomKey,room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===ownerRoom),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;
    const alongX=side==='back'||side==='front',half=(alongX?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2;
@@ -3231,7 +3231,7 @@ function initArday3D(){
     /* Position is restored from the canonical placed entity above. */
    }
    const item={id,name,room,group,width,depth,anchor,action,button:null,wallAxis,wallSide,wallRange,wallAnchorY:wallAxis?(anchor?.[1]??2.55)-group.position.y:0,isDoor:!!group.userData.isDoor};
-   classifyFurnitureShadows(group,{name,width,depth,wallAxis});if(item.isDoor){const roomRecord=s.house?.floors?.flatMap(floor=>floor.rooms||[]).find(entry=>entry.id===room),stack=roomRecord?.roomStackId||roomRecord?.id||room;group.userData.roomTarget=stack==='living'?'hall':'living';group.userData.doorFurniture=true;}
+   classifyFurnitureShadows(group,{name,width,depth,wallAxis});if(item.isDoor){const roomRecord=s.house?.floors?.flatMap(floor=>floor.rooms||[]).find(entry=>entry.id===room),stack=roomRecord?.roomStackId||roomRecord?.id||room,destination=String(saved?.destination||record?.destination||(stack==='living'?'hall':'living'));item.destination=destination;group.userData.roomTarget=destination;group.userData.doorFurniture=true;}
    const existing=document.querySelector('.spot-'+id);
    item.button=existing||document.createElement('button');
    if(!existing){
@@ -3240,7 +3240,7 @@ function initArday3D(){
     item.button.textContent=id==='desk'?'✎':'▱';stage.appendChild(item.button);
    }
    /* Rebind on every scene rebuild: existing hotspot DOM nodes otherwise retain stale closures or no action. */
-   item.button.onclick=()=>{if(building)return;if(decorating){selectFurniture(item);return}if(item.isDoor){const roomRecord=s.house?.floors?.flatMap(floor=>floor.rooms||[]).find(entry=>entry.id===item.room),stack=roomRecord?.roomStackId||roomRecord?.id||item.room;enterRoomFromDoor(stack==='living'?'hall':'living');return}invokeFurnitureAction(item)};
+   item.button.onclick=()=>{if(building)return;if(decorating){selectFurniture(item);return}if(item.isDoor){const roomRecord=s.house?.floors?.flatMap(floor=>floor.rooms||[]).find(entry=>entry.id===item.room),stack=roomRecord?.roomStackId||roomRecord?.id||item.room;enterRoomFromDoor(item.destination||(stack==='living'?'hall':'living'));return}invokeFurnitureAction(item)};
    item.button.dataset.object=name;item.button.dataset.furnitureId=id;item.button.setAttribute('aria-label',name);
    furnitureRegistry.push(item);return item;
   }
@@ -3501,15 +3501,15 @@ function initArday3D(){
 
   // One matching default door per room: living opens to the public hall; private rooms return to the living room.
   const defaultDoorRecords=[
-   {id:'default-door-living',name:'默认室内木门',room:'living',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',wallSide:'right',wallOffset:.45,x:5.16,y:0,z:.45},
-   {id:'default-door-bedroom',name:'默认室内木门',room:'bedroom',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',wallSide:'right',wallOffset:.45,x:5.16,y:0,z:.45},
-   {id:'default-door-kitchen',name:'默认室内木门',room:'kitchen',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',wallSide:'right',wallOffset:.45,x:5.16,y:0,z:.45},
-   {id:'default-door-bathroom',name:'默认室内木门',room:'bathroom',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',wallSide:'right',wallOffset:.45,x:5.16,y:0,z:.45}
+   {id:'default-door-living',name:'默认室内木门',room:'living',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',destination:'hall',wallSide:'right',wallOffset:.45,x:3.36,y:0,z:.45},
+   {id:'default-door-bedroom',name:'默认室内木门',room:'bedroom',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',destination:'living',wallSide:'right',wallOffset:.45,x:5.16,y:0,z:.45},
+   {id:'default-door-kitchen',name:'默认室内木门',room:'kitchen',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',destination:'living',wallSide:'right',wallOffset:.45,x:5.16,y:0,z:.45},
+   {id:'default-door-bathroom',name:'默认室内木门',room:'bathroom',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',destination:'living',wallSide:'right',wallOffset:.45,x:5.16,y:0,z:.45}
   ];
   // Keep the canonical interior doors present on every load. The previous
   // version gated creation behind a migration number while deleting legacy
   // door IDs unconditionally, leaving rooms without doors on later versions.
-  let defaultDoorsChanged=(Number(s.defaultDoorSetupVersion)||0)<3;
+  let defaultDoorsChanged=(Number(s.defaultDoorSetupVersion)||0)<4;
   defaultDoorRecords.forEach(def=>{
    let record=s.placed.find(entry=>entry.id===def.id);
    if(!record)record=s.placed.find(entry=>entry.room===def.room&&entry.destination===def.destination&&typeof entry.name==='string'&&/门/.test(entry.name));
@@ -3517,7 +3517,7 @@ function initArday3D(){
     record={...def};s.placed.push(record);defaultDoorsChanged=true;
    }
    const before=JSON.stringify(record);
-   record.name=def.name;record.kind='furniture';record.destination=record.destination||def.destination;
+   record.name=def.name;record.kind='furniture';record.destination=def.destination;
    record.wallSide=record.wallSide||def.wallSide;record.wallOffset=Number.isFinite(Number(record.wallOffset))?Number(record.wallOffset):def.wallOffset;
    record.x=Number.isFinite(Number(record.x))?Number(record.x):def.x;record.y=Number.isFinite(Number(record.y))?Number(record.y):def.y;record.z=Number.isFinite(Number(record.z))?Number(record.z):def.z;
    if(JSON.stringify(record)!==before)defaultDoorsChanged=true;
@@ -3590,7 +3590,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    Object.assign(saved,{name:item.name,room:item.room,...(item.expiresAt?{expiresAt:item.expiresAt}:{}),...(item.preparedBy?{preparedBy:item.preparedBy}:{}),itemId:item.kind==='furniture'?item.name.split('·')[0].trim():item.name,variant:item.kind==='furniture'?item.name.split('·').slice(1).join('·').trim():'',x:item.group.position.x,y:item.group.position.y-floorElevationForRoom(item.room),z:item.group.position.z,rotation:item.group.rotation.y,width:Number(item.width)||.3,depth:Number(item.depth)||.3,scale:item.footprintScale||1,supportId:item.supportId||null});
    if(item.dyeColor)saved.dyeColor=item.dyeColor;
    if(typeof item.lightOn==='boolean')saved.lightOn=item.lightOn;
-   if(item.isDoor)delete saved.destination;
+   if(item.isDoor&&item.destination)saved.destination=item.destination;
    invalidateShadowMap();
    if(item.wallAxis){saved.wallSide=item.wallSide;saved.wallOffset=wallOffset(item)}
    save();
@@ -3957,7 +3957,7 @@ if(wallMesh&&wallRecord){
       const normal=camera.getWorldDirection(new T.Vector3()).normalize(),plane=new T.Plane().setFromNormalAndCoplanarPoint(normal,wallMesh.getWorldPosition(new T.Vector3()));
       if(raycaster.ray.intersectPlane(plane,dragPoint)){
        const edgeAxis=side==='back'||side==='front'?'z':'x',bounds=window.ArdayHouseEditor.roomRect(room),startEdge=side==='back'?bounds.minZ:side==='front'?bounds.maxZ:side==='left'?bounds.minX:bounds.maxX;
-       wallDrag={pointerId:e.pointerId,roomId:room.id,side,wallId:wallRecord.id,wallSide:wallRecord.side,plane,root:wallMesh.parent,startPoint:dragPoint.clone(),startEdge,edgeAxis,lastUpdate:0,moved:false,lastReject:''};
+       wallDrag={pointerId:e.pointerId,roomId:room.id,side,wallId:wallRecord.id,wallSide:wallRecord.side,plane,root:wallMesh.parent,startPoint:dragPoint.clone(),startEdge,startBounds:{...bounds},edgeAxis,lastUpdate:0,moved:false,lastReject:''};
        wallDragRoomId=null;arday3D?.houseEditor?.beginGroup?.();selectFurniture(null);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return true;
       }
      }
@@ -4151,7 +4151,7 @@ if(wallMesh&&wallRecord){
    lastPointerTime=e.timeStamp;e.preventDefault();
   });
   function handleBuildModePointerUp(e){if(constructionMode!=='build')return false;if(wallCreationDrag&&wallCreationDrag.pointerId===e.pointerId){const state=wallCreationDrag;wallCreationDrag=null;clearWallCreationPreview();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(e.type==='pointerup'&&state.moved){const line=getRoomDividerLine(state,state.lastPoint);if(!line){toast('无法确定分隔墙的位置');return true}const result=arday3D?.houseEditor?.splitRoom?.(state.roomId,line.axis,line.coordinate);if(!result?.ok){toast(result?.reason||'房间分割失败')}else{buildSelectionMode='wall';selectedFloorSlabSelected=false;selectedFloorSurfaceId=null;selectedCustomWall=null;renderFloorButtons();updateResizeHandles();toast('房间已分割');advanceEditTutorial('build-wall-selected')}}return true}if(floorVertexDrag&&floorVertexDrag.pointerId===e.pointerId){const state=floorVertexDrag;floorVertexDrag=null;if(e.type==='pointercancel'||!state.moved)arday3D?.houseEditor?.cancelGroup?.();else arday3D?.houseEditor?.endGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(state.moved&&e.type==='pointerup'){toast('地板边界已更新');advanceEditTutorial('build-floor-resized')}return}
-   if(wallDrag&&wallDrag.pointerId===e.pointerId){const state=wallDrag;wallDrag=null;wallDragRoomId=null;if(e.type==='pointercancel'||!state.moved)arday3D?.houseEditor?.cancelGroup?.();else arday3D?.houseEditor?.endGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(state.moved&&e.type==='pointerup'){toast('墙体位置已更新');advanceEditTutorial('build-wall-resized')}else if(e.type==='pointerup'){advanceEditTutorial('build-wall-selected')}return}return false;}
+   if(wallDrag&&wallDrag.pointerId===e.pointerId){const state=wallDrag;wallDrag=null;wallDragRoomId=null;pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(e.type==='pointercancel'||!state.moved){arday3D?.houseEditor?.cancelGroup?.();updateResizeHandles();return}if(e.type==='pointerup'&&state.moved){const room=s.house?.floors?.flatMap(floor=>floor.rooms||[]).find(item=>item.id===state.roomId),afterBounds=room?window.ArdayHouseEditor.roomRect(room):state.startBounds,addedTiles=state.custom?0:window.ArdayHouseEditor.countAddedGridTiles(state.startBounds,afterBounds),cost=window.ArdayHouseEditor.expansionCost(addedTiles);if(addedTiles>0&&cost>0){showHousePaymentDialog({title:'房屋扩建',detail:'新增地板 '+addedTiles+' 格。确认支付后，墙体与地板才会正式保存。',cost,onCancel:()=>{arday3D?.houseEditor?.cancelGroup?.();renderFloorButtons();updateResizeHandles();toast('未支付，房屋扩建已撤销')},onPay:()=>{if((Number(s.money)||0)<cost){arday3D?.houseEditor?.cancelGroup?.();toast('共同账户余额不足，扩建已撤销');return}s.money=Math.max(0,Number(s.money)||0)-cost;recordHouseConstructionExpense(cost,'房屋扩建：新增地板 '+addedTiles+' 格');arday3D?.houseEditor?.endGroup?.();save();render();updateResizeHandles();toast('已支付 ¥'+cost.toLocaleString('zh-CN')+'，新增 '+addedTiles+' 格地板');advanceEditTutorial('build-wall-resized')}})}else{arday3D?.houseEditor?.endGroup?.();toast('墙体位置已更新');advanceEditTutorial('build-wall-resized')}}else if(e.type==='pointerup'){arday3D?.houseEditor?.cancelGroup?.();advanceEditTutorial('build-wall-selected')}return}return false;}
   function handleFurnishingModePointerUp(e){if(constructionMode!=='decorate')return false;if(furnitureDrag&&furnitureDrag.pointerId===e.pointerId){
     const dragState=furnitureDrag,g=dragState.group,item=furnitureRegistry.find(x=>x.group===g);furnitureDrag=null;
     if(e.type==='pointercancel'&&!dragState.item?.pendingPlacement){arday3D?.houseEditor?.cancelGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;return}
@@ -4493,6 +4493,27 @@ if(moving)phase+=dt*9;
   const createFloorButton=document.createElement('button');createFloorButton.type='button';createFloorButton.className='house-build-floor-chip house-build-floor-add';createFloorButton.textContent='＋';createFloorButton.title='在当前楼层上方增建一层';createFloorButton.setAttribute('aria-label','增建楼层');
   const wallCreationButton=document.createElement('button');wallCreationButton.type='button';wallCreationButton.className='house-build-floor-chip house-build-wall-tool';wallCreationButton.textContent='墙';wallCreationButton.title='拖动一条贯穿房间的墙，将空间分割成两个房间';wallCreationButton.setAttribute('aria-label','分割房间');wallCreationButton.setAttribute('aria-pressed','false');
   wallCreationButton.onclick=()=>{wallCreationToolActive=!wallCreationToolActive;buildSelectionMode=wallCreationToolActive?'wall':'floor';wallCreationButton.setAttribute('aria-pressed',String(wallCreationToolActive));if(wallCreationToolActive){selectedFloorSlabSelected=false;toast('在地板上拖动，贯穿房间分割空间')}else{toast('已退出分隔墙工具')}updateResizeHandles()};
+  function recordHouseConstructionExpense(amount,note){
+   if(typeof moneyRecord==='function')moneyRecord('shared','expense',amount,note);
+   else{s.moneyLog=Array.isArray(s.moneyLog)?s.moneyLog:[];s.moneyLog.unshift({account:'shared',kind:'expense',amount,note,at:Date.now()});s.moneyLog=s.moneyLog.slice(0,40)}
+  }
+  function showHousePaymentDialog({title,detail,cost,onPay,onCancel}){
+   const overlay=document.createElement('div');overlay.className='house-payment-backdrop';
+   const panel=document.createElement('section');panel.className='house-payment-dialog';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title);
+   const kicker=document.createElement('small');kicker.textContent='CONSTRUCTION COST';
+   const heading=document.createElement('h3');heading.textContent=title;
+   const description=document.createElement('p');description.textContent=detail;
+   const amount=document.createElement('strong');amount.className='house-payment-amount';amount.textContent='¥'+Number(cost).toLocaleString('zh-CN');
+   const balance=document.createElement('small');balance.className='house-payment-balance';balance.textContent='共同账户余额  ¥'+Math.max(0,Number(s.money)||0).toLocaleString('zh-CN');
+   const actions=document.createElement('div');actions.className='house-payment-actions';
+   const cancel=document.createElement('button');cancel.type='button';cancel.textContent='取消';
+   const affordable=(Number(s.money)||0)>=Number(cost);
+   const pay=document.createElement('button');pay.type='button';pay.className='primary';pay.textContent=affordable?'支付并完成':'余额不足';pay.disabled=!affordable;
+   let closed=false;const close=()=>{if(closed)return;closed=true;overlay.remove()};
+   cancel.onclick=()=>{close();onCancel?.()};pay.onclick=()=>{if((Number(s.money)||0)<Number(cost)){pay.disabled=true;pay.textContent='余额不足';return}close();onPay?.()};
+   overlay.addEventListener('click',event=>{if(event.target===overlay){close();onCancel?.()}});
+   actions.append(cancel,pay);panel.append(kicker,heading,description,amount,balance,actions);overlay.appendChild(panel);stage.appendChild(overlay);cancel.focus();
+  }
   function syncFloorSwitchVisibility(){
    const drawerOpen=!!$('drawer')?.classList.contains('open'),calendarOpen=stage.classList.contains('calendar-mode');
    const visible=roomMode!=='hall'&&!drawerOpen&&!calendarOpen;
@@ -4516,19 +4537,24 @@ if(moving)phase+=dt*9;
   };
   const getBuildRoom=()=>s.house?.floors?.find(floor=>floor.id===activeFloorId)?.rooms?.find(room=>room.id===activeBuildRoomId)||s.house?.floors?.find(floor=>floor.id===activeFloorId)?.rooms?.[0]||null;
   createFloorButton.onclick=()=>{
-   const result=arday3D.houseEditor.createFloor(activeFloorId);if(!result.ok){toast(result.reason);return}
-   const top=s.house.floors.slice().sort((a,b)=>Number(b.elevation)-Number(a.elevation))[0];
-   if(top)setActiveFloor(top.id,'overview');
-   renderFloorButtons();updateResizeHandles();toast('已增建'+(top?.name||'楼层'));
+   const floors=s.house?.floors||[];if(floors.length>=8){toast('当前最多支持八层');return}
+   const floorCosts=[50000,100000,180000,300000,500000,800000,1200000],cost=floorCosts[Math.min(floors.length-1,floorCosts.length-1)];
+   showHousePaymentDialog({title:'增建'+(floors.length+1)+'层',detail:'新增整层建筑结构、楼板与墙体。',cost,onCancel:()=>{},onPay:()=>{
+    if((Number(s.money)||0)<cost){toast('共同账户余额不足');return}
+    const result=arday3D.houseEditor.createFloor(activeFloorId);if(!result.ok){toast(result.reason);return}
+    s.money=Math.max(0,Number(s.money)||0)-cost;recordHouseConstructionExpense(cost,'房屋建造：增建'+(floors.length+1)+'层');
+    const top=s.house.floors.slice().sort((a,b)=>Number(b.elevation)-Number(a.elevation))[0];if(top)setActiveFloor(top.id,'overview');
+    save();render();renderFloorButtons();updateResizeHandles();toast('已支付 ¥'+cost.toLocaleString('zh-CN')+'，增建完成');
+   }});
   };
   buildActionTools.append(buildFloorSwitch);
-  // Keep the dock in viewport coordinates, independent of the transformed 3D stage.
-  Object.assign(buildActionTools.style,{position:'fixed',left:'12px',right:'auto',top:'auto',bottom:'calc(76px + env(safe-area-inset-bottom))',transform:'none',zIndex:'2147483000',pointerEvents:'auto',maxWidth:'calc(100vw - 24px)'});
+  // Position the floor selector relative to the actual 3D play surface.
+  Object.assign(buildActionTools.style,{position:'absolute',left:'12px',right:'auto',top:'auto',bottom:'12px',transform:'none',zIndex:'120',pointerEvents:'auto',maxWidth:'calc(100% - 24px)'});
   ['position','left','right','top','bottom','transform','z-index'].forEach(property=>{
-   const values={position:'fixed',left:'12px',right:'auto',top:'auto',bottom:'calc(76px + env(safe-area-inset-bottom))',transform:'none','z-index':'2147483000'};
+   const values={position:'absolute',left:'12px',right:'auto',top:'auto',bottom:'12px',transform:'none','z-index':'120'};
    buildActionTools.style.setProperty(property,values[property],'important');
   });
-  document.body.appendChild(buildActionTools);renderFloorButtons();
+  stage.appendChild(buildActionTools);renderFloorButtons();
   const floorSwitchObserver=new MutationObserver(syncFloorSwitchVisibility);
   floorSwitchObserver.observe(stage,{attributes:true,attributeFilter:['class']});
   floorSwitchObserver.observe($('drawer'),{attributes:true,attributeFilter:['class']});
