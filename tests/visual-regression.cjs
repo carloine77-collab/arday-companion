@@ -161,7 +161,7 @@ const viewports = [
       }
       await page.locator('[data-build-tab="floors"]').click();
       const addFloorButton = page.getByRole("button", { name: "增建楼层" });
-      if (await addFloorButton.count()) await addFloorButton.click({ timeout: 5000 });
+      if (await addFloorButton.count()) await addFloorButton.click({ timeout: 5000, noWaitAfter: true });
       const deleteFloorButton = page.locator("#deleteActiveFloorButton");
       if (await deleteFloorButton.count()) await deleteFloorButton.click({ timeout: 5000 });
       if (await page.getByRole("button", { name: "2层" }).count()) problems.push("newly created floor was not removed by the floor deletion control");
