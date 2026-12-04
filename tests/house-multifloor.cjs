@@ -553,7 +553,7 @@ test("normal, build and furnishing pointer events use mutually exclusive handler
  assert.match(source,/pointerup:handleFurnishingModePointerUp/);
  assert.match(source,/gestureSurface\.addEventListener\('lostpointercapture',endPointer\)/);
  assert.match(source,/const owned=wallDrag\?\.pointerId===e\.pointerId/);
- assert.match(source,/if\(hitFurniture\)\{e\.preventDefault\(\);return true\}/);
+ assert.match(source,/if\(hitFurniture&&!pendingStairPlacement\)\{e\.preventDefault\(\);return true\}/);
  assert.match(source,/\['floor-slab','floor-surface'\]\.includes\(node\.userData\?\.architecturalRole\)/);
  assert.match(source,/function handleFurnishingModePointerDown\(e\)\{if\(constructionMode!=='decorate'\)return false/);
  const pointerdown=source.slice(source.indexOf("gestureSurface.addEventListener('pointerdown'"),source.indexOf("gestureSurface.addEventListener('pointermove'"));
@@ -841,7 +841,7 @@ test("indoor staircase placement succeeds between matching lower and upper room 
  assert.equal(result.ok,true,result.reason);
  assert.equal(house.stairs.length,1);
  const upperRoom=upper.rooms.find(item=>(item.roomStackId||item.id)===(room.roomStackId||room.id));
- const slab=upper.floorSurfaces.find(item=>item.roomId===upperRoom.id);
+ const updatedUpper=house.floors.find(floor=>floor.id===upper.id),slab=updatedUpper.floorSurfaces.find(item=>item.roomId===upperRoom.id);
  assert.ok(slab.openings.some(opening=>opening.stairId===house.stairs[0].id));
 });
 
