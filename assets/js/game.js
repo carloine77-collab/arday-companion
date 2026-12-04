@@ -2702,6 +2702,7 @@ function initArday3D(){
   }
   function roomShell(group,wallColor,floorColor,roomId){
    const floorMaterial=applyPainterMap(M(floorColor),roomFloorMap,.0018),wallMaterial=applyPainterMap(M(wallColor),roomWallMap,.004);
+   group.userData.architecturalMaterials={floorMaterial,wallMaterial,wallColor,floorColor};
    const houseFloor=s.house?.floors?.find(floor=>floor.rooms?.some(room=>room.id===roomId))||s.house?.floors?.find(floor=>floor.id==='floor-1');
    const houseRoom=houseFloor?.rooms?.find(room=>room.id===roomId);
    const floorElevation=Number(houseFloor?.elevation)||0;
@@ -2747,6 +2748,59 @@ function initArday3D(){
    if(rightRecord)box(rightWallGroup,rightRecord.center[0]-rightRecord.size[0]/2+.02,.13,rightRecord.center[2],.12,.18,rightRecord.size[2],trimMat.clone());
    // The old raised plank strips caused high-contrast shimmering on iPad
    // displays. Keep the floor's subtle painter texture, not floating seams.
+  }
+  function rebuildRoomArchitecture(root,roomId=root?.userData?.houseRoomId){
+   if(!root||!roomId)return false;
+   const floor=s.house?.floors?.find(f=>f.rooms?.some(r=>r.id===roomId)),room=floor?.rooms?.find(r=>r.id===roomId);
+   if(!floor||!room)return false;
+   const materials=root.userData.architecturalMaterials||{floorMaterial:M(room.floorColor??0xc4a783),wallMaterial:M(room.wallColor??0xd5d1c9),wallColor:room.wallColor??0xd5d1c9};
+   const removeNode=node=>{if(!node)return;node.parent?.remove(node);node.traverse?.(child=>{if(child.geometry&&child!==node){} });};
+   removeNode(root.userData.floorMesh);removeNode(root.userData.ceilingMesh);
+   ['backWall','frontWall','leftWall','rightWall'].forEach(key=>removeNode(root.userData[key]));
+   root.position.y=Number(floor.elevation)||0;root.userData.houseFloorId=floor.id;root.userData.houseFloorElevation=root.position.y;root.userData.houseRoomId=room.id;
+   const slab=floor.floorSlabs?.find(x=>x.id===room.floorSlabId||x.roomId===room.id);
+   const ceiling=floor.ceilings?.find(x=>x.id===room.ceilingId||x.roomId===room.id);
+   if(slab)root.userData.floorMesh=buildArchitecturalBox(root,slab,materials.floorMaterial,'floor-slab');
+   if(ceiling){
+    const upper=ceiling.sourceSlabId?s.house.floors.flatMap(f=>f.floorSlabs||[]).find(x=>x.id===ceiling.sourceSlabId):null;
+    const upperFloor=upper?s.house.floors.find(f=>(f.floorSlabs||[]).some(x=>x.id===upper.id)):null;
+    const mat=M(0xe9e3d8);mat.transparent=true;mat.opacity=.22;mat.depthWrite=false;mat.side=T.DoubleSide;
+    root.userData.ceilingMesh=buildArchitecturalBox(root,upper||ceiling,mat,upper?'shared-upper-floor-slab-ceiling':'ceiling-surface',upper?(Number(upperFloor?.elevation)||0)-root.position.y:0);
+    root.userData.ceilingMesh.visible=!!decorating;root.userData.ceilingMesh.castShadow=false;root.userData.ceilingMesh.renderOrder=8;
+   }
+   const wallBySide=side=>floor.walls?.find(w=>w.id===room.wallIds?.find(id=>floor.walls.find(x=>x.id===id)?.side===side))||floor.walls?.find(w=>w.roomId===room.id&&w.side===side);
+   const wallRecords={back:wallBySide('back'),front:wallBySide('front'),left:wallBySide('left'),right:wallBySide('right')};
+   const openings=floor.openings||[],base=materials.wallMaterial;
+   const groups={back:new T.Group(),front:new T.Group(),left:new T.Group(),right:new T.Group()};
+   Object.entries(groups).forEach(([side,g])=>{g.name='build-wall-'+side;root.add(g);root.userData[side+'Wall']=g});
+   root.userData.wallMeshes=[];root.userData.wallVisibilityRecords=[];
+   for(const side of ['back','front','left','right']){
+    const record=wallRecords[side];if(!record)continue;
+    const meshes=buildArchitecturalWall(groups[side],record,side==='back'?base:base.clone(),openings);
+    root.userData.wallMeshes.push(...meshes);root.userData.wallVisibilityRecords.push({side,container:groups[side],record});
+   }
+   return true;
+  }
+  const roomSceneRoots=new Map();
+  function refreshHouseArchitecture(){
+   for(const floor of s.house?.floors||[])for(const room of floor.rooms||[]){
+    let root=roomSceneRoots.get(room.id);
+    if(!root){
+     const colors=window.ArdayHouseData.roomSpecs.find(spec=>spec.id===room.legacySceneKey)||{wallColor:room.wallColor??0xd5d1c9,floorColor:room.floorColor??0xc4a783};
+     root=new T.Group();root.name='house-room-'+room.id;scene.add(root);
+     roomShell(root,room.wallColor??colors.wallColor,room.floorColor??colors.floorColor,room.id);
+     roomSceneRoots.set(room.id,root);
+    }else rebuildRoomArchitecture(root,room.id);
+   }
+   const activeBase=roomMode;
+   for(const [id,root] of roomSceneRoots){
+    const record=s.house?.floors?.flatMap(f=>f.rooms||[]).find(r=>r.id===id);
+    const legacyKey=record?.legacySceneKey||record?.id;
+    const visible=legacyKey===activeBase&&record?.floorId===activeFloorId&&activeBase!=='hall';
+    root.visible=visible;
+    if(root.userData.ceilingMesh)root.userData.ceilingMesh.visible=visible&&!!decorating;
+   }
+   syncCamera(1);
   }
   // Three distinct interiors; only one room is visible at a time.
   const living=new T.Group();scene.add(living);roomShell(living,0xd5d1c9,0xc4a783,'living');
@@ -2835,6 +2889,7 @@ function initArday3D(){
   for(let z=-3.8;z<=3.81;z+=.34){box(bathroom,-5.165,.66,z,.025,1.18,.31,bathroomTile);box(bathroom,5.165,.66,z,.025,1.18,.31,bathroomTile)}
   const bathroomAccent=M(0xb4b9b1,.9);box(bathroom,0,1.28,-3.94,10.3,.035,.035,bathroomAccent);box(bathroom,0,1.28,3.94,10.3,.035,.035,bathroomAccent);
   [living,bedroom,kitchen,bathroom].forEach(classifyStaticRoomShadows);
+  [living,bedroom,kitchen,bathroom].forEach(root=>roomSceneRoots.set(root.userData.houseRoomId,root));
   kitchen.visible=false;bedroom.visible=false;bathroom.visible=false;
   // Chibi life-sim character: sculpted organic surfaces with the existing animation pivots.
   if(typeof window.ArdayCharacterModel?.create!=="function")throw new Error("Character model script did not load or failed to parse");
