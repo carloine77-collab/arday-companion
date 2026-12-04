@@ -65,8 +65,11 @@ test("stair creation cuts the upper slab and exposes reciprocal traversal routes
 
   const stair = house.stairs[0];
   assert.ok(stair);
-  const upperRoom = second.rooms.find(room => room.legacySceneKey === "living");
-  const upperSlab = second.floorSlabs.find(slab => slab.roomId === upperRoom.id);
+  // Editor commits replace nested house records with cloned snapshots.
+  // Resolve the upper floor again after the commit instead of retaining a stale room reference.
+  const currentSecond = house.floors.find(floor => floor.id === second.id);
+  const upperRoom = currentSecond.rooms.find(room => room.legacySceneKey === "living");
+  const upperSlab = currentSecond.floorSlabs.find(slab => slab.roomId === upperRoom.id);
   assert.equal(upperSlab.openings.some(opening => opening.stairId === stair.id), true);
 
   const up = editor.traverseStair(stair.id, "up");
