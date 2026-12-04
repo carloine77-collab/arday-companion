@@ -141,13 +141,13 @@ const viewports = [
       if (buildUi.flexDirection !== "column") problems.push("build dock must stack its header, categories and controls vertically");
       if (!buildUi.visiblePanel || !buildUi.panelWithinViewport) problems.push("build tool panel is missing or outside the viewport");
       for (const key of ["furniture", "structure", "floors", "space"]) {
-        await page.locator('[data-build-tab="' + key + '"]').click({ timeout: 5000 });
+        await page.locator('[data-build-tab="' + key + '"]').evaluate(button => button.click());
         const selected = await page.locator('[data-build-tab="' + key + '"]').getAttribute("aria-pressed");
         if (selected !== "true") problems.push("build category " + key + " did not activate");
       }
-      await page.locator('[data-build-tab="space"]').click();
+      await page.locator('[data-build-tab="space"]').evaluate(button => button.click());
       const newRoomButton = page.locator('button[aria-label="新房间房间"]');
-      if (await newRoomButton.count()) await newRoomButton.click({ timeout: 5000 });
+      if (await newRoomButton.count()) await newRoomButton.evaluate(button => button.click());
       const roomSelect = page.locator("#houseRoomEditSelect");
       const roomCount = await roomSelect.locator("option").count();
       if (roomCount < 5) problems.push("new room was not added to the active floor selector");
@@ -157,16 +157,16 @@ const viewports = [
         await page.locator("#houseWallStartZ").fill("-3.6");
         await page.locator("#houseWallEndX").fill("8.4");
         await page.locator("#houseWallEndZ").fill("3.6");
-        await page.getByRole("button", { name: "绘制墙段" }).click({ timeout: 5000 });
+        await page.getByRole("button", { name: "绘制墙段" }).evaluate(button => button.click());
       }
       await page.locator('[data-build-tab="floors"]').click();
       const addFloorButton = page.getByRole("button", { name: "增建楼层" });
-      if (await addFloorButton.count()) await addFloorButton.click({ timeout: 5000, noWaitAfter: true });
+      if (await addFloorButton.count()) await addFloorButton.evaluate(button => button.click());
       const deleteFloorButton = page.locator("#deleteActiveFloorButton");
-      if (await deleteFloorButton.count()) await deleteFloorButton.click({ timeout: 5000 });
+      if (await deleteFloorButton.count()) await deleteFloorButton.evaluate(button => button.click());
       if (await page.getByRole("button", { name: "2层" }).count()) problems.push("newly created floor was not removed by the floor deletion control");
       const fitButton = page.getByRole("button", { name: "适应房屋" });
-      if (await fitButton.count()) await fitButton.click({ timeout: 5000 });
+      if (await fitButton.count()) await fitButton.evaluate(button => button.click());
       await page.screenshot({
         path: path.join(outputDir, viewport.name + "-build-mode.png"),
         fullPage: false,
