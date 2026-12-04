@@ -462,11 +462,11 @@ test("independent floor surfaces support polygon create edit and delete",()=>{
  assert.equal(created.ok,true);assert.equal(context.ArdayHouseTopology.surfaceArea(created.surface),16);
  const updated=context.ArdayHouseTopology.updateFloorSurface(floor,"s",[[0,0],[4,0],[4,1],[1,1],[1,4],[0,4]]);
  assert.equal(updated.ok,true);assert.equal(context.ArdayHouseTopology.surfaceArea(updated.surface),7);
- assert.equal(context.ArdayHouseTopology.deleteFloorSurface(floor,"s").ok,true);assert.equal(floor.floorSurfaces[0].suppressedByUser,true);
+ assert.equal(context.ArdayHouseTopology.deleteFloorSurface(floor,"s").ok,true);assert.equal(floor.floorSurfaces[0].suppressedByUser,true);const house={stairs:[],floors:[floor]};context.ArdayHouseTopology.syncHouse(house);assert.equal(floor.floorSlabs.length,1);assert.equal(floor.floorSlabs[0].polygon.length,6);assert.equal(floor.floorSlabs[0].suppressedByUser,true);
 });
 test("canonical wall segment API maintains node references",()=>{
  const house={stairs:[],floors:[{id:"api",wallHeight:4.8,rooms:[],walls:[],wallSegments:[],wallSegmentsVersion:1,floorSurfaces:[],floorSurfacesVersion:1,floorSlabs:[],ceilings:[],openings:[]}]};
  const created=context.ArdayHouseTopology.addWallSegment(house,"api",[0,0],[3,0],{id:"api-wall"});
- assert.equal(created.ok,true);assert.equal(house.floors[0].wallSegments.length,1);assert.equal(house.floors[0].nodes.length,2);
+ assert.equal(created.ok,true);assert.equal(house.floors[0].wallSegments.length,1);assert.equal(house.floors[0].nodes.length,2);assert.equal(house.floors[0].walls[0].side,'custom');assert.equal(house.floors[0].walls[0].segments.length,1);
  assert.equal(context.ArdayHouseTopology.removeWallSegment(house,"api","api-wall").ok,true);assert.equal(house.floors[0].wallSegments.length,0);
 });
