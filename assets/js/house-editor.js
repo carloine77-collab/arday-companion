@@ -50,7 +50,7 @@ function createRoomRecord(floor,name,origin,width,depth,template={}){
  rebuildRoomGeometry(floor,room);return room;
 }
 function create(house,placed=[],onCommit=()=>{}){
- const history=[],future=[];let restoring=false;
+ const history=[],future=[];let restoring=false,groupStart=null;
  const applySnapshot=snapshot=>{Object.keys(house).forEach(k=>delete house[k]);Object.assign(house,clone(snapshot.house));placed.splice(0,placed.length,...clone(snapshot.placed));onCommit({house,placed,label:'history'})};
  const commit=(label,mutator)=>{
   const before={house:clone(house),placed:clone(placed)};
@@ -59,7 +59,7 @@ function create(house,placed=[],onCommit=()=>{}){
   if(result!==true)return {ok:false,reason:typeof result==='string'?result:'操作无效'};
   Object.keys(house).forEach(k=>delete house[k]);Object.assign(house,nextHouse);
   placed.splice(0,placed.length,...nextPlaced);
-  if(!restoring){history.push(before);if(history.length>50)history.shift();future.length=0}
+  if(!restoring){if(!groupStart)history.push(before);if(history.length>50)history.shift();future.length=0}
   onCommit({house,placed,label});
   return {ok:true};
  };
@@ -207,9 +207,12 @@ function create(house,placed=[],onCommit=()=>{}){
   }
   return {ok:errors.length===0,errors};
  }
+ function beginGroup(){if(!groupStart)groupStart={house:clone(house),placed:clone(placed)};return true}
+ function endGroup(){if(groupStart){history.push(groupStart);if(history.length>50)history.shift();groupStart=null}return true}
+ function cancelGroup(){if(!groupStart)return {ok:false};const snapshot=groupStart;groupStart=null;restoring=true;applySnapshot(snapshot);restoring=false;return {ok:true}}
  function undo(){if(!history.length)return {ok:false,reason:'没有可撤销的操作'};const current={house:clone(house),placed:clone(placed)},previous=history.pop();future.push(current);restoring=true;applySnapshot(previous);restoring=false;return {ok:true}}
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
- return {resizeEdge,moveWall,moveOpening,moveObject,createRoom,splitRoom,mergeRooms,validate,undo,redo,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
+ return {resizeEdge,moveWall,moveOpening,moveObject,createRoom,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
 }
 window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,grid:GRID};
 })();
