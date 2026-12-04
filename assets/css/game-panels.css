@@ -473,7 +473,7 @@ body.standalone .app{padding-top:calc(12px + env(safe-area-inset-top))}
 /* Build controls are a floor-level strip, not a build menu. */
 /* Build controls belong to the 3D scene, never to the furnishing action dock. */
 .stage.editing.building-mode .decorate-tools{display:none!important;visibility:hidden!important;pointer-events:none!important}
- .house-build-action-tools{position:absolute;left:12px;right:auto;top:auto;bottom:12px;z-index:120;display:flex;align-items:center;gap:5px;max-width:calc(100% - 24px);padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:auto;}
+ .house-build-action-tools{position:fixed!important;left:12px!important;right:auto!important;top:auto!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;transform:none!important;z-index:2147483000!important;display:flex;align-items:center;gap:5px;max-width:calc(100vw - 24px);padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:auto;}
  .house-build-action-tools[hidden]{display:none!important}
  .house-build-floor-switch{display:flex;align-items:center;gap:4px;flex:0 0 auto;}
  .house-build-floor-chip{min-width:38px;height:32px;padding:0 8px;border:1px solid #dfcfb8;border-radius:8px;background:#f3e8d8;color:#745a40;font-size:11px;font-weight:700;touch-action:manipulation;} .house-build-floor-add{min-width:32px;width:32px;padding:0;font-size:18px;background:transparent;border:1px solid #bca98f;}
@@ -482,7 +482,7 @@ body.standalone .app{padding-top:calc(12px + env(safe-area-inset-top))}
 .house-build-action>span{font-size:16px;line-height:1;}
 .house-build-action>small{font-size:10px;}
 .house-build-action-tools select{max-width:120px;height:32px;padding:0 6px;border:1px solid #d8c4a7;border-radius:8px;background:#fff8ed;color:#654e38;font-size:11px;}
-@media(max-width:430px){.house-build-action-tools{left:8px;right:auto;top:auto;bottom:8px;gap:3px;max-width:calc(100% - 16px);padding:0}.house-build-action{min-width:48px;height:33px;padding:0 6px;gap:3px}.house-build-action>span{font-size:14px}.house-build-action>small{font-size:9px}.house-build-floor-chip{min-width:32px;height:30px;padding:0 5px}}
+@media(max-width:430px){.house-build-action-tools{left:8px!important;right:auto!important;top:auto!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;gap:3px;max-width:calc(100vw - 16px);padding:0}.house-build-action{min-width:48px;height:33px;padding:0 6px;gap:3px}.house-build-action>span{font-size:14px}.house-build-action>small{font-size:9px}.house-build-floor-chip{min-width:32px;height:30px;padding:0 5px}}
 
 .house-build-action[aria-pressed="true"]{background:#765b42;color:#fff8ed;border-color:#765b42}
 
