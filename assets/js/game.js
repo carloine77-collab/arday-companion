@@ -2850,7 +2850,7 @@ function initArday3D(){
      rebuildRoomArchitecture(root,roomId);
      const visible=(room.legacySceneKey||room.id)===roomMode&&window.ArdayHouseData.isFloorVisible(floor.id,activeFloorId,floorDisplayMode)&&roomMode!=='hall';
      root.visible=visible;
-     if(root.userData.floorMesh)root.userData.floorMesh.visible=floorDisplayMode!=='overview'||(Number(floor.elevation)||0)<=activeElevation+.001;
+     if(root.userData.floorMesh)root.userData.floorMesh.visible=visible&&(floorDisplayMode!=='overview'||(Number(floor.elevation)||0)<=activeElevation+.001);
      if(root.userData.ceilingMesh)root.userData.ceilingMesh.visible=visible&&!!decorating&&floorDisplayMode==='play'&&ceilingDisplayMode==='show';
     }
     for(const item of furnitureRegistry||[]){
@@ -2885,7 +2885,7 @@ function initArday3D(){
     const visible=legacyKey===activeBase&&window.ArdayHouseData.isFloorVisible(record?.floorId,activeFloorId,floorDisplayMode)&&activeBase!=='hall';
     root.visible=visible;
     const rootElevation=Number(s.house?.floors?.find(f=>f.id===record?.floorId)?.elevation)||0,activeElevation=Number(s.house?.floors?.find(f=>f.id===activeFloorId)?.elevation)||0;
-    if(root.userData.floorMesh)root.userData.floorMesh.visible=floorDisplayMode!=='overview'||rootElevation<=activeElevation+.001;
+    if(root.userData.floorMesh)root.userData.floorMesh.visible=visible&&(floorDisplayMode!=='overview'||rootElevation<=activeElevation+.001);
     if(root.userData.ceilingMesh)root.userData.ceilingMesh.visible=visible&&!!decorating&&floorDisplayMode==='play'&&ceilingDisplayMode==='show';
    }
    for(const item of furnitureRegistry||[]){
@@ -3023,7 +3023,7 @@ function initArday3D(){
      const isActiveLegacy=g===activeRoot;
      const isActiveBuildRoom=g.userData.houseLegacySceneKey===roomMode&&g.userData.houseFloorId===activeFloorId&&g.visible;
      const active=(isActiveLegacy||isActiveBuildRoom)&&window.ArdayHouseData.isFloorVisible(g.userData.houseFloorId,activeFloorId,floorDisplayMode);
-     if(g.userData.floorMesh){const floorElevation=Number(s.house?.floors?.find(f=>f.id===g.userData.houseFloorId)?.elevation)||0,activeElevation=Number(s.house?.floors?.find(f=>f.id===activeFloorId)?.elevation)||0;g.userData.floorMesh.visible=floorDisplayMode!=='overview'||floorElevation<=activeElevation+.001;}
+     if(g.userData.floorMesh){const floorElevation=Number(s.house?.floors?.find(f=>f.id===g.userData.houseFloorId)?.elevation)||0,activeElevation=Number(s.house?.floors?.find(f=>f.id===activeFloorId)?.elevation)||0;g.userData.floorMesh.visible=active&&(floorDisplayMode!=='overview'||floorElevation<=activeElevation+.001);}
       if(g.userData.ceilingMesh)g.userData.ceilingMesh.visible=active&&decorating&&floorDisplayMode==='play'&&ceilingDisplayMode==='show';
      if(!g.userData.wallVisibilityRecords)return;
      g.updateMatrixWorld(true);
@@ -3045,7 +3045,7 @@ function initArday3D(){
   }
   function setFloorDisplayMode(mode='play'){
    floorDisplayMode=mode==='overview'?'overview':'play';const activeElevation=Number(s.house?.floors?.find(f=>f.id===activeFloorId)?.elevation)||0;
-   [...roomSceneRoots.values()].forEach(root=>{const visible=root.userData.houseLegacySceneKey===roomMode&&window.ArdayHouseData.isFloorVisible(root.userData.houseFloorId,activeFloorId,floorDisplayMode);root.visible=visible;const elevation=Number(s.house?.floors?.find(f=>f.id===root.userData.houseFloorId)?.elevation)||0;if(root.userData.floorMesh)root.userData.floorMesh.visible=floorDisplayMode!=='overview'||elevation<=activeElevation+.001;if(root.userData.ceilingMesh)root.userData.ceilingMesh.visible=visible&&!!decorating&&floorDisplayMode==='play'&&ceilingDisplayMode==='show'});
+   [...roomSceneRoots.values()].forEach(root=>{const visible=root.userData.houseLegacySceneKey===roomMode&&window.ArdayHouseData.isFloorVisible(root.userData.houseFloorId,activeFloorId,floorDisplayMode);root.visible=visible;const elevation=Number(s.house?.floors?.find(f=>f.id===root.userData.houseFloorId)?.elevation)||0;if(root.userData.floorMesh)root.userData.floorMesh.visible=visible&&(floorDisplayMode!=='overview'||elevation<=activeElevation+.001);if(root.userData.ceilingMesh)root.userData.ceilingMesh.visible=visible&&!!decorating&&floorDisplayMode==='play'&&ceilingDisplayMode==='show'});
    furnitureRegistry.forEach(item=>{const floor=s.house?.floors?.find(f=>(f.rooms||[]).some(r=>r.id===item.room));item.group.visible=!floor||window.ArdayHouseData.isFloorVisible(floor.id,activeFloorId,floorDisplayMode);if(item.button)item.button.style.visibility=item.group.visible?'visible':'hidden'});rebuildStairScene();syncCamera(1);return true;
   }
   function setCeilingDisplayMode(mode='hidden'){
