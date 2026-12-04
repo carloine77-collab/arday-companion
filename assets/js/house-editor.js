@@ -15,10 +15,10 @@ function rebuildRoomGeometry(floor,room){
  const b=roomRect(room),h=finite(floor.wallHeight,4.8),t=.2;
  room.bounds={minX:b.minX-(room.origin?.[0]||0),maxX:b.maxX-(room.origin?.[0]||0),minZ:b.minZ-(room.origin?.[2]||0),maxZ:b.maxZ-(room.origin?.[2]||0)};
  const specs={
-  back:{center:[(b.minX+b.maxX)/2,h/2,b.minZ-t/2],size:[b.maxX-b.minX,h,t]},
-  front:{center:[(b.minX+b.maxX)/2,h/2,b.maxZ+t/2],size:[b.maxX-b.minX,h,t]},
-  left:{center:[b.minX-t/2,h/2,(b.minZ+b.maxZ)/2],size:[t,h,b.maxZ-b.minZ]},
-  right:{center:[b.maxX+t/2,h/2,(b.minZ+b.maxZ)/2],size:[t,h,b.maxZ-b.minZ]}
+  back:{center:[(b.minX+b.maxX)/2,h/2,b.minZ+.12],size:[b.maxX-b.minX,h,t]},
+  front:{center:[(b.minX+b.maxX)/2,h/2,b.maxZ-.12],size:[b.maxX-b.minX,h,t]},
+  left:{center:[b.minX+.1,h/2,(b.minZ+b.maxZ)/2],size:[t,h,Math.max(.1,b.maxZ-b.minZ-.24)]},
+  right:{center:[b.maxX-.1,h/2,(b.minZ+b.maxZ)/2],size:[t,h,Math.max(.1,b.maxZ-b.minZ-.24)]}
  };
  for(const side of sides){
   const wall=floor.walls.find(w=>w.roomId===room.id&&w.side===side);
@@ -77,7 +77,7 @@ function create(house,placed=[],onCommit=()=>{}){
    }
    for(const item of p.filter(x=>x.room===roomId&&!x.wallSide)){
     const x=finite(item.x),z=finite(item.z),halfW=Math.max(.12,finite(item.width,.3)/2),halfD=Math.max(.12,finite(item.depth,.3)/2);
-    if(x-halfW<b.minX+EPS||x+halfW>b.maxX-EPS||z-halfD<b.minZ+EPS||z+halfD>b.maxZ-EPS)return '墙体移动会挤压家具，请先移动家具';
+    if(x-halfW<b.minX+.26||x+halfW>b.maxX-.26||z-halfD<b.minZ+.28||z+halfD>b.maxZ-.28)return '墙体移动会挤压家具，请先移动家具';
    }
    room.origin=[(b.minX+b.maxX)/2,0,(b.minZ+b.maxZ)/2];room.footprint={width,depth};
    const invalid=validateRoom(room);if(invalid)return invalid;
@@ -91,8 +91,8 @@ function create(house,placed=[],onCommit=()=>{}){
     const isX=item.wallSide==='back'||item.wallSide==='front',half=(isX?width:depth)/2;
     const off=Math.max(-half+.15,Math.min(half-.15,finite(item.wallOffset,isX?item.x:item.z)));
     item.wallOffset=off;if(isX)item.x=room.origin[0]+off;else item.z=room.origin[2]+off;
-    if(item.wallSide==='back')item.z=b.minZ-.11;if(item.wallSide==='front')item.z=b.maxZ+.11;
-    if(item.wallSide==='left')item.x=b.minX-.11;if(item.wallSide==='right')item.x=b.maxX+.11;
+    if(item.wallSide==='back')item.z=b.minZ+.31;if(item.wallSide==='front')item.z=b.maxZ-.31;
+    if(item.wallSide==='left')item.x=b.minX+.24;if(item.wallSide==='right')item.x=b.maxX-.24;
    });
    return true;
   });
@@ -203,15 +203,15 @@ function create(house,placed=[],onCommit=()=>{}){
     const alongX=side==='back'||side==='front',half=(alongX?wall.size[0]:wall.size[2])/2,offset=finite(transform.wallOffset,finite(item.wallOffset));
     if(Math.abs(offset)>(half-.15))return '家具超出墙体边界';
     item.wallSide=side;item.wallOffset=offset;item.y=Math.max(0,Math.min(finite(found.floor.wallHeight,4.8),finite(transform.y,item.y)));
-    if(side==='back'){item.x=room.origin[0]+offset;item.z=b.minZ-.11}
-    if(side==='front'){item.x=room.origin[0]+offset;item.z=b.maxZ+.11}
-    if(side==='left'){item.x=b.minX-.11;item.z=room.origin[2]+offset}
-    if(side==='right'){item.x=b.maxX+.11;item.z=room.origin[2]+offset}
+    if(side==='back'){item.x=room.origin[0]+offset;item.z=b.minZ+.31}
+    if(side==='front'){item.x=room.origin[0]+offset;item.z=b.maxZ-.31}
+    if(side==='left'){item.x=b.minX+.24;item.z=room.origin[2]+offset}
+    if(side==='right'){item.x=b.maxX-.24;item.z=room.origin[2]+offset}
     const opening=found.floor.openings?.find(x=>x.sourceObjectId===objectId);
     if(opening){opening.wallId=found.floor.walls.find(x=>x.roomId===room.id&&x.side===side)?.id||opening.wallId;opening.offset=offset;opening.sillHeight=Math.max(0,finite(item.y));}
    }else{
     const x=finite(transform.x,item.x),z=finite(transform.z,item.z);
-    if(x<b.minX+.15||x>b.maxX-.15||z<b.minZ+.15||z>b.maxZ-.15)return '家具位置超出房间范围';
+    if(x<b.minX+.26||x>b.maxX-.26||z<b.minZ+.28||z>b.maxZ-.28)return '家具位置超出房间范围';
     item.x=x;item.z=z;item.y=Math.max(0,finite(transform.y,item.y));if(Number.isFinite(Number(transform.rotation)))item.rotation=Number(transform.rotation);
    }
    return true;
