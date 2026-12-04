@@ -468,3 +468,10 @@ test("coincident room walls share one persistent topology edge",()=>{
  assert.equal(floor.nodes.length,2);
  assert.equal(floor.nodes.every(node=>node.edgeIds.length===1),true);
 });
+
+
+test("custom wall visibility follows its actual segment normal",()=>{
+ const wall={side:"custom",segment:{start:[0,0],end:[4,0]}};
+ assert.equal(context.ArdayHouseData.shouldShowWall(wall,[2,1,1],.04),true);
+ assert.equal(context.ArdayHouseData.shouldShowWall(wall,[2,1,-1],.04),false);
+});
