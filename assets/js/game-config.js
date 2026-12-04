@@ -718,6 +718,9 @@ window.ArdayGameConfig = {
         ["手绘花墙纸","▧","buy-wallpaper-floral","1000",""],
         ["雾蓝竖纹纸","▧","buy-wallpaper-stripe","850",""]
       ],
+      "楼梯": [
+        ["室内楼梯","↗","buy-furniture-staircase","1800",""]
+      ],
       "隔断": [
         ["木格栅隔断","▧","buy-furniture-catalog-117","1000",""],
         ["藤编屏风","▧","buy-furniture-catalog-118","850",""],
