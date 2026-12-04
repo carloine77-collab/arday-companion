@@ -168,6 +168,75 @@ const viewports = [
       if (!buildUi.hasFloorBuilder || !buildUi.hasStairPlacement || !buildUi.hasFurnitureActions) problems.push("unified build panel is missing floor, stair, or contextual furniture actions");
       if (!buildUi.panelWithinViewport) problems.push("build tool panel is missing or outside the viewport");
       if (await page.locator('button[aria-label="新房间房间"]').count()) problems.push("separate new-room tool should not be shown");
+      if (viewport.name === "ipad-mini-landscape-1133x744") {
+        const wallTarget = await page.evaluate(() => {
+          try {
+            const runtime = eval("arday3D");
+            const state = eval("s");
+            const T = window.THREE;
+            const stage = document.querySelector(".stage");
+            const floor = state.house.floors.find(item => item.id === "floor-1");
+            const room = floor?.rooms.find(item => item.legacySceneKey === "living");
+            const root = [...runtime.scene.children].find(item =>
+              item.userData?.houseRoomId === room?.id && item.userData?.houseFloorId === floor?.id && item.visible
+            );
+            if (!root || !room || !T) return { error: "active room wall meshes are unavailable" };
+            runtime.scene.updateMatrixWorld(true);
+            runtime.camera.updateMatrixWorld(true);
+            const rect = stage.getBoundingClientRect();
+            const raycaster = new T.Raycaster();
+            const candidates = [];
+            root.traverse(mesh => {
+              if (!mesh.isMesh || !mesh.userData?.architecturalSourceWallId) return;
+              const wall = floor.walls.find(item => item.id === mesh.userData.architecturalSourceWallId);
+              if (!wall || !["back", "front", "left", "right"].includes(wall.side)) return;
+              const world = mesh.getWorldPosition(new T.Vector3());
+              const ndc = world.clone().project(runtime.camera);
+              const x = rect.left + (ndc.x + 1) * .5 * rect.width;
+              const y = rect.top + (1 - ndc.y) * .5 * rect.height;
+              if (ndc.z < -1 || ndc.z > 1 || x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return;
+              raycaster.setFromCamera(new T.Vector2(ndc.x, ndc.y), runtime.camera);
+              const firstHit = raycaster.intersectObjects([root], true)[0]?.object;
+              if (firstHit?.userData?.architecturalSourceWallId !== wall.id) return;
+              const axis = wall.side === "back" || wall.side === "front" ? "z" : "x";
+              const outward = wall.side === "back" || wall.side === "left" ? -1 : 1;
+              const shifted = world.clone();
+              shifted[axis] += outward * .5;
+              shifted.project(runtime.camera);
+              const dx = (shifted.x - ndc.x) * rect.width * .5;
+              const dy = -(shifted.y - ndc.y) * rect.height * .5;
+              const length = Math.hypot(dx, dy);
+              if (length < 4) return;
+              candidates.push({
+                x, y, dx: dx / length * 38, dy: dy / length * 38,
+                roomId: room.id, side: wall.side,
+                before: { width: room.footprint.width, depth: room.footprint.depth }
+              });
+            });
+            candidates.sort((a, b) => (a.side === "left" ? -1 : 0) - (b.side === "left" ? -1 : 0));
+            return candidates[0] || { error: "no visible perimeter wall could be raycast" };
+          } catch (error) {
+            return { error: error.message };
+          }
+        });
+        if (wallTarget.error) {
+          problems.push("direct wall drag target unavailable: " + wallTarget.error);
+        } else {
+          await page.mouse.move(wallTarget.x, wallTarget.y);
+          await page.mouse.down();
+          await page.mouse.move(wallTarget.x + wallTarget.dx, wallTarget.y + wallTarget.dy, { steps: 6 });
+          await page.mouse.up();
+          await page.waitForTimeout(250);
+          const after = await page.evaluate(roomId => {
+            const state = eval("s");
+            const room = state.house.floors.flatMap(floor => floor.rooms || []).find(item => item.id === roomId);
+            return room ? { width: room.footprint.width, depth: room.footprint.depth } : null;
+          }, wallTarget.roomId);
+          if (!after || (Math.abs(after.width - wallTarget.before.width) < .29 && Math.abs(after.depth - wallTarget.before.depth) < .29)) {
+            problems.push("dragging a visible room wall did not resize its room and floor");
+          }
+        }
+      }
       const addFloorButton = page.getByRole("button", { name: "增建楼层" });
       if (await addFloorButton.count()) await addFloorButton.evaluate(button => button.click());
       const deleteFloorButton = page.locator("#deleteActiveFloorButton");
