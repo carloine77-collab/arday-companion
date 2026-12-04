@@ -8,8 +8,8 @@ const sides=['back','front','left','right'];
 const findFloor=(house,floorId)=>house?.floors?.find(f=>f.id===floorId);
 const findRoom=(house,roomId)=>{for(const floor of house?.floors||[]){const room=floor.rooms?.find(r=>r.id===roomId);if(room)return {floor,room}}return null};
 function roomRect(room){
- const polygon=Array.isArray(room?.topologyPolygon)&&room.topologyPolygon.length>=3?room.topologyPolygon:null;
- if(polygon){const xs=polygon.map(point=>finite(point[0])),zs=polygon.map(point=>finite(point[1]));return {minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}}
+ const polygons=Array.isArray(room?.topologyPolygons)&&room.topologyPolygons.length?room.topologyPolygons:[room?.topologyPolygon].filter(polygon=>Array.isArray(polygon)&&polygon.length>=3),points=polygons.flat();
+ if(points.length>=3){const xs=points.map(point=>finite(point[0])),zs=points.map(point=>finite(point[1]));return {minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}}
  const o=room.origin||[0,0,0],w=finite(room.footprint?.width,10.8),d=finite(room.footprint?.depth,8.4);
  return {minX:finite(o[0])-w/2,maxX:finite(o[0])+w/2,minZ:finite(o[2])-d/2,maxZ:finite(o[2])+d/2};
 }
