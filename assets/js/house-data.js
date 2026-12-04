@@ -52,7 +52,7 @@ function floorStep(floor){
 }
 function isFloorVisible(floorId,activeFloorId,mode='play'){if(mode==='overview')return true;return floorId===activeFloorId}
 function shouldShowWall(wall,cameraLocal,margin=.04){
- const n=wallNormal(wall.side),d=[cameraLocal[0]-wall.center[0],cameraLocal[1]-wall.center[1],cameraLocal[2]-wall.center[2]];
+ const n=Array.isArray(wall?.normal)&&wall.normal.length>=3?wall.normal:wallNormal(wall.side),d=[cameraLocal[0]-wall.center[0],cameraLocal[1]-wall.center[1],cameraLocal[2]-wall.center[2]];
  return d[0]*n[0]+d[1]*n[1]+d[2]*n[2]>margin;
 }
 function linkCeilingSurfaces(house){
