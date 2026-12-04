@@ -221,6 +221,45 @@ function create(house,placed=[],onCommit=()=>{}){
    return true;
   });
  }
+ function createFloor(sourceFloorId=null,name=null){
+  return commit('create-floor',(h)=>{
+   const floors=Array.isArray(h.floors)?h.floors:[];
+   if(floors.length>=3)return '当前最多支持三层';
+   const source=findFloor(h,sourceFloorId)||floors.slice().sort((a,b)=>finite(b.elevation)-finite(a.elevation))[0];
+   if(!source)return '找不到可复制的楼层';
+   const top=floors.slice().sort((a,b)=>finite(b.elevation)-finite(a.elevation))[0],height=finite(top.wallHeight,4.8);
+   const floorId=id('floor'),floor={id:floorId,name:name||((floors.length+1)+'层'),elevation:finite(top.elevation)+height+.2,wallHeight:height,rooms:[],walls:[],floorSlabs:[],ceilings:[],openings:[],objects:[]};
+   floors.push(floor);
+   source.rooms.forEach(old=>{
+    const room=createRoomRecord(floor,old.name,[finite(old.origin?.[0]),0,finite(old.origin?.[2])],finite(old.footprint?.width,10.8),finite(old.footprint?.depth,8.4),{legacySceneKey:old.legacySceneKey||old.id,wallColor:old.wallColor,floorColor:old.floorColor});
+    room.layoutMode=old.layoutMode==='isolated-overlay'?'isolated-overlay':'rectilinear';
+   });
+   h.floors=floors;return true;
+  });
+ }
+ function createStaircase(lowerFloorId,lowerRoomId,origin,width=1.2,run=3.6){
+  return commit('create-staircase',(h)=>{
+   const lower=findFloor(h,lowerFloorId);if(!lower)return '找不到楼梯所在楼层';
+   const upper=h.floors.filter(f=>finite(f.elevation)>finite(lower.elevation)).sort((a,b)=>finite(a.elevation)-finite(b.elevation))[0];
+   if(!upper)return '请先增建上层';
+   const room=lower.rooms.find(r=>r.id===lowerRoomId);if(!room)return '楼梯必须连接到当前房间';
+   const x=finite(origin?.[0]),z=finite(origin?.[2]),w=Math.max(.9,Math.min(2.4,finite(width,1.2))),length=Math.max(2.4,Math.min(5.4,finite(run,3.6))),b=roomRect(room);
+   if(x-w/2<b.minX+.3||x+w/2>b.maxX-.3||z-length/2<b.minZ+.3||z+length/2>b.maxZ-.3)return '楼梯及其平台必须完整位于房间内';
+   const upperRoom=upper.rooms.find(r=>(r.legacySceneKey||r.id)===(room.legacySceneKey||room.id))||upper.rooms[0];
+   if(!upperRoom)return '上层没有对应房间，无法开设楼板洞口';
+   const stairId=id('stair'),stair={id:stairId,lowerFloorId:lower.id,upperFloorId:upper.id,lowerRoomId:room.id,upperRoomId:upperRoom.id,origin:[x,0,z],width:w,run:length,rise:finite(upper.elevation)-finite(lower.elevation),steps:12,opening:{width:w+.28,depth:Math.min(length*.58,2.25),center:[x,z-length*.22]}};
+   h.stairs=Array.isArray(h.stairs)?h.stairs:[];h.stairs.push(stair);
+   const slab=upper.floorSlabs.find(item=>item.roomId===upperRoom.id);
+   if(slab){slab.openings=Array.isArray(slab.openings)?slab.openings:[];slab.openings.push({stairId,center:stair.opening.center.slice(),size:[stair.opening.width,stair.opening.depth]})}
+   return true;
+  });
+ }
+ function traverseStair(stairId,direction='up'){
+  const stair=(house.stairs||[]).find(item=>item.id===stairId);if(!stair)return {ok:false,reason:'找不到楼梯'};
+  const up=direction!=='down',floor=findFloor(house,up?stair.upperFloorId:stair.lowerFloorId);
+  if(!floor)return {ok:false,reason:'楼梯连接的楼层不存在'};
+  return {ok:true,floorId:floor.id,target:[stair.origin[0],finite(floor.elevation),stair.origin[2]+(up?1:-1)*stair.run/2],stair};
+ }
  function validate(){
   const errors=[],ids=new Set();
   for(const floor of house.floors||[])for(const room of floor.rooms||[]){
@@ -229,6 +268,7 @@ function create(house,placed=[],onCommit=()=>{}){
    for(const side of sides)if(!floor.walls.some(w=>w.roomId===room.id&&w.side===side))errors.push(room.name+'缺少'+side+'墙');
    if(!floor.floorSlabs.some(x=>x.roomId===room.id))errors.push(room.name+'缺少楼板');
   }
+  for(const stair of house.stairs||[]){if(!findFloor(house,stair.lowerFloorId)||!findFloor(house,stair.upperFloorId))errors.push('楼梯 '+stair.id+' 的楼层连接无效');if(!(Number(stair.width)>0&&Number(stair.run)>0))errors.push('楼梯 '+stair.id+' 的尺寸无效')}
   return {ok:errors.length===0,errors};
  }
  function beginGroup(){if(!groupStart)groupStart={house:clone(house),placed:clone(placed)};return true}
@@ -236,7 +276,7 @@ function create(house,placed=[],onCommit=()=>{}){
  function cancelGroup(){if(!groupStart)return {ok:false};const snapshot=groupStart;groupStart=null;restoring=true;applySnapshot(snapshot);restoring=false;return {ok:true}}
  function undo(){if(!history.length)return {ok:false,reason:'没有可撤销的操作'};const current={house:clone(house),placed:clone(placed)},previous=history.pop();future.push(current);restoring=true;applySnapshot(previous);restoring=false;return {ok:true}}
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
- return {resizeEdge,moveWall,moveOpening,moveObject,createRoom,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
+ return {resizeEdge,moveWall,moveOpening,moveObject,createRoom,createFloor,createStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
 }
 window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,grid:GRID};
 })();
