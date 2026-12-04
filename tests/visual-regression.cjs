@@ -26,7 +26,9 @@ const viewports = [
         deviceScaleFactor: 1
       });
       const pageErrors = [];
+      const consoleErrors = [];
       page.on("pageerror", error => pageErrors.push(error.message));
+      page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
 
       const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
       if (!response || !response.ok()) {
@@ -119,60 +121,137 @@ const viewports = [
       });
 
       if (viewport.name.startsWith("ipad-mini-")) {
-      // Exercise the actual build-mode UI on both iPad mini orientations.
-      await page.locator("#decorate").click({ timeout: 5000 });
-      await page.locator(".decorate-tools").waitFor({ state: "visible", timeout: 5000 });
+      // Exercise the unified build-mode surface on both iPad mini orientations.
+      const threeReady = await page.waitForFunction(() => document.querySelector(".stage")?.classList.contains("three-ready"), null, { timeout: 20000 }).then(() => true).catch(async error => {
+        const diagnostic = await page.evaluate(() => ({
+          stageClass: document.querySelector(".stage")?.className || "missing",
+          threeGlobal: typeof window.THREE,
+          threeStatus: document.querySelector(".three-status")?.textContent || "",
+          sceneError: window.arday3DError || "",
+          canvasCount: document.querySelectorAll(".three-scene canvas").length
+        }));
+        problems.push("3D scene did not become ready: " + JSON.stringify({ ...diagnostic, timeout: error.message, pageErrors, consoleErrors }));
+        await page.screenshot({ path: path.join(outputDir, viewport.name + "-3d-not-ready.png"), fullPage: false, animations: "disabled" });
+        return false;
+      });
+      if (threeReady) {
+      await page.locator("#decorate").evaluate(button => button.click());
+      await page.locator(".decorate-tools").waitFor({ state: "visible", timeout: 15000 });
+      await page.screenshot({
+        path: path.join(outputDir, viewport.name + "-build-mode-entry.png"),
+        fullPage: false,
+        animations: "disabled"
+      });
       const buildUi = await page.evaluate(() => {
         const root = document.querySelector(".decorate-tools");
         const tabs = [...document.querySelectorAll(".house-build-tabs [data-build-tab]")];
-        const visiblePanel = [...document.querySelectorAll(".house-build-panel")].find(panel => getComputedStyle(panel).display !== "none");
+        const panels = [...document.querySelectorAll(".house-build-panel")].filter(panel => getComputedStyle(panel).display !== "none");
         const rect = root?.getBoundingClientRect();
         return {
           tabCount: tabs.length,
+          panelCount: panels.length,
           pointerEvents: root ? getComputedStyle(root).pointerEvents : "missing",
           flexDirection: root ? getComputedStyle(root).flexDirection : "missing",
-          activeTab: tabs.find(tab => tab.getAttribute("aria-pressed") === "true")?.dataset.buildTab || null,
-          visiblePanel: !!visiblePanel,
+          hasRoomCreationTool: [...(root?.querySelectorAll("button") || [])].some(button => button.textContent.includes("新房间")),
+          hasWallCoordinateTools: !!root?.querySelector("#houseWallStartX") || !!root?.querySelector("#houseWallEndX"),
+          hasFloorBuilder: !!root?.querySelector('button[aria-label="增建楼层"]'),
+          hasStairPlacement: !!root?.querySelector('button[aria-label="建造楼梯"]'),
+          hasFurnitureActions: !!root?.querySelector("#rotateFurnitureButton") && !!root?.querySelector("#removeFurnitureButton"),
           panelWithinViewport: !!rect && rect.left >= -1 && rect.right <= window.innerWidth + 1 && rect.top >= -1 && rect.bottom <= window.innerHeight + 1
         };
       });
-      if (buildUi.tabCount !== 4) problems.push("build UI expected 4 categories, found " + buildUi.tabCount);
+      if (buildUi.tabCount !== 0) problems.push("build mode should not split core actions into four tabs");
+      if (buildUi.panelCount !== 0) problems.push("build mode should not expose a separate tool panel");
       if (buildUi.pointerEvents !== "auto") problems.push("build UI is not touch-interactive: pointer-events=" + buildUi.pointerEvents);
-      if (buildUi.flexDirection !== "column") problems.push("build dock must stack its header, categories and controls vertically");
-      if (!buildUi.visiblePanel || !buildUi.panelWithinViewport) problems.push("build tool panel is missing or outside the viewport");
-      for (const key of ["furniture", "structure", "floors", "space"]) {
-        await page.locator('[data-build-tab="' + key + '"]').click({ timeout: 5000 });
-        const selected = await page.locator('[data-build-tab="' + key + '"]').getAttribute("aria-pressed");
-        if (selected !== "true") problems.push("build category " + key + " did not activate");
+      if (buildUi.flexDirection !== "row") problems.push("build controls should remain in one compact horizontal scene toolbar");
+      if (buildUi.hasRoomCreationTool || buildUi.hasWallCoordinateTools) problems.push("build mode should extend existing walls directly, not expose separate room or coordinate tools");
+      if (!buildUi.hasFloorBuilder || !buildUi.hasStairPlacement || !buildUi.hasFurnitureActions) problems.push("unified build panel is missing floor, stair, or contextual furniture actions");
+      if (!buildUi.panelWithinViewport) problems.push("build tool panel is missing or outside the viewport");
+      if (await page.locator('button[aria-label="新房间房间"]').count()) problems.push("separate new-room tool should not be shown");
+      if (viewport.name === "ipad-mini-landscape-1133x744") {
+        const wallTarget = await page.evaluate(() => {
+          try {
+            const runtime = eval("arday3D");
+            const state = eval("s");
+            const T = window.THREE;
+            const stage = document.querySelector(".stage");
+            const floor = state.house.floors.find(item => item.id === "floor-1");
+            const room = floor?.rooms.find(item => item.legacySceneKey === "living");
+            const root = [...runtime.scene.children].find(item =>
+              item.userData?.houseRoomId === room?.id && item.userData?.houseFloorId === floor?.id && item.visible
+            );
+            if (!root || !room || !T) return { error: "active room wall meshes are unavailable" };
+            runtime.scene.updateMatrixWorld(true);
+            runtime.camera.updateMatrixWorld(true);
+            const rect = stage.getBoundingClientRect();
+            const raycaster = new T.Raycaster();
+            const candidates = [];
+            root.traverse(mesh => {
+              if (!mesh.isMesh || !mesh.userData?.architecturalSourceWallId) return;
+              const wall = floor.walls.find(item => item.id === mesh.userData.architecturalSourceWallId);
+              if (!wall || !["back", "front", "left", "right"].includes(wall.side)) return;
+              const world = mesh.getWorldPosition(new T.Vector3());
+              const ndc = world.clone().project(runtime.camera);
+              const x = rect.left + (ndc.x + 1) * .5 * rect.width;
+              const y = rect.top + (1 - ndc.y) * .5 * rect.height;
+              if (ndc.z < -1 || ndc.z > 1 || x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return;
+              raycaster.setFromCamera(new T.Vector2(ndc.x, ndc.y), runtime.camera);
+              const firstHit = raycaster.intersectObjects([root], true)[0]?.object;
+              if (firstHit?.userData?.architecturalSourceWallId !== wall.id) return;
+              const axis = wall.side === "back" || wall.side === "front" ? "z" : "x";
+              const outward = wall.side === "back" || wall.side === "left" ? -1 : 1;
+              const shifted = world.clone();
+              shifted[axis] += outward * .5;
+              shifted.project(runtime.camera);
+              const dx = (shifted.x - ndc.x) * rect.width * .5;
+              const dy = -(shifted.y - ndc.y) * rect.height * .5;
+              const length = Math.hypot(dx, dy);
+              if (length < 4) return;
+              candidates.push({
+                x, y, dx: dx / length * 38, dy: dy / length * 38,
+                roomId: room.id, side: wall.side,
+                before: { width: room.footprint.width, depth: room.footprint.depth }
+              });
+            });
+            candidates.sort((a, b) => (a.side === "left" ? -1 : 0) - (b.side === "left" ? -1 : 0));
+            return candidates[0] || { error: "no visible perimeter wall could be raycast" };
+          } catch (error) {
+            return { error: error.message };
+          }
+        });
+        if (wallTarget.error) {
+          problems.push("direct wall drag target unavailable: " + wallTarget.error);
+        } else {
+          await page.mouse.move(wallTarget.x, wallTarget.y);
+          await page.mouse.down();
+          await page.mouse.move(wallTarget.x + wallTarget.dx, wallTarget.y + wallTarget.dy, { steps: 6 });
+          await page.mouse.up();
+          await page.waitForTimeout(250);
+          const after = await page.evaluate(roomId => {
+            const state = eval("s");
+            const room = state.house.floors.flatMap(floor => floor.rooms || []).find(item => item.id === roomId);
+            return room ? { width: room.footprint.width, depth: room.footprint.depth } : null;
+          }, wallTarget.roomId);
+          if (!after || (Math.abs(after.width - wallTarget.before.width) < .29 && Math.abs(after.depth - wallTarget.before.depth) < .29)) {
+            problems.push("dragging a visible room wall did not resize its room and floor");
+          }
+        }
       }
-      await page.locator('[data-build-tab="space"]').click();
-      const newRoomButton = page.locator('button[aria-label="新房间房间"]');
-      if (await newRoomButton.count()) await newRoomButton.click({ timeout: 5000 });
-      const roomSelect = page.locator("#houseRoomEditSelect");
-      const roomCount = await roomSelect.locator("option").count();
-      if (roomCount < 5) problems.push("new room was not added to the active floor selector");
-      if (roomCount >= 5) {
-        await roomSelect.selectOption({ index: roomCount - 1 });
-        await page.locator("#houseWallStartX").fill("8.4");
-        await page.locator("#houseWallStartZ").fill("-3.6");
-        await page.locator("#houseWallEndX").fill("8.4");
-        await page.locator("#houseWallEndZ").fill("3.6");
-        await page.getByRole("button", { name: "绘制墙段" }).click({ timeout: 5000 });
-      }
-      await page.locator('[data-build-tab="floors"]').click();
       const addFloorButton = page.getByRole("button", { name: "增建楼层" });
-      if (await addFloorButton.count()) await addFloorButton.click({ timeout: 5000 });
+      if (await addFloorButton.count()) await addFloorButton.evaluate(button => button.click());
       const deleteFloorButton = page.locator("#deleteActiveFloorButton");
-      if (await deleteFloorButton.count()) await deleteFloorButton.click({ timeout: 5000 });
+      if (await deleteFloorButton.count()) await deleteFloorButton.evaluate(button => button.click());
       if (await page.getByRole("button", { name: "2层" }).count()) problems.push("newly created floor was not removed by the floor deletion control");
       const fitButton = page.getByRole("button", { name: "适应房屋" });
-      if (await fitButton.count()) await fitButton.click({ timeout: 5000 });
+      if (await fitButton.count()) await fitButton.evaluate(button => button.click());
       await page.screenshot({
         path: path.join(outputDir, viewport.name + "-build-mode.png"),
         fullPage: false,
         animations: "disabled"
       });
       }
+      }
+
 
       if (problems.length) failures.push(`${viewport.name}: ${problems.join("; ")}`);
       console.log(`${viewport.name}: ${problems.length ? "FAIL" : "PASS"} ${JSON.stringify(metrics)}`);

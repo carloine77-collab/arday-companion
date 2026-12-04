@@ -220,7 +220,7 @@ if(!s.roomUnlockMigrationV2){
 const legacySharedWallpaper=typeof s.roomFinishes.wallpaper==='string'?s.roomFinishes.wallpaper:null;
 for(const roomName of ['living','bedroom','kitchen','bathroom']){
  const finish=s.roomFinishes[roomName]&&typeof s.roomFinishes[roomName]==='object'?s.roomFinishes[roomName]:{};
- finish.floor=typeof finish.floor==='string'&&finish.floor.startsWith('buy-floor-')?finish.floor:'buy-floor-oak-plank';
+ finish.floor=typeof finish.floor==='string'&&finish.floor.startsWith('buy-floor-')&&finish.floor!=='buy-floor-oak-plank'?finish.floor:null;
  finish.wallpaper=typeof finish.wallpaper==='string'&&finish.wallpaper.startsWith('buy-wallpaper-')?finish.wallpaper:(legacySharedWallpaper||'buy-wallpaper-warm-white');
  s.roomFinishes[roomName]=finish;
 }
@@ -2422,14 +2422,16 @@ function initArday3D(){
    spot.position.set(0,centerY,.16);spot.target.position.set(0,centerY-2.33,3.75);
    spot.castShadow=false;spot.shadow.mapSize.set(256,256);spot.shadow.camera.near=.1;spot.shadow.camera.far=10;spot.shadow.bias=-.00012;spot.shadow.normalBias=.025;spot.shadow.radius=5;
    windowGroup.add(spot,spot.target);
-   const beam=new T.Mesh(new T.PlaneGeometry(2.75,3.8),new T.ShaderMaterial({
-    transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false,
-    uniforms:{sunColor:{value:new T.Color(0xffdfaa)},sunStrength:{value:0}},
+   // Retain the original soft pool of window daylight with a broad falloff
+   // and low opacity; avoid a hard-edged, over-bright rectangular overlay.
+   const beam=new T.Mesh(new T.PlaneGeometry(3.25,4.1),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.NormalBlending,toneMapped:true,
+    uniforms:{sunColor:{value:new T.Color(0xffe6c4)},sunStrength:{value:0}},
     vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
     fragmentShader:`uniform vec3 sunColor;uniform float sunStrength;varying vec2 vUv;
-     void main(){vec2 p=vUv*2.0-1.0;float edgeX=1.0-smoothstep(.72,1.0,abs(p.x));float edgeY=1.0-smoothstep(.72,1.0,abs(p.y));float broad=pow(max(0.0,1.0-dot(p*vec2(.78,1.0),p*vec2(.78,1.0))),1.35);float streak=.94+.06*sin((p.x*8.0+p.y*2.0)*3.14159);float alpha=edgeX*edgeY*broad*streak*sunStrength*.18;gl_FragColor=vec4(sunColor,alpha);}`
+     void main(){vec2 p=(vUv-.5)*2.0;float radial=exp(-dot(p*vec2(.82,1.0),p*vec2(.82,1.0))*2.15);float edge=smoothstep(1.0,.12,length(p));float alpha=radial*edge*sunStrength*.055;gl_FragColor=vec4(sunColor,alpha);}`
    }));
-   beam.rotation.x=-Math.PI/2;beam.position.set(0,centerY-2.574,1.42);beam.renderOrder=2;beam.frustumCulled=false;windowGroup.add(beam);
+   beam.rotation.x=-Math.PI/2;beam.position.set(0,centerY-2.574,1.42);beam.renderOrder=1;beam.frustumCulled=false;windowGroup.add(beam);
    daylightWindows.push({root,windowGroup,spot,beam});
   }
   function updateDaylight(force=false){
@@ -2442,7 +2444,7 @@ function initArday3D(){
    sun.position.set(-Math.cos((h-6)/12*Math.PI)*7,8,Math.sin((h-6)/12*Math.PI)*5+1);sun.target.position.set(0,0,0);sun.target.updateMatrixWorld();
    fill.color.copy(col).lerp(new T.Color(0xa8c4e2),.48);fill.intensity=mix(a.e,b.e);renderer.toneMappingExposure=mix(.70,.78,Math.min(1,hemi.intensity));scene.background.copy(col).lerp(new T.Color(0xd9d7d1),.58);
    const daylight=Math.max(0,Math.min(1,(h-5.8)/1.7,(20-h)/2.2)),night=h>=20||h<5?1:h>=18?(h-18)/2:h<7?(7-h)/2:0;
-   daylightWindows.forEach(w=>{const active=w.root===(roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living)&&w.windowGroup.visible!==false,strength=mix(a.s,b.s)*.92*daylight*(active?1:.12),sunDrift=Math.sin((h-8)/12*Math.PI)*1.05;w.spot.intensity=strength;w.spot.target.position.set(sunDrift,.32,3.75);w.spot.target.updateMatrixWorld();w.spot.castShadow=false;w.beam.position.x=sunDrift*.46;w.beam.material.uniforms.sunStrength.value=daylight*(active?1:.12)*Math.max(.12,mix(a.s,b.s));w.beam.material.uniforms.sunColor.value.copy(col).lerp(new T.Color(0xffdca5),.62)});
+   daylightWindows.forEach(w=>{const active=w.root===(roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living)&&w.windowGroup.visible!==false,strength=mix(a.s,b.s)*.92*daylight*(active?1:.12),sunDrift=Math.sin((h-8)/12*Math.PI)*1.05;w.spot.intensity=strength;w.spot.target.position.set(sunDrift,.32,3.75);w.spot.target.updateMatrixWorld();w.spot.castShadow=false;if(w.beam){w.beam.material.uniforms.sunColor.value.copy(sun.color).lerp(new T.Color(0xffe6c4),.45);w.beam.material.uniforms.sunStrength.value=strength*(active?1:.08)}});
    practicalLights.forEach(item=>{item.light.intensity=item.enabled?item.base*(item.light.distance>9?.48+.52*night:.5+.5*night):0;if(item.bulb){item.bulb.material.color.setHex(item.enabled?0xffe4b5:0x786f63);item.bulb.material.emissive?.setHex(item.enabled?0x8d5422:0x000000);item.bulb.material.emissiveIntensity=item.enabled?.55:0}if(item.glow)item.glow.visible=item.enabled});
    // Only one light owns real-time shadow casting at a time: daylight sun first,
    // otherwise the enabled practical light nearest to Arday in the active room.
@@ -2703,7 +2705,7 @@ function initArday3D(){
    for(const hole of cutouts){
     const hx=Number(hole.center[0]),hz=Number(hole.center[1]),hw=Number(hole.size[0])/2,hd=Number(hole.size[1])/2,x0=Math.max(slab.minX,hx-hw),x1=Math.min(slab.maxX,hx+hw),z0=Math.max(slab.minZ,hz-hd),z1=Math.min(slab.maxZ,hz+hd);
     if(x1<=x0||z1<=z0)continue;
-    const add=(x,z,w,d)=>{if(w>.02&&d>.02)box(group,x,cy,z,w,thick,d,material)};
+    const add=(x,z,w,d)=>{if(w>.02&&d>.02)buildArchitecturalBox(group,{id:record.id,center:[x,cy,z],size:[w,thick,d]},material,role)};
     add(cx,(slab.minZ+z0)/2,sx,z0-slab.minZ);add(cx,(z1+slab.maxZ)/2,sx,slab.maxZ-z1);add((slab.minX+x0)/2,(z0+z1)/2,x0-slab.minX,z1-z0);add((x1+slab.maxX)/2,(z0+z1)/2,slab.maxX-x1,z1-z0);
    }
    group.userData.architecturalRole=role;group.userData.architecturalId=record.id||null;return group;
@@ -2796,8 +2798,11 @@ function initArday3D(){
     root.userData.wallMeshes.push(...meshes);root.userData.wallVisibilityRecords.push({side,container:groups[side],record});
    }
    const customWalls=new T.Group();customWalls.name='build-wall-custom';root.add(customWalls);root.userData.customWallGroup=customWalls;
-   for(const record of floor.walls.filter(w=>w.roomId===room.id&&w.side==='custom'&&w.segmentMode==='custom'))for(const segment of record.segments||[]){
-    const customMaterial=base.clone();customMaterial.userData.houseOwnedMaterial=true;const mesh=buildArchitecturalBox(customWalls,segment,customMaterial,'custom-wall-segment');mesh.rotation.y=Number(segment.rotationY)||0;root.userData.wallMeshes.push(mesh);
+   for(const record of floor.walls.filter(w=>w.roomId===room.id&&w.side==='custom'&&w.segmentMode==='custom'))for(const sourceSegment of record.segments||[]){
+    const segmentGroup=new T.Group();segmentGroup.name='build-wall-segment-'+(sourceSegment.id||record.id);customWalls.add(segmentGroup);
+    const parts=window.ArdayHouseData.getWallSegments({...record,segments:[sourceSegment]},openings);
+    for(const segment of parts){const customMaterial=base.clone();customMaterial.userData.houseOwnedMaterial=true;const mesh=buildArchitecturalBox(segmentGroup,segment,customMaterial,'custom-wall-segment');mesh.rotation.y=Number(segment.rotationY)||0;root.userData.wallMeshes.push(mesh)}
+    root.userData.wallVisibilityRecords.push({side:'custom',container:segmentGroup,record:{side:'custom',segment:sourceSegment}});
    }
    // Recreate trim with the wall meshes so live previews cannot leave stale strips.
    const back=wallRecords.back,left=wallRecords.left,right=wallRecords.right;
@@ -2809,6 +2814,11 @@ function initArday3D(){
    const trimMaterial=M(0xe7d4ba);trimMaterial.userData.houseOwnedMaterial=true;trimMaterial.transparent=false;trimMaterial.depthWrite=true;
    if(left&&!left.suppressedBySharedBoundary){const trim=box(groups.left,left.center[0]+left.size[0]/2-.02,.13,left.center[2],.12,.18,left.size[2],trimMaterial);trim.userData.architecturalTrim=true}
    if(right&&!right.suppressedBySharedBoundary){const rightTrimMaterial=trimMaterial.clone();rightTrimMaterial.userData.houseOwnedMaterial=true;const trim=box(groups.right,right.center[0]-right.size[0]/2+.02,.13,right.center[2],.12,.18,right.size[2],rightTrimMaterial);trim.userData.architecturalTrim=true}
+   // Newly expanded rooms inherit the original room finish instead of
+   // rendering their slabs as a flat, mismatched color patch.
+   const finishKey=room.legacySceneKey||room.id,finish=s.roomFinishes?.[finishKey];
+   applyFloorToRoom(root,finish?.floor||null);
+   applyWallpaperToRoom(root,finish?.wallpaper||'buy-wallpaper-warm-white');
    return true;
   }
   const roomSceneRoots=new Map(),stairSceneRoots=new Map();
@@ -3054,9 +3064,18 @@ function initArday3D(){
   // Use the actual inner faces of all four room walls; previous bounds left 20–33 cm unusable margins.
   const roomBounds={minX:-5.14,maxX:5.14,minZ:-3.92,maxZ:3.92};
   function wallTransform(group,side,offset,y=0,roomId=null){
-   const item=furnitureRegistry.find(entry=>entry.group===group),ownerRoom=item?.room||roomId||group.userData.roomKey,room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===ownerRoom),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;
-   const alongX=side==='back'||side==='front',half=(alongX?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2;
-   const width=item?.isDoor?1.24:item?.id?.includes('window')?2.1:(Number(item?.width)||Number(group.userData.furnitureWidth)||.35),limit=Math.max(0,half-width/2-.02),clamped=Math.max(-limit,Math.min(limit,Number(offset)||0));
+   const item=furnitureRegistry.find(entry=>entry.group===group),ownerRoom=item?.room||roomId||group.userData.roomKey,saved=s.placed?.find(entry=>entry.id===(item?.id||group.userData.furnitureKey)),boundWallId=saved?.wallId||item?.wallId;
+   if(boundWallId){
+    const owner=s.house?.floors?.find(floor=>floor.walls?.some(wall=>wall.id===boundWallId)),wall=owner?.walls?.find(entry=>entry.id===boundWallId);
+    if(wall?.side==='custom'&&wall.segments?.length){
+     const segment=wall.segments.find(entry=>entry.id===(saved?.wallSegmentId||item?.wallSegmentId))||wall.segments[0],start=segment.start,end=segment.end;
+     if(start&&end){
+      const dx=end[0]-start[0],dz=end[1]-start[1],length=Math.hypot(dx,dz)||1,t=Math.max(0,Math.min(1,Number(saved?.wallAnchorT??item?.wallAnchorT??.5))),px=start[0]+dx*t,pz=start[1]+dz*t,nx=-dz/length,nz=dx/length,normalSide=Number(saved?.wallNormalSide??1),distance=(Number(segment.size?.[2])||.2)/2+.11;
+      group.position.set(px+nx*distance*normalSide,y,pz+nz*distance*normalSide);group.rotation.y=Number(saved?.wallRotationY??segment.rotationY)||Math.atan2(-dz,dx);return;
+     }
+    }
+   }
+   const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===ownerRoom),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds,alongX=side==='back'||side==='front',half=(alongX?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2,width=item?.isDoor?1.24:item?.id?.includes('window')?2.1:(Number(item?.width)||Number(group.userData.furnitureWidth)||.35),limit=Math.max(0,half-width/2-.02),clamped=Math.max(-limit,Math.min(limit,Number(offset)||0));
    if(side==='back'){group.position.set((room?.origin?.[0]||0)+clamped,y,bounds.minZ+.31);group.rotation.y=0}
    else if(side==='front'){group.position.set((room?.origin?.[0]||0)+clamped,y,bounds.maxZ-.31);group.rotation.y=Math.PI}
    else if(side==='left'){group.position.set(bounds.minX+.24,y,(room?.origin?.[2]||0)+clamped);group.rotation.y=Math.PI/2}
@@ -3491,7 +3510,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
   }
   const doorDestinationButton=document.createElement('button');doorDestinationButton.type='button';doorDestinationButton.id='doorDestinationButton';doorDestinationButton.textContent='去向';doorDestinationButton.title='设置门的去向';doorDestinationButton.setAttribute('aria-label','设置门的去向');doorDestinationButton.hidden=true;
   doorDestinationButton.onclick=()=>{if(selectedFurniture?.isDoor&&!selectedFurniture.pendingPlacement)openDoorWheel(selectedFurniture)};
-  function selectFurniture(item){selectedFurniture=item;doorDestinationButton.hidden=!(item?.isDoor&&!item.pendingPlacement);rotateFurnitureButton.disabled=!!item.wallAxis;removeFurnitureButton.disabled=!item.owned;refreshDyePalette();}
+  function selectFurniture(item){selectedFurniture=item;doorDestinationButton.hidden=!(item?.isDoor&&!item.pendingPlacement);rotateFurnitureButton.disabled=!item||!!item.wallAxis;removeFurnitureButton.disabled=!item?.owned;rotateFurnitureButton.hidden=!item;removeFurnitureButton.hidden=!item?.owned;refreshDyePalette();}
   const rotateFurnitureButton=document.createElement('button');
   rotateFurnitureButton.type='button';rotateFurnitureButton.id='rotateFurnitureButton';rotateFurnitureButton.textContent='↻';rotateFurnitureButton.disabled=true;
   const removeFurnitureButton=document.createElement('button');removeFurnitureButton.type='button';removeFurnitureButton.id='removeFurnitureButton';removeFurnitureButton.textContent='⌫';removeFurnitureButton.disabled=true;removeFurnitureButton.setAttribute('aria-label','回收家具');
@@ -3588,9 +3607,21 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    finishMaterialCache.set(key,material);return material;
   }
   function applyFloorToRoom(root,id){
-   if(!root?.userData?.floorMesh)return;
-   root.userData.floorMesh.material=finishMaterial(id||'buy-floor-oak-plank','floor');root.userData.floorMesh.material.needsUpdate=true;
-   root.userData.floorMesh.userData.floorFinish=id||'buy-floor-oak-plank';
+   const floorMesh=root?.userData?.floorMesh;
+   if(!floorMesh)return;
+   // Keep the original painter-mapped floor unless the player has explicitly
+   // selected a finish. A fallback oak override erased the room's wood grain.
+   const material=id?finishMaterial(id,'floor'):root.userData.architecturalMaterials?.floorMaterial;
+   if(!material)return;
+   floorMesh.traverse(object=>{
+    if(!object.isMesh||object.userData.architecturalRole!=='floor-slab')return;
+    object.material=material;
+    object.material.needsUpdate=true;
+    if(id)object.userData.floorFinish=id;
+    else delete object.userData.floorFinish;
+   });
+   if(id)floorMesh.userData.floorFinish=id;
+   else delete floorMesh.userData.floorFinish;
   }
   function applyWallpaperToRoom(root,id){
    const wallpaper=id||'buy-wallpaper-warm-white';
@@ -3609,7 +3640,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    }
    const root=roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living,finish=s.roomFinishes?.[roomMode]||{};
    applyWallpaperToRoom(root,finish.wallpaper||'buy-wallpaper-warm-white');
-   applyFloorToRoom(root,finish.floor||'buy-floor-oak-plank');
+   applyFloorToRoom(root,finish.floor||null);
    const colors={living:0x343b46,bedroom:0x3b4654,kitchen:0x343b46,bathroom:0x3b4546};scene.background.set(colors[roomMode]);
    cameraTarget.set(0,(Number(s.house?.floors?.find(f=>f.id===activeFloorId)?.elevation)||0)+1,roomMode==='kitchen'?-1:roomMode==='bathroom'?-.35:0);updateDaylight(true);
    targetTheta=roomMode==='bedroom'?.55:roomMode==='kitchen'?.78:roomMode==='bathroom'?.72:.68;targetPhi=1.08;targetRadius=roomMode==='bedroom'?12.7:roomMode==='bathroom'?13.1:13.4;applyCamera();
@@ -3778,7 +3809,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
   }
   // One-finger orbit and two-finger pinch work on iPad; mouse drag and wheel work too.
   const pointers=new Map();let drag=null,pinchStart=0,pinchRadius=radius,pinchCenter=null,pinchAngle=0,doorTap=null,furnitureTap=null,sceneDismissTap=null,inertiaTheta=0,inertiaPhi=0,dragVelocityTheta=0,dragVelocityPhi=0,lastPointerTime=0;
-  let selectedFurniture=null,furnitureDrag=null,wallDrag=null,wallDragRoomId=null,characterTap=null,hallTap=null;
+  let selectedFurniture=null,furnitureDrag=null,wallDrag=null,wallDragRoomId=null,stairPlacementPending=false,characterTap=null,hallTap=null;
   const floorPlane=new T.Plane(new T.Vector3(0,1,0),0),dragPoint=new T.Vector3(),dragOffset=new T.Vector3();
   const raycaster=new T.Raycaster(),pointerNdc=new T.Vector2(),gestureRight=new T.Vector3(),gestureForward=new T.Vector3();
   const hallInteractionTargets=hall.children.filter(object=>object.userData?.hallFloor||object.userData?.hallAction||object.userData?.roomTarget),hallRaycastTargets=[...hallInteractionTargets,person];
@@ -3794,7 +3825,22 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    sceneDismissTap=$('drawer').classList.contains('furniture-drawer')&&$('drawer').classList.contains('open')?{pointerId:e.pointerId,x:e.clientX,y:e.clientY}:null;
    const rect=stage.getBoundingClientRect();pointerNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
    raycaster.setFromCamera(pointerNdc,camera);
-   if(!decorating&&roomMode!=='hall'){const stairHits=raycaster.intersectObjects([...stairSceneRoots.values()].filter(root=>root.visible),true);let stairNode=stairHits[0]?.object;while(stairNode&&!stairNode.userData?.stairId)stairNode=stairNode.parent;if(stairNode?.userData?.stairId){const stair=s.house.stairs.find(x=>x.id===stairNode.userData.stairId),direction=stair?.lowerFloorId===activeFloorId?'up':'down';if(stair)climbStair(stair.id,direction);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return}}
+    if(decorating&&stairPlacementPending&&roomMode!=='hall'){
+     const floorRoots=[...roomSceneRoots.values()].filter(root=>root.visible&&root.userData.houseFloorId===activeFloorId);
+     const floorHits=raycaster.intersectObjects(floorRoots,true),floorHit=floorHits.find(hit=>hit.object.userData?.architecturalRole==='floor-slab');
+     if(floorHit){
+      let ownerRoot=floorHit.object;while(ownerRoot&&!ownerRoot.userData?.houseRoomId)ownerRoot=ownerRoot.parent;
+      const roomId=ownerRoot?.userData?.houseRoomId,room=s.house.floors.find(floor=>floor.id===activeFloorId)?.rooms.find(item=>item.id===roomId);
+      if(room){
+       const result=arday3D.houseEditor.createStaircase(activeFloorId,room.id,[floorHit.point.x,0,floorHit.point.z]);
+       if(result.ok){activeBuildRoomId=room.id;stairPlacementPending=false;createStairButton.textContent='建造楼梯';renderFloorButtons();toast('楼梯及楼板开口已创建')}
+       else toast(result.reason);
+       gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return;
+      }
+     }
+     e.preventDefault();return;
+    }
+    if(!decorating&&roomMode!=='hall'){const stairHits=raycaster.intersectObjects([...stairSceneRoots.values()].filter(root=>root.visible),true);let stairNode=stairHits[0]?.object;while(stairNode&&!stairNode.userData?.stairId)stairNode=stairNode.parent;if(stairNode?.userData?.stairId){const stair=s.house.stairs.find(x=>x.id===stairNode.userData.stairId),direction=stair?.lowerFloorId===activeFloorId?'up':'down';if(stair)climbStair(stair.id,direction);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return}}
    const activeRoom=roomMode==='hall'?hall:roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living;
    // Arday is attached to the scene root, not to any room group. Include the character explicitly so its meshes can receive tap hits in every room.
    const hits=raycaster.intersectObjects(roomMode==='hall'?hallRaycastTargets:[...activeRoom.children,person],true);
@@ -3803,7 +3849,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
     const buildRoots=[...roomSceneRoots.values()].filter(root=>root.visible),architecturalHits=raycaster.intersectObjects(buildRoots,true);
     let wallMesh=null,wallRecord=null;
     for(const hit of architecturalHits){let node=hit.object,hasFurniture=false;while(node&&!node.userData?.architecturalSourceWallId){if(node.userData?.furnitureKey){hasFurniture=true;break}node=node.parent}if(hasFurniture)break;if(node?.userData?.architecturalSourceWallId){const ownerRoot=buildRoots.find(root=>{let p=node;while(p&&p!==root)p=p.parent;return p===root});const floor=s.house?.floors?.find(f=>f.rooms?.some(r=>r.id===ownerRoot?.userData.houseRoomId));wallRecord=floor?.walls?.find(w=>w.id===node.userData.architecturalSourceWallId);if(wallRecord){wallMesh=node;wallDragRoomId=ownerRoot.userData.houseRoomId;break}}}
-    if(wallMesh&&wallRecord){
+    if(wallMesh&&wallRecord&&['back','front','left','right'].includes(wallRecord.side)){
      const side=wallRecord.side,normal=camera.getWorldDirection(new T.Vector3()).normalize(),plane=new T.Plane().setFromNormalAndCoplanarPoint(normal,wallMesh.getWorldPosition(new T.Vector3()));
      if(raycaster.ray.intersectPlane(plane,dragPoint)){
       const edgeAxis=side==='back'||side==='front'?'z':'x',room=s.house.floors.flatMap(f=>f.rooms||[]).find(r=>r.id===wallDragRoomId),bounds=window.ArdayHouseEditor.roomRect(room);
@@ -4271,15 +4317,16 @@ if(moving)phase+=dt*9;
    if(!opaque||excluded){o.castShadow=false;o.receiveShadow=false}
    // Room architecture is static: retain floor reception, but avoid re-rendering
    // fixed walls, tiles and built-in scenery into the dynamic shadow map.
-   let node=o.parent,insideStaticRoom=false,insideFurniture=false;
+   let node=o.parent,insideStaticRoom=false,insideFurniture=false,insideFloorSlab=false;
    while(node){
     if(node.userData?.furnitureKey){insideFurniture=true;break}
+    if([living,bedroom,kitchen,bathroom].some(room=>room.userData.floorMesh===node))insideFloorSlab=true;
     if([living,bedroom,kitchen,bathroom].includes(node)){insideStaticRoom=true;break}
     node=node.parent;
    }
    if(insideStaticRoom&&!insideFurniture){
     o.castShadow=false;
-    o.receiveShadow=opaque&&[living,bedroom,kitchen,bathroom].some(room=>room.userData.floorMesh===o);
+    o.receiveShadow=opaque&&insideFloorSlab;
    }
   });
   updateDaylight(true);applyInkOutlines(scene);
@@ -4301,63 +4348,55 @@ if(moving)phase+=dt*9;
   [buildUndoButton,buildRedoButton].forEach((button,index)=>{button.type='button';button.textContent=index?'重做':'撤销';button.setAttribute('aria-label',index?'重做上一步建造操作':'撤销上一步建造操作');Object.assign(button.style,{border:'0',borderRadius:'10px',padding:'8px 11px',fontFamily:'inherit',fontSize:'12px',fontWeight:'600',background:'#e4d8c7',color:'#554839',cursor:'pointer',touchAction:'manipulation'})});
   buildUndoButton.onclick=()=>{const result=arday3D.houseEditor.undo();if(!result.ok)toast(result.reason)};
   buildRedoButton.onclick=()=>{const result=arday3D.houseEditor.redo();if(!result.ok)toast(result.reason)};
-  const floorTools=document.createElement('div');floorTools.className='house-floor-tools';Object.assign(floorTools.style,{display:'flex',gap:'4px',alignItems:'center',flexWrap:'wrap'});
+  const floorTools=document.createElement('select');floorTools.className='house-floor-tools';
+  floorTools.setAttribute('aria-label','当前楼层');
+  Object.assign(floorTools.style,{height:'34px',minWidth:'84px',maxWidth:'112px',border:'1px solid #d8c5ad',borderRadius:'9px',padding:'0 8px',fontFamily:'inherit',fontSize:'12px',background:'#f5ead9',color:'#554839'});
   let activeBuildRoomId=null;
-  const roomEditSelect=document.createElement('select');roomEditSelect.id='houseRoomEditSelect';roomEditSelect.title='选择当前编辑房间';roomEditSelect.setAttribute('aria-label','当前编辑房间');Object.assign(roomEditSelect.style,{height:'36px',minWidth:'112px',maxWidth:'180px',border:'1px solid #cbbba7',borderRadius:'8px',background:'#f2e9dc',color:'#554839',fontSize:'11px'});
-  const stairEditSelect=document.createElement('select'),wallEditSelect=document.createElement('select');stairEditSelect.title='选择要调整的楼梯';stairEditSelect.setAttribute('aria-label','选择要调整的楼梯');wallEditSelect.title='选择要调整的自定义墙段';wallEditSelect.setAttribute('aria-label','选择要调整的自定义墙段');
-  const renderFloorButtons=()=>{floorTools.replaceChildren();(s.house?.floors||[]).slice().sort((a,b)=>Number(a.elevation)-Number(b.elevation)).forEach((floor,index)=>{const button=document.createElement('button');button.type='button';button.textContent=floor.name||((index+1)+'层');Object.assign(button.style,{border:'0',borderRadius:'9px',padding:'7px 9px',fontFamily:'inherit',fontSize:'11px',background:floor.id===activeFloorId?'#8d6d52':'#e4d8c7',color:floor.id===activeFloorId?'#fff':'#554839',touchAction:'manipulation'});button.onclick=()=>{if(setActiveFloor(floor.id)){renderFloorButtons();toast('已切换至'+button.textContent)}};floorTools.append(button)});const orderedFloors=(s.house?.floors||[]).slice().sort((a,b)=>Number(a.elevation)-Number(b.elevation)),topFloor=orderedFloors[orderedFloors.length-1];if(orderedFloors.length>1){const deleteFloorButton=document.createElement('button');deleteFloorButton.id='deleteActiveFloorButton';deleteFloorButton.type='button';deleteFloorButton.textContent='拆除本层';deleteFloorButton.disabled=topFloor?.id!==activeFloorId;deleteFloorButton.title=deleteFloorButton.disabled?'请先切换到最高楼层':'拆除最高楼层；本层家具和楼梯必须先处理';deleteFloorButton.onclick=()=>{const result=arday3D.houseEditor.deleteFloor(activeFloorId);if(!result.ok){toast(result.reason);return}activeBuildRoomId=null;const nextFloor=s.house.floors.slice().sort((a,b)=>Number(a.elevation)-Number(b.elevation)).at(-1);if(nextFloor)setActiveFloor(nextFloor.id);renderFloorButtons();toast('最高楼层已拆除')};floorTools.append(deleteFloorButton)}const priorStair=stairEditSelect.value;stairEditSelect.replaceChildren();(s.house?.stairs||[]).filter(stair=>stair.lowerFloorId===activeFloorId||stair.upperFloorId===activeFloorId).forEach((stair,index)=>{const option=document.createElement('option');option.value=stair.id;option.textContent='楼梯 '+(index+1);stairEditSelect.append(option)});if((s.house?.stairs||[]).some(stair=>stair.id===priorStair))stairEditSelect.value=priorStair;const activeStair=(s.house?.stairs||[]).find(stair=>stair.id===stairEditSelect.value);if(activeStair){stairWidthRange.value=String(activeStair.width);stairRunRange.value=String(activeStair.run);stairDirection.value=String(activeStair.direction||0)}(s.house?.stairs||[]).forEach(stair=>{if(stair.lowerFloorId===activeFloorId){const button=document.createElement('button');button.type='button';button.textContent='上楼 ↑';button.onclick=()=>{if(arday3D.climbStair(stair.id,'up'))renderFloorButtons()};floorTools.append(button)}if(stair.upperFloorId===activeFloorId){const button=document.createElement('button');button.type='button';button.textContent='下楼 ↓';button.onclick=()=>{if(arday3D.climbStair(stair.id,'down'))renderFloorButtons()};floorTools.append(button)}if(stair.lowerFloorId===activeFloorId||stair.upperFloorId===activeFloorId){const remove=document.createElement('button');remove.type='button';remove.textContent='拆除楼梯';remove.title='拆除楼梯并恢复上层楼板';remove.onclick=()=>{const result=arday3D.houseEditor.deleteStaircase(stair.id);if(!result.ok)toast(result.reason);else{renderFloorButtons();toast('楼梯已拆除，楼板洞口已恢复')}};floorTools.append(remove)}});const currentFloor=s.house?.floors?.find(f=>f.id===activeFloorId),floorRooms=currentFloor?.rooms||[],preferredRoom=floorRooms.find(room=>room.id===activeBuildRoomId)||floorRooms.find(room=>room.id===roomMode)||floorRooms.find(room=>room.legacySceneKey===roomMode)||floorRooms[0];roomEditSelect.replaceChildren();floorRooms.forEach((room,index)=>{const option=document.createElement('option');option.value=room.id;option.textContent=room.name||('房间 '+(index+1));roomEditSelect.append(option)});activeBuildRoomId=preferredRoom?.id||null;roomEditSelect.value=activeBuildRoomId||'';const selectedRoom=floorRooms.find(room=>room.id===activeBuildRoomId);const priorWall=wallEditSelect.value;wallEditSelect.replaceChildren();(selectedRoom?.wallIds||[]).map(id=>(s.house.floors.find(f=>f.id===activeFloorId)?.walls||[]).find(w=>w.id===id)).filter(w=>w?.side==='custom').forEach((wall,index)=>{const option=document.createElement('option');option.value=wall.id;option.textContent='墙段 '+(index+1);wallEditSelect.append(option)});if((selectedRoom?.wallIds||[]).includes(priorWall))wallEditSelect.value=priorWall;const activeWall=(s.house?.floors?.find(f=>f.id===activeFloorId)?.walls||[]).find(w=>w.id===wallEditSelect.value);if(activeWall?.segments?.[0]){const segment=activeWall.segments[0];wallStartX.value=String(segment.start?.[0]??0);wallStartZ.value=String(segment.start?.[1]??0);wallEndX.value=String(segment.end?.[0]??0);wallEndZ.value=String(segment.end?.[1]??0)}(selectedRoom?.wallIds||[]).map(id=>(s.house.floors.find(f=>f.id===activeFloorId)?.walls||[]).find(w=>w.id===id)).filter(w=>w?.side==='custom').forEach(wall=>{const remove=document.createElement('button');remove.type='button';remove.textContent='删除墙段';remove.title='删除自定义墙段';remove.onclick=()=>{const result=arday3D.houseEditor.deleteWallSegment(wall.id);if(!result.ok)toast(result.reason);else{renderFloorButtons();toast('墙段已删除')}};floorTools.append(remove)});const cutaway=document.createElement('button');cutaway.type='button';cutaway.textContent=floorDisplayMode==='overview'?'恢复单层':'全楼剖切';cutaway.onclick=()=>{arday3D.setFloorDisplayMode(floorDisplayMode==='overview'?'play':'overview');renderFloorButtons()};Object.assign(cutaway.style,{border:'0',borderRadius:'9px',padding:'7px 9px',fontFamily:'inherit',fontSize:'11px',background:'#e4d8c7',color:'#554839',touchAction:'manipulation'});floorTools.append(cutaway);const fitHouseButton=document.createElement('button');fitHouseButton.type='button';fitHouseButton.textContent='适应房屋';fitHouseButton.title='仅在主动选择时调整镜头距离与中心';fitHouseButton.onclick=()=>{if(!arday3D.fitCameraToHouse())toast('当前没有可适应的房屋结构')};floorTools.append(fitHouseButton);const ceilingToggle=document.createElement('button');ceilingToggle.type='button';ceilingToggle.textContent=ceilingDisplayMode==='show'?'隐藏天花板':'显示天花板';ceilingToggle.title='仅在装修模式下显示当前楼层天花板';ceilingToggle.onclick=()=>{const next=ceilingDisplayMode==='show'?'hidden':'show';arday3D.setCeilingDisplayMode(next);ceilingToggle.textContent=next==='show'?'隐藏天花板':'显示天花板'};Object.assign(ceilingToggle.style,{border:'0',borderRadius:'9px',padding:'7px 9px',fontFamily:'inherit',fontSize:'11px',background:'#e4d8c7',color:'#554839',touchAction:'manipulation'});floorTools.append(ceilingToggle)};
-  const createFloorButton=document.createElement('button'),createStairButton=document.createElement('button');
-  [[createFloorButton,'增建楼层'],[createStairButton,'建造楼梯']].forEach(([button,label])=>{button.type='button';button.textContent=label;Object.assign(button.style,{border:'0',borderRadius:'10px',padding:'8px 10px',fontFamily:'inherit',fontSize:'12px',background:'#e4d8c7',color:'#554839',touchAction:'manipulation'})});
-  roomEditSelect.onchange=()=>{activeBuildRoomId=roomEditSelect.value||null;renderFloorButtons()};
-  const createRoomButton=document.createElement('button'),splitRoomButton=document.createElement('button'),mergeRoomButton=document.createElement('button');
-  [[createRoomButton,'新房间'],[splitRoomButton,'拆分'],[mergeRoomButton,'合并']].forEach(([button,label])=>{button.type='button';button.textContent=label;button.setAttribute('aria-label',label+'房间');Object.assign(button.style,{border:'0',borderRadius:'10px',padding:'8px 10px',fontFamily:'inherit',fontSize:'12px',fontWeight:'600',background:'#e4d8c7',color:'#554839',cursor:'pointer',touchAction:'manipulation'})});
-  const getBuildRoom=()=>s.house?.floors?.find(f=>f.id===activeFloorId)?.rooms?.find(r=>r.id===activeBuildRoomId)||s.house?.floors?.find(f=>f.id===activeFloorId)?.rooms?.find(r=>r.id===roomMode||r.legacySceneKey===roomMode)||null;
+  const renderFloorButtons=()=>{
+   floorTools.replaceChildren();
+   const orderedFloors=(s.house?.floors||[]).slice().sort((a,b)=>Number(a.elevation)-Number(b.elevation));
+   orderedFloors.forEach((floor,index)=>{
+    const option=document.createElement('option');option.value=floor.id;option.textContent=floor.name||((index+1)+'层');floorTools.append(option);
+   });
+   floorTools.value=activeFloorId;
+   const topFloor=orderedFloors[orderedFloors.length-1];
+   deleteFloorButton.disabled=orderedFloors.length<=1||topFloor?.id!==activeFloorId;
+   deleteFloorButton.style.opacity=deleteFloorButton.disabled?'.45':'1';
+   const currentFloor=s.house?.floors?.find(floor=>floor.id===activeFloorId),rooms=currentFloor?.rooms||[];
+   const preferred=rooms.find(room=>room.id===activeBuildRoomId)||rooms.find(room=>room.legacySceneKey===roomMode||room.id===roomMode)||rooms[0];
+   activeBuildRoomId=preferred?.id||null;
+  };
+  floorTools.onchange=()=>{if(setActiveFloor(floorTools.value)){activeBuildRoomId=s.house.floors.find(item=>item.id===floorTools.value)?.rooms?.find(room=>room.legacySceneKey===roomMode||room.id===roomMode)?.id||s.house.floors.find(item=>item.id===floorTools.value)?.rooms?.[0]?.id||null;renderFloorButtons()}};
+  const createFloorButton=document.createElement('button'),createStairButton=document.createElement('button'),deleteFloorButton=document.createElement('button');
+  [[createFloorButton,'+ 楼层','增建楼层'],[createStairButton,'+ 楼梯','建造楼梯'],[deleteFloorButton,'− 层','拆除最高楼层']].forEach(([button,label,aria])=>{button.type='button';button.textContent=label;button.setAttribute('aria-label',aria);button.title=aria;Object.assign(button.style,{border:'0',borderRadius:'9px',minHeight:'34px',padding:'0 9px',fontFamily:'inherit',fontSize:'11px',background:'#e4d8c7',color:'#554839',touchAction:'manipulation'})});
+  deleteFloorButton.onclick=()=>{const top=(s.house?.floors||[]).slice().sort((a,b)=>Number(a.elevation)-Number(b.elevation)).at(-1);if(!top||top.id!==activeFloorId)return toast('请先切换到最高楼层');const result=arday3D.houseEditor.deleteFloor(activeFloorId);if(!result.ok){toast(result.reason);return}const next=s.house.floors.slice().sort((a,b)=>Number(a.elevation)-Number(b.elevation)).at(-1);if(next)setActiveFloor(next.id);renderFloorButtons();toast('最高楼层已拆除')};
   createFloorButton.onclick=()=>{const result=arday3D.houseEditor.createFloor(activeFloorId);if(!result.ok){toast(result.reason);return}const top=s.house.floors.slice().sort((a,b)=>Number(b.elevation)-Number(a.elevation))[0];renderFloorButtons();if(top)setActiveFloor(top.id);renderFloorButtons();toast('已增建'+(top?.name||'楼层'))};
-  const stairXRange=document.createElement('input'),stairZRange=document.createElement('input'),stairWidthRange=document.createElement('input'),stairRunRange=document.createElement('input'),stairDirection=document.createElement('select');
-  [stairXRange,stairZRange].forEach(control=>{control.type='range';control.min='20';control.max='80';control.step='5';control.value='50';Object.assign(control.style,{width:'76px',height:'28px',accentColor:'#8d6d52',touchAction:'pan-y'})});
-  [[stairWidthRange,'0.9','2.4','0.1','1.2','楼梯宽度'],[stairRunRange,'2.4','5.4','0.2','3.6','楼梯长度']].forEach(([control,min,max,step,value,title])=>{control.type='range';control.min=min;control.max=max;control.step=step;control.value=value;control.title=title;Object.assign(control.style,{width:'76px',height:'28px',accentColor:'#8d6d52',touchAction:'pan-y'})});
-  stairDirection.innerHTML='<option value="0">朝前</option><option value="90">朝右</option><option value="180">朝后</option><option value="270">朝左</option>';Object.assign(stairDirection.style,{height:'30px',border:'1px solid #cbbba7',borderRadius:'8px',background:'#f2e9dc',color:'#554839',fontSize:'11px'});
-  stairXRange.title='楼梯左右位置';stairZRange.title='楼梯前后位置';
-  stairEditSelect.onchange=()=>{const stair=s.house?.stairs?.find(item=>item.id===stairEditSelect.value);if(!stair)return;stairWidthRange.value=String(stair.width);stairRunRange.value=String(stair.run);stairDirection.value=String(stair.direction||0)};
-  const applyStairChanges=document.createElement('button');applyStairChanges.type='button';applyStairChanges.textContent='应用楼梯调整';Object.assign(applyStairChanges.style,{border:'0',borderRadius:'9px',padding:'7px 9px',fontSize:'11px',background:'#e4d8c7',color:'#554839',touchAction:'manipulation'});
-  applyStairChanges.onclick=()=>{const stair=s.house?.stairs?.find(item=>item.id===stairEditSelect.value);if(!stair)return toast('请先选择楼梯');const result=arday3D.houseEditor.updateStaircase(stair.id,{width:Number(stairWidthRange.value),run:Number(stairRunRange.value),direction:Number(stairDirection.value)});if(!result.ok)toast(result.reason);else{renderFloorButtons();toast('楼梯方向与尺寸已更新')}};
-  createStairButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可连接的房间');const b=window.ArdayHouseEditor.roomRect(room),x=b.minX+(b.maxX-b.minX)*Number(stairXRange.value)/100,z=b.minZ+(b.maxZ-b.minZ)*Number(stairZRange.value)/100,result=arday3D.houseEditor.createStaircase(activeFloorId,room.id,[x,0,z],Number(stairWidthRange.value),Number(stairRunRange.value),Number(stairDirection.value));if(!result.ok)toast(result.reason);else{renderFloorButtons();toast('楼梯及对应楼板洞口已建成')}};
-  createRoomButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可编辑房间');const b=window.ArdayHouseEditor.roomRect(room),width=6,depth=b.maxZ-b.minZ,origin=[b.maxX+width/2,0,(b.minZ+b.maxZ)/2],before=new Set((s.house.floors.find(f=>f.id===activeFloorId)?.rooms||[]).map(item=>item.id));const result=arday3D.houseEditor.createRoom(activeFloorId,'新房间',origin,width,depth,{legacySceneKey:roomMode,wallColor:room.wallColor,floorColor:room.floorColor});if(!result.ok)toast(result.reason);else{const created=s.house.floors.find(f=>f.id===activeFloorId)?.rooms.find(item=>!before.has(item.id));if(created)activeBuildRoomId=created.id;renderFloorButtons();toast('已创建相邻房间')}};
-  const splitAxisSelect=document.createElement('select'),splitPositionRange=document.createElement('input'),splitPositionLabel=document.createElement('span');
-  splitAxisSelect.innerHTML='<option value="x">横向拆分</option><option value="z">纵向拆分</option>';
-  splitPositionRange.type='range';splitPositionRange.min='20';splitPositionRange.max='80';splitPositionRange.step='5';splitPositionRange.value='50';
-  splitPositionLabel.textContent='50%';
-  [splitAxisSelect,splitPositionRange].forEach(control=>Object.assign(control.style,{height:'32px',border:'1px solid #cbbba7',borderRadius:'8px',background:'#f2e9dc',color:'#554839',fontFamily:'inherit',fontSize:'11px',touchAction:'pan-y'}));
-  Object.assign(splitPositionLabel.style,{fontSize:'11px',fontWeight:'600',color:'#554839',minWidth:'30px',textAlign:'center'});
-  splitPositionRange.addEventListener('input',()=>{splitPositionLabel.textContent=splitPositionRange.value+'%'});
-  splitRoomButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可拆分房间');const b=window.ArdayHouseEditor.roomRect(room),axis=splitAxisSelect.value,ratio=Number(splitPositionRange.value)/100,at=axis==='x'?b.minX+(b.maxX-b.minX)*ratio:b.minZ+(b.maxZ-b.minZ)*ratio,result=arday3D.houseEditor.splitRoom(room.id,axis,at);if(!result.ok)toast(result.reason);else{renderFloorButtons();toast('已按'+splitPositionRange.value+'%位置拆分房间')}};
-  mergeRoomButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可合并房间');const b=window.ArdayHouseEditor.roomRect(room),adjacent=s.house.floors.flatMap(f=>f.rooms||[]).find(other=>other.id!==room.id&&other.floorId===room.floorId&&other.legacySceneKey===room.legacySceneKey&&(()=>{const x=window.ArdayHouseEditor.roomRect(other);return Math.abs(x.maxX-b.minX)<.001||Math.abs(b.maxX-x.minX)<.001||Math.abs(x.maxZ-b.minZ)<.001||Math.abs(b.maxZ-x.minZ)<.001})());if(!adjacent)return toast('没有可合并的相邻房间');const result=arday3D.houseEditor.mergeRooms(room.id,adjacent.id);if(!result.ok)toast(result.reason);else{renderFloorButtons();toast('房间已合并')}};
-  const wallStartX=document.createElement('input'),wallStartZ=document.createElement('input'),wallEndX=document.createElement('input'),wallEndZ=document.createElement('input'),drawWallButton=document.createElement('button');wallStartX.id='houseWallStartX';wallStartZ.id='houseWallStartZ';wallEndX.id='houseWallEndX';wallEndZ.id='houseWallEndZ';
-  [[wallStartX,'起点 X','0'],[wallStartZ,'起点 Z','-3.8'],[wallEndX,'终点 X','0'],[wallEndZ,'终点 Z','3.8']].forEach(([control,title,value])=>{control.type='number';control.step='0.3';control.value=value;control.title=title;control.setAttribute('aria-label',title);Object.assign(control.style,{width:'62px',height:'30px',border:'1px solid #cbbba7',borderRadius:'7px',background:'#f2e9dc',color:'#554839',fontSize:'11px'})});
-  drawWallButton.type='button';drawWallButton.textContent='绘制墙段';Object.assign(drawWallButton.style,{border:'0',borderRadius:'9px',padding:'7px 9px',fontSize:'11px',background:'#e4d8c7',color:'#554839',touchAction:'manipulation'});
-  drawWallButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可编辑房间');const result=arday3D.houseEditor.addWallSegment(room.id,[wallStartX.value,wallStartZ.value],[wallEndX.value,wallEndZ.value]);if(!result.ok)toast(result.reason);else{renderFloorButtons();toast('已添加自定义墙段')}};
-  const applyWallButton=document.createElement('button');applyWallButton.type='button';applyWallButton.textContent='应用墙段端点';Object.assign(applyWallButton.style,{border:'0',borderRadius:'9px',padding:'7px 9px',fontSize:'11px',background:'#e4d8c7',color:'#554839',touchAction:'manipulation'});applyWallButton.onclick=()=>{if(!wallEditSelect.value)return toast('请先选择墙段');const result=arday3D.houseEditor.updateWallSegment(wallEditSelect.value,[wallStartX.value,wallStartZ.value],[wallEndX.value,wallEndZ.value]);if(!result.ok)toast(result.reason);else{renderFloorButtons();toast('墙段端点已更新')}};
-  const buildHeader=document.createElement('div'),buildTitle=document.createElement('strong'),buildTabs=document.createElement('div');
-  buildHeader.className='house-build-header';buildTitle.textContent='建造工具';
+  createStairButton.onclick=()=>{
+   const floor=s.house?.floors?.find(item=>item.id===activeFloorId),hasUpper=(s.house?.floors||[]).some(item=>Number(item.elevation)>Number(floor?.elevation));
+   if(!hasUpper)return toast('请先增建上层');
+   stairPlacementPending=!stairPlacementPending;
+   createStairButton.textContent=stairPlacementPending?'点击楼板放置':'建造楼梯';
+   toast(stairPlacementPending?'点击楼板上的位置放置楼梯':'已取消楼梯放置');
+  };
+  const buildHeader=document.createElement('div'),buildTitle=document.createElement('strong');
+  const buildPanel=document.createElement('div');buildPanel.className='house-build-panel';
+  buildHeader.className='house-build-header';buildTitle.textContent='装修与建造';
   Object.assign(buildHeader.style,{display:'flex',alignItems:'center',gap:'6px',minHeight:'34px',flexShrink:'0'});
   Object.assign(buildTitle.style,{fontSize:'12px',fontWeight:'700',color:'#594936',marginRight:'auto',whiteSpace:'nowrap'});
   [buildUndoButton,buildRedoButton].forEach(button=>Object.assign(button.style,{minWidth:'48px',minHeight:'34px',padding:'5px 9px',fontSize:'11px'}));
-  buildHeader.append(buildTitle,buildUndoButton,buildRedoButton,pendingPlacementTools);
-  buildTabs.className='house-build-tabs';Object.assign(buildTabs.style,{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:'4px',flexShrink:'0'});
-  const buildPanels={space:document.createElement('div'),furniture:document.createElement('div'),structure:document.createElement('div'),floors:document.createElement('div')};
-  const buildPanelTitles=[['space','墙体与房间'],['furniture','家具与装饰'],['structure','门窗与楼梯'],['floors','楼层与视图']];
-  const activateBuildTab=key=>{Object.entries(buildPanels).forEach(([name,panel])=>panel.style.display=name===key?'flex':'none');buildTabs.querySelectorAll('button').forEach(button=>{const active=button.dataset.buildTab===key;button.setAttribute('aria-pressed',String(active));button.style.background=active?'#8d6d52':'#f2e7d6';button.style.color=active?'#fff':'#594936';button.style.borderColor=active?'#8d6d52':'#ddcbb2'})};
-  buildPanelTitles.forEach(([key,label])=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.buildTab=key;button.setAttribute('aria-pressed','false');Object.assign(button.style,{minWidth:'0',minHeight:'36px',height:'36px',padding:'5px 3px',fontSize:'11px',fontWeight:'650',borderRadius:'9px',flex:'1 1 0',touchAction:'manipulation'});button.onclick=()=>activateBuildTab(key);buildTabs.append(button)});
-  Object.values(buildPanels).forEach(panel=>{panel.className='house-build-panel';Object.assign(panel.style,{display:'none',alignItems:'center',alignContent:'flex-start',flexWrap:'wrap',gap:'5px',minWidth:'0',maxHeight:'112px',overflowY:'auto',overflowX:'hidden',overscrollBehavior:'contain',scrollbarWidth:'none',touchAction:'pan-y'})});
-  buildPanels.space.append(roomEditSelect,createRoomButton,splitAxisSelect,splitPositionRange,splitPositionLabel,splitRoomButton,mergeRoomButton,wallEditSelect,applyWallButton,wallStartX,wallStartZ,wallEndX,wallEndZ,drawWallButton);
-  buildPanels.furniture.append(dyePalette,rotateFurnitureButton,removeFurnitureButton);
-  buildPanels.structure.append(doorDestinationButton,stairEditSelect,applyStairChanges,stairXRange,stairZRange,stairDirection,stairWidthRange,stairRunRange,createStairButton);
-  buildPanels.floors.append(floorTools,createFloorButton);
-  Object.values(buildPanels).forEach(panel=>{const controls=panel.querySelectorAll('button,select,input');controls.forEach(control=>{control.style.pointerEvents='auto';if(control.tagName==='BUTTON'){control.style.minHeight='36px';control.style.padding='6px 9px';control.style.fontSize='11px';control.style.flex='0 0 auto'}})});
-  decorateTools.replaceChildren(buildHeader,buildTabs,...Object.values(buildPanels));
-  Object.assign(decorateTools.style,{left:'8px',right:'8px',top:'8px',bottom:'auto',transform:'none',width:'auto',maxWidth:'none',maxHeight:'min(220px, calc(100% - 16px))',alignItems:'stretch',justifyContent:'flex-start',flexDirection:'column',flexWrap:'nowrap',gap:'6px',padding:'8px',background:'#fff9efed',border:'1px solid #dfcfb8',borderRadius:'14px',boxShadow:'var(--shadow)',boxSizing:'border-box'});
-  ['pointer-events','background','border','box-shadow','padding','left','right','top','bottom','transform','z-index'].forEach((property)=>{const values={'pointer-events':'auto','background':'#fff9efed','border':'1px solid #dfcfb8','box-shadow':'var(--shadow)','padding':'8px','left':'8px','right':'8px','top':'8px','bottom':'auto','transform':'none','z-index':'96'};decorateTools.style.setProperty(property,values[property],'important')});
-  activateBuildTab('space');stage.appendChild(decorateTools);renderFloorButtons();
+  buildTitle.textContent='建造';
+  Object.assign(buildTitle.style,{fontSize:'11px',fontWeight:'700',color:'#594936',marginRight:'2px',whiteSpace:'nowrap'});
+  [buildUndoButton,buildRedoButton].forEach(button=>Object.assign(button.style,{minWidth:'34px',minHeight:'34px',width:'34px',padding:'0',fontSize:'14px',borderRadius:'9px'}));
+  createFloorButton.textContent='+ 楼层';createStairButton.textContent='+ 楼梯';
+  Object.assign(buildHeader.style,{gap:'5px',minHeight:'34px'});
+  buildHeader.replaceChildren(buildTitle,floorTools,createFloorButton,deleteFloorButton,createStairButton,buildUndoButton,buildRedoButton,rotateFurnitureButton,removeFurnitureButton,doorDestinationButton,dyePalette,pendingPlacementTools);
+  Object.assign(buildPanel.style,{display:'none',alignItems:'center',gap:'4px',minWidth:'0'});
+  // Furniture remains manipulated in-place. Object-specific actions are not
+  // part of the permanent construction toolbar.
+  decorateTools.replaceChildren(buildHeader);
+  Object.assign(decorateTools.style,{left:'10px',right:'auto',top:'10px',bottom:'auto',transform:'none',width:'auto',maxWidth:'min(430px, calc(100% - 20px))',maxHeight:'48px',alignItems:'center',justifyContent:'flex-start',flexDirection:'row',flexWrap:'nowrap',gap:'4px',padding:'5px 7px',background:'#fff9efed',border:'1px solid #dfcfb8',borderRadius:'12px',boxShadow:'var(--shadow)',boxSizing:'border-box'});
+  ['pointer-events','background','border','box-shadow','padding','left','right','top','bottom','transform','z-index'].forEach((property)=>{const values={'pointer-events':'auto','background':'#fff9efed','border':'1px solid #dfcfb8','box-shadow':'var(--shadow)','padding':'5px 7px','left':'10px','right':'auto','top':'10px','bottom':'auto','transform':'none','z-index':'96'};decorateTools.style.setProperty(property,values[property],'important')});
+  stage.appendChild(decorateTools);renderFloorButtons();
   stage.classList.add('three-ready');resize();setRoom('living');updateActivity(s.currentActivity||'idle');
   if(window.ResizeObserver){arday3D.ro=new ResizeObserver(resize);arday3D.ro.observe(stage)}window.addEventListener('resize',resize);
   arday3D.raf=requestAnimationFrame(frame);return true;
