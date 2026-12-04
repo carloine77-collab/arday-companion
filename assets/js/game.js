@@ -2984,8 +2984,8 @@ function initArday3D(){
   function climbStair(stairId,direction='up'){
    const route=arday3D?.houseEditor?.traverseStair?.(stairId,direction);if(!route?.ok)return false;
    const floor=s.house.floors.find(x=>x.id===activeFloorId),startY=Number(floor?.elevation)||0,stair=route.stair,up=direction!=='down';
-   person.position.set(Number(stair.origin?.[0])||0,startY,(Number(stair.origin?.[2])||0)+(up?1:-1)*Number(stair.run)/2);
-   target.set(...route.target);pose='walk';basePose='idle';activeActivity='stairs';walkRoute=[];walkIndex=0;setActiveFloor(route.floorId);return true;
+   setActiveFloor(route.floorId);person.position.set(Number(stair.origin?.[0])||0,startY,(Number(stair.origin?.[2])||0)+(up?1:-1)*Number(stair.run)/2);
+   target.set(...route.target);pose='walk';basePose='idle';activeActivity='stairs';walkRoute=[];walkIndex=0;return true;
   }
   function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
   const furnitureRegistry=[];
