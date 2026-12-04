@@ -459,3 +459,15 @@ body.standalone .app{padding-top:calc(12px + env(safe-area-inset-top))}
 
 
 /* Legacy four-tab construction UI styles removed. */
+
+
+/* Compact mode selector and action-driven first-use tutorials. */
+.edit-mode-switch{position:absolute;left:50%;top:9px;transform:translateX(-50%);z-index:112;display:flex;align-items:center;gap:3px;padding:4px;border:1px solid #d9c5a8;border-radius:13px;background:#fff9efed;box-shadow:0 3px 12px #49351f20;pointer-events:auto;}
+.edit-mode-switch[hidden],.edit-tutorial[hidden]{display:none!important}
+.edit-mode-switch button{min-width:58px;min-height:36px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:#715b45;font-size:12px;font-weight:700;touch-action:manipulation;}
+.edit-mode-switch button[aria-pressed="true"]{background:#765b42;color:#fff8ed;box-shadow:0 2px 5px #4c39251c;}
+.edit-tutorial{position:absolute;left:10px;top:58px;z-index:111;display:flex;align-items:center;gap:9px;max-width:min(270px,calc(100% - 20px));min-height:42px;padding:8px 9px 8px 12px;border:1px solid #d9c5a8;border-radius:12px;background:#fff9efed;color:#594735;box-shadow:0 3px 12px #49351f20;pointer-events:auto;}
+.edit-tutorial small{flex:0 0 auto;color:#9b8065;font-size:10px;font-variant-numeric:tabular-nums;}
+.edit-tutorial strong{min-width:0;font-size:12px;line-height:1.35;font-weight:700;}
+.edit-tutorial button{flex:0 0 auto;min-height:29px;padding:0 9px;border:1px solid #dfcfb8;border-radius:8px;background:#f0e5d5;color:#745a40;font-size:10px;touch-action:manipulation;}
+@media(max-width:430px){.edit-mode-switch{top:7px;gap:2px;padding:3px}.edit-mode-switch button{min-width:53px;min-height:34px;padding:0 9px;font-size:11px}.edit-tutorial{top:51px;left:7px;max-width:calc(100% - 14px);gap:7px;padding:7px 8px 7px 10px}.edit-tutorial strong{font-size:11px}}
