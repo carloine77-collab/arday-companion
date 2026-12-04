@@ -121,9 +121,29 @@ function create(house,placed=[],onCommit=()=>{}){
  };
  function updateCanonicalRoomBoundary(floor,room,oldBounds,nextBounds,side){
   const axis=side==='left'||side==='right'?0:1,oldValue=side==='back'?oldBounds.minZ:side==='front'?oldBounds.maxZ:side==='left'?oldBounds.minX:oldBounds.maxX,newValue=side==='back'?nextBounds.minZ:side==='front'?nextBounds.maxZ:side==='left'?nextBounds.minX:nextBounds.maxX;
-  const movePoint=point=>{if(Math.abs(finite(point[axis])-oldValue)<EPS)point[axis]=newValue};
-  for(const segment of floor.wallSegments||[])if(segment.roomId===room.id){if(Array.isArray(segment.start))movePoint(segment.start);if(Array.isArray(segment.end))movePoint(segment.end)}
-  for(const surface of floor.floorSurfaces||[])if(surface.roomId===room.id&&Array.isArray(surface.polygon)&&surface.polygon.length>=3){const values=surface.polygon.map(point=>finite(point[axis])),surfaceEdge=side==='back'||side==='left'?Math.min(...values):Math.max(...values);if(Math.abs(surfaceEdge-oldValue)>FLOOR_MODULE_GRID*.75)continue;let changed=false;for(const point of surface.polygon){if(Math.abs(finite(point[axis])-surfaceEdge)<EPS){point[axis]=newValue;changed=true}}if(changed)surface.geometryEdited=true}
+  const movedNodes=new Map(),movedPoints=[];
+  for(const segment of floor.wallSegments||[])if(segment.roomId===room.id)for(const key of ['start','end']){
+   const point=segment[key];if(!Array.isArray(point)||Math.abs(finite(point[axis])-oldValue)>=EPS)continue;
+   const oldPoint=point.slice(),nodeId=segment[key+'NodeId'];point[axis]=newValue;movedPoints.push(oldPoint);
+   if(nodeId)movedNodes.set(nodeId,oldPoint);
+  }
+  // Shared topology nodes can be referenced by walls owned by adjacent rooms.
+  // Move all segments attached to a changed node before topology is rebuilt.
+  if(movedNodes.size)for(const segment of floor.wallSegments||[])for(const key of ['start','end']){
+   const oldPoint=movedNodes.get(segment[key+'NodeId']),point=segment[key];
+   if(!oldPoint||!Array.isArray(point))continue;
+   movedPoints.push(point.slice());point[axis]=newValue;
+  }
+  for(const surface of floor.floorSurfaces||[])if(Array.isArray(surface.polygon)&&surface.polygon.length>=3){
+   const ownSurface=surface.roomId===room.id,values=ownSurface?surface.polygon.map(point=>finite(point[axis])):[],surfaceEdge=ownSurface?(side==='back'||side==='left'?Math.min(...values):Math.max(...values)):NaN;
+   let changed=false;
+   for(const point of surface.polygon){
+    const onOwnBoundary=ownSurface&&Math.abs(surfaceEdge-oldValue)<=FLOOR_MODULE_GRID*.75&&Math.abs(finite(point[axis])-surfaceEdge)<EPS;
+    const onSharedNode=movedPoints.some(oldPoint=>Math.hypot(finite(point[0])-finite(oldPoint[0]),finite(point[1])-finite(oldPoint[1]))<EPS);
+    if(onOwnBoundary||onSharedNode){point[axis]=newValue;changed=true}
+   }
+   if(changed)surface.geometryEdited=true;
+  }
  }
  function resizeEdge(roomId,side,delta){
   if(!sides.includes(side))return {ok:false,reason:'未知墙面'};
