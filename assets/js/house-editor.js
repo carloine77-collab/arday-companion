@@ -11,7 +11,7 @@ const findRoom=(house,roomId)=>{for(const floor of house?.floors||[]){const room
 function roomRect(room){
  const polygons=Array.isArray(room?.topologyPolygons)&&room.topologyPolygons.length?room.topologyPolygons:[room?.topologyPolygon].filter(polygon=>Array.isArray(polygon)&&polygon.length>=3),points=polygons.flat();
  if(points.length>=3){const xs=points.map(point=>finite(point[0])),zs=points.map(point=>finite(point[1]));return {minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}}
- const o=room.origin||[0,0,0],w=finite(room.footprint?.width,10.8),d=finite(room.footprint?.depth,8.4);
+ const o=room.origin||[0,0,0],w=finite(room.footprint?.width,7.2),d=finite(room.footprint?.depth,7.2);
  return {minX:finite(o[0])-w/2,maxX:finite(o[0])+w/2,minZ:finite(o[2])-d/2,maxZ:finite(o[2])+d/2};
 }
 function gridTileCount(bounds,module=FLOOR_MODULE_GRID){
@@ -343,7 +343,7 @@ function create(house,placed=[],onCommit=()=>{}){
    const found=findRoom(h,roomId);if(!found)return '找不到天花板所属房间';
    const ceiling=found.floor.ceilings?.find(item=>item.id===found.room.ceilingId||item.roomId===roomId);
    if(!ceiling||ceiling.suppressedByUser)return '当前天花板不存在';
-   const center=ceiling.center||[0,4.78,0],size=ceiling.size||[10.8,.12,8.4],axis=side==='left'||side==='right'?0:2,min=side==='left'||side==='back',half=size[axis]/2,current=center[axis]+(min?-half:half),delta=Math.round((finite(worldCoordinate)-current)/GRID)*GRID,nextSize=size[axis]+(min?-delta:delta);
+   const center=ceiling.center||[0,4.78,0],size=ceiling.size||[7.2,.12,7.2],axis=side==='left'||side==='right'?0:2,min=side==='left'||side==='back',half=size[axis]/2,current=center[axis]+(min?-half:half),delta=Math.round((finite(worldCoordinate)-current)/GRID)*GRID,nextSize=size[axis]+(min?-delta:delta);
    if(nextSize<MIN_SPAN)return '天花板边长不能小于 '+MIN_SPAN;
    ceiling.center=center.slice();ceiling.center[axis]+=delta/2;ceiling.size=size.slice();ceiling.size[axis]=nextSize;return true;
   });
@@ -466,7 +466,7 @@ function mergeRooms(roomAId,roomBId){
    const floorId=id('floor'),step=window.ArdayHouseData?.floorStep?.(top)||height+.2,floor={id:floorId,name:name||((floors.length+1)+'层'),elevation:finite(top.elevation)+step,wallHeight:height,rooms:[],walls:[],floorSlabs:[],ceilings:[],openings:[],objects:[]};
    floors.push(floor);
    source.rooms.forEach(old=>{
-    const room=createRoomRecord(floor,old.name,[finite(old.origin?.[0]),0,finite(old.origin?.[2])],finite(old.footprint?.width,10.8),finite(old.footprint?.depth,8.4),{roomStackId:old.roomStackId||old.id,wallColor:old.wallColor,floorColor:old.floorColor});
+    const room=createRoomRecord(floor,old.name,[finite(old.origin?.[0]),0,finite(old.origin?.[2])],finite(old.footprint?.width,7.2),finite(old.footprint?.depth,7.2),{roomStackId:old.roomStackId||old.id,wallColor:old.wallColor,floorColor:old.floorColor});
     room.layoutMode=old.layoutMode==='rectilinear'?'rectilinear':'rectilinear';
    });
    h.floors=floors;window.ArdayHouseData?.linkCeilingSurfaces?.(h);return true;
