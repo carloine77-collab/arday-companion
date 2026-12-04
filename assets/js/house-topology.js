@@ -16,7 +16,7 @@ function segmentOf(wall,segment,nodes){
 }
 function importLegacyWalls(floor){
  const nodeMap=new Map(),segments=[];
- const nodeFor=point=>{const x=Math.round(point[0]/SNAP)*SNAP,z=Math.round(point[1]/SNAP)*SNAP,key=keyPoint([x,z]);let node=nodeMap.get(key);if(!node){node={id:'node-'+cleanId(key),x,z,position:[x,z],wallSegmentIds:[]};nodeMap.set(key,node)}return node};
+ const nodeFor=point=>{const x=Number((Math.round(point[0]/SNAP)*SNAP).toFixed(3)),z=Number((Math.round(point[1]/SNAP)*SNAP).toFixed(3)),key=keyPoint([x,z]);let node=nodeMap.get(key);if(!node){node={id:'node-'+cleanId(key),x,z,position:[x,z],wallSegmentIds:[]};nodeMap.set(key,node)}return node};
  for(const wall of floor.walls||[]){if(!wall||wall.suppressedBySharedBoundary||wall.suppressedByUser)continue;
   const list=Array.isArray(wall.segments)&&wall.segments.length?wall.segments:[wall];
   list.forEach((part,index)=>{const line=segmentOf(wall,part,floor.nodes);if(!line||Math.hypot(line.end[0]-line.start[0],line.end[1]-line.start[1])<SNAP)return;
@@ -48,11 +48,12 @@ function importLegacySurfaces(floor,previousFloor){
 
 function projectCanonicalWalls(floor){
  const groups=new Map();for(const segment of floor.wallSegments||[]){const key=segment.sourceWallId||segment.id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(segment)}
- floor.walls=[...groups.entries()].map(([wallId,items])=>{
+ const tombstones=(floor.walls||[]).filter(wall=>wall?.suppressedByUser||wall?.suppressedBySharedBoundary);floor.walls=[...groups.entries()].map(([wallId,items])=>{
   const first=items[0],height=finite(first.height,floor.wallHeight||4.8),thickness=finite(first.thickness,.2),segments=items.map(segment=>{const a=segment.start,b=segment.end,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);return {id:segment.id,sourceWallId:wallId,start:a.slice(),end:b.slice(),center:[(a[0]+b[0])/2,height/2,(a[1]+b[1])/2],size:[length,height,finite(segment.thickness,thickness)],rotationY:Math.atan2(-dz,dx)}}),xs=items.flatMap(x=>[x.start[0],x.end[0]]),zs=items.flatMap(x=>[x.start[1],x.end[1]]),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs),side=first.legacySide||'custom',single=items.length===1,segmentMode=single?(first.segmentMode||'generated'):'custom';
   const center=single?segments[0].center:[(minX+maxX)/2,height/2,(minZ+maxZ)/2],size=single?(Math.abs(segments[0].end[0]-segments[0].start[0])>=Math.abs(segments[0].end[1]-segments[0].start[1])?[segments[0].size[0],height,thickness]:[thickness,height,segments[0].size[0]]):[Math.max(thickness,maxX-minX),height,Math.max(thickness,maxZ-minZ)];
   return {id:wallId,roomId:first.roomId||null,side,center,size,segmentMode,segments:segmentMode==='custom'?segments:[],material:first.material||null};
  });
+ const projectedIds=new Set(floor.walls.map(wall=>wall.id));for(const wall of tombstones)if(!projectedIds.has(wall.id))floor.walls.push(wall);
 }
 function projectCanonicalSurfaces(floor){
  floor.floorSlabs=(floor.floorSurfaces||[]).map(surface=>{
@@ -78,7 +79,7 @@ function build(floor){
   else{for(const p of [A.start,A.end])if(onSegment(p,B))sources[j].breaks.push(parameter(p,B));for(const p of [B.start,B.end])if(onSegment(p,A))sources[i].breaks.push(parameter(p,A))}
  }
  const points=new Map(),edges=new Map();
- const nodeFor=p=>{const x=Math.round(p[0]/SNAP)*SNAP,z=Math.round(p[1]/SNAP)*SNAP,k=keyPoint([x,z]);if(!points.has(k))points.set(k,{id:'node-'+cleanId(k),x,z,edgeIds:[]});return points.get(k)};
+ const nodeFor=p=>{const x=Number((Math.round(p[0]/SNAP)*SNAP).toFixed(3)),z=Number((Math.round(p[1]/SNAP)*SNAP).toFixed(3)),k=keyPoint([x,z]);if(!points.has(k))points.set(k,{id:'node-'+cleanId(k),x,z,edgeIds:[]});return points.get(k)};
  for(const source of sources){const values=[...new Set(source.breaks.map(t=>Math.max(0,Math.min(1,t))).sort((x,y)=>x-y))];for(let i=0;i<values.length-1;i++){
   const t0=values[i],t1=values[i+1],line=source.line,at=t=>[line.start[0]+(line.end[0]-line.start[0])*t,line.start[1]+(line.end[1]-line.start[1])*t],a=nodeFor(at(t0)),b=nodeFor(at(t1));if(a.id===b.id)continue;
   const key=edgeKey(a.id,b.id);let edge=edges.get(key);if(!edge){edge={id:'edge-'+cleanId(key),a:a.id,b:b.id,wallIds:[],roomIds:[],sourceKinds:[],sourceSegments:[]};edges.set(key,edge);a.edgeIds.push(edge.id);b.edgeIds.push(edge.id)}
