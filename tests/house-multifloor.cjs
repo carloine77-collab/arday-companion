@@ -188,12 +188,12 @@ test("free wall segments preserve chosen endpoints and reject crossing walls", (
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   const room = house.floors[0].rooms.find(item => item.id === "living");
-  const added = editor.addWallSegment(room.id, [0, -3.8], [0, 3.8]);
+  const added = editor.addWallSegment(room.id, [0, -3], [0, 3]);
   assert.equal(added.ok, true);
   const custom = house.floors[0].walls.find(wall => wall.roomId === room.id && wall.side === "custom");
   assert.ok(custom);
-  assert.deepEqual(Array.from(custom.segments[0].start), [0.6, -4.2]);
-  assert.deepEqual(Array.from(custom.segments[0].end), [0.6, 4.2]);
+  assert.deepEqual(Array.from(custom.segments[0].start), [0.6, -3]);
+  assert.deepEqual(Array.from(custom.segments[0].end), [0.6, 3]);
   const crossing = editor.addWallSegment(room.id, [-2, 0], [2, 0]);
   assert.equal(crossing.ok, false);
   assert.match(crossing.reason, /交叉/);
@@ -210,10 +210,10 @@ test("custom wall segments can be edited and removed with history support", () =
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   const room = house.floors[0].rooms.find(item => item.id === "living");
-  assert.equal(editor.addWallSegment(room.id, [0, -3.8], [0, 3.8]).ok, true);
+  assert.equal(editor.addWallSegment(room.id, [0, -3], [0, 3]).ok, true);
   const wall = house.floors[0].walls.find(item => item.roomId === room.id && item.side === "custom");
   const wallId = wall.id;
-  assert.equal(editor.updateWallSegment(wallId, [2, -3.8], [2, 3.8]).ok, true);
+  assert.equal(editor.updateWallSegment(wallId, [2, -3], [2, 3]).ok, true);
   const updatedWall = house.floors[0].walls.find(item => item.id === wallId);
   assert.equal(updatedWall.segments[0].center[0], 1.8);
   assert.equal(editor.deleteWallSegment(wallId).ok, true);
@@ -246,7 +246,7 @@ test("free wall placement rejects intersections with placed furniture", () => {
   const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
-  const result = editor.addWallSegment("living", [-2.5, -1], [-2.5, 1]);
+  const result = editor.addWallSegment("living", [-3, -1], [-3, 1], 4.8, .4);
   assert.equal(result.ok, false);
   assert.match(result.reason, /家具/);
   assert.equal(house.floors[0].walls.some(wall => wall.side === "custom"), false);
@@ -284,7 +284,7 @@ test("resizing a room cannot strand a custom wall outside its new bounds", () =>
   const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
-  assert.equal(editor.addWallSegment("living", [4.8, -2], [4.8, 2]).ok, true);
+  assert.equal(editor.addWallSegment("living", [5.4, -2], [5.4, 2]).ok, true);
   const result = editor.resizeEdge("living", "right", -1.2);
   assert.equal(result.ok, false);
   assert.match(result.reason, /自定义墙段/);
