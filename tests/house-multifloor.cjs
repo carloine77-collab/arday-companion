@@ -629,6 +629,21 @@ test("floor picking resolves nearest semantic hit and reveals handles immediatel
  assert.match(game,/selectedFloorSlabSelected=true;[\s\S]{0,120}updateResizeHandles\(\);advanceEditTutorial\('build-floor-selected'\)/);
 });
 
+test("moving a shared room-boundary node also moves attached walls owned by another room",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living");
+ const boundary=floor.wallSegments.find(segment=>segment.roomId===room.id&&segment.legacySide==="back");
+ assert.ok(boundary&&boundary.startNodeId);
+ const originalBounds=context.ArdayHouseEditor.roomRect(room),nodeId=boundary.startNodeId,oldPoint=boundary.start.slice(),adjacentId="adjacent-shared-node-wall";
+ floor.wallSegments.push({id:adjacentId,sourceSegmentId:adjacentId,sourceT0:0,sourceT1:1,floorId:floor.id,start:oldPoint.slice(),end:[oldPoint[0]-1.2,oldPoint[1]],startNodeId:nodeId,endNodeId:"adjacent-shared-node-end",sourceWallId:adjacentId,roomId:null,legacySide:"custom",kind:"custom",height:4.8,thickness:.2});
+ const editor=context.ArdayHouseEditor.create(house,state.placed);
+ assert.equal(editor.moveWall(room.id,"back",originalBounds.minZ-1.2).ok,true);
+ let linked=floor.wallSegments.find(segment=>segment.id===adjacentId);
+ assert.ok(Math.abs(linked.start[1]-(originalBounds.minZ-1.2))<.001);
+ assert.equal(editor.moveWall(room.id,"back",originalBounds.minZ).ok,true);
+ linked=floor.wallSegments.find(segment=>segment.id===adjacentId);
+ assert.ok(Math.abs(linked.start[1]-originalBounds.minZ)<.001);
+});
+
 test("floor module is four base cells and wall resizing moves the attached floor boundary",()=>{
  const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),surface=floor.floorSurfaces.find(item=>item.roomId===room.id);
  const editor=context.ArdayHouseEditor.create(house,state.placed);
