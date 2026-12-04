@@ -900,6 +900,13 @@ test("floor controls remain in the lower-left strip with wall tool before the ad
 });
 
  
+test("starter living-room door keeps a direct route to the public hall",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(game,/destination:'hall',wallSide:'right',wallOffset:\.45,x:3\.36/);
+ assert.match(game,/enterRoomFromDoor\(item\.destination\|\|\(stack==='living'\?'hall':'living'\)\)/);
+ assert.match(game,/if\(item\.isDoor&&item\.destination\)saved\.destination=item\.destination/);
+});
+
 test("legacy initial room walls are trimmed to perpendicular wall centerlines",()=>{
  const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),bounds=context.ArdayHouseEditor.roomRect(room);
  for(const side of ["back","front"]){
