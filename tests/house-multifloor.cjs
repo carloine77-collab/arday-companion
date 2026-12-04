@@ -16,11 +16,18 @@ function createFreshState() {
   return {
     placed: [
       { id: "legacy-sofa", name: "沙发", room: "living", x: -2.5, y: 0, z: 0.3 },
-      { id: "legacy-window", name: "窗户", room: "living", x: -2.7, y: 1.8, z: -3.9, wallSide: "back", wallOffset: -2.7 }
+      { id: "legacy-window", name: "窗户", room: "living", x: -2.7, y: 1.8, z: -3.9, wallSide: "back", wallOffset: -2.7 },
+      { id: "obsolete-bedroom-sofa", name: "沙发", room: "bedroom", x: -2.5, y: 0, z: 0.3 }
     ],
-    house: {}
+    house: { schemaVersion: 6, floors: [{ id: "floor-1", rooms: ["living", "bedroom", "kitchen", "bathroom"].map(id => ({ id, roomStackId: id, origin: [0, 0, 0], footprint: { width: 10.8, depth: 8.4 } })) }] }
   };
 }
+
+test("new save namespace does not read or write the retired save key", () => {
+  const source = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
+  assert.match(source, /arday-save-v3/);
+  assert.doesNotMatch(source, /arday-save-v2/);
+});
 
 test("service worker shell remains valid JavaScript", () => {
   const source = fs.readFileSync(path.join(process.cwd(), "service-worker.js"), "utf8");
@@ -37,6 +44,7 @@ test("fresh house initialization creates one canonical room and discards old par
   assert.equal(house.floors[0].rooms.some(room => room.layoutMode === "isolated-overlay"), false);
   assert.equal(house.objects.some(item => item.id === "legacy-sofa" && item.roomId === "living"), true);
   assert.equal(state.placed.length, 2);
+  assert.equal(state.placed.some(item => item.id === 'obsolete-bedroom-sofa'), false);
 });
 
 test("second, third and additional floors are generated with linked rooms and valid elevations", () => {
