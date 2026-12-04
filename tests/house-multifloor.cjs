@@ -969,6 +969,8 @@ test("architectural walls do not cast hard shadow-map polygons and static sun sh
 test("floor controls remain in the lower-left strip with wall tool before the add-floor control",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  const css=fs.readFileSync(path.join(process.cwd(),"assets/css/game-panels.css"),"utf8");
+ const layout=fs.readFileSync(path.join(process.cwd(),"assets/css/layout-system.css"),"utf8");
+ const sw=fs.readFileSync(path.join(process.cwd(),"service-worker.js"),"utf8");
  const html=fs.readFileSync(path.join(process.cwd(),"index.html"),"utf8");
  assert.match(game,/buildFloorSwitch\.append\(floorDisplayButton,wallCreationButton,createFloorButton\)/);
  assert.match(css,/\.house-build-action-tools\{position:absolute!important;left:12px!important;right:auto!important;top:auto!important;bottom:12px!important;/);
@@ -986,7 +988,13 @@ assert.match(css,/\.house-payment-dialog:before/);
  assert.ok(game.includes("if(e.type==='pointerup'&&!state.custom&&!state.floorResize)"), 'wall billing must flush the final pointerup coordinate instead of relying only on throttled pointermove events');
  assert.ok(game.includes("document.body.appendChild(overlay)"), 'payment dialog must escape the stage stacking and clipping context');
  assert.match(css,/position:fixed!important/);
- assert.match(html,/game-panels\.css\?v=20261205-payment-dialog-cachefix2/);
+ assert.match(html,/game-panels\\.css\\?v=20261205-payment-modal-fix1/);
+ assert.match(html,/layout-system\\.css\\?v=20261205-payment-modal-fix1/);
+ assert.match(sw,/arday-shell-v497-payment-modal-fix1/);
+ assert.match(sw,/layout-system\\.css\\?v=20261205-payment-modal-fix1/);
+ assert.match(layout,/body > \\.house-payment-backdrop\\s*\\{[\\s\\S]*z-index: 2147483647 !important/);
+ assert.match(layout,/footer\\.bottom\\s*\\{\\s*z-index: 2147483000 !important/);
+ assert.match(layout,/body > \\.house-payment-backdrop > \\.house-payment-dialog\\s*\\{[\\s\\S]*background: linear-gradient/);
  assert.ok(game.includes("kicker.textContent='建筑施工结算'"), 'payment dialog labels must match the Chinese game UI');
 
  assert.ok(game.includes("measure='polygon'"), 'floor-vertex edits retain polygon-area billing');
