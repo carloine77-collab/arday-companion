@@ -506,5 +506,5 @@ function mergeRooms(roomAId,roomBId){
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
  return {resizeEdge,moveWall,moveOpening,moveObject,addWallSegment,updateWallSegment,deleteWallSegment,deleteFloorSlab,restoreFloorSlab,setFloorSlabEdge,setCeilingEdge,createRoom,createFloor,deleteFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
 }
-window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,grid:GRID};
+window.ArdayHouseEditor={create,roomGeometryBounds,roomSurface,grid:GRID};
 })();
