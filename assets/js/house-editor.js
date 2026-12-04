@@ -13,6 +13,28 @@ function roomRect(room){
  const o=room.origin||[0,0,0],w=finite(room.footprint?.width,10.8),d=finite(room.footprint?.depth,8.4);
  return {minX:finite(o[0])-w/2,maxX:finite(o[0])+w/2,minZ:finite(o[2])-d/2,maxZ:finite(o[2])+d/2};
 }
+function gridSegments(polygons,step=GRID){
+ const valid=(polygons||[]).filter(poly=>Array.isArray(poly)&&poly.length>=3&&poly.every(p=>Array.isArray(p)&&Number.isFinite(Number(p[0]))&&Number.isFinite(Number(p[1]))));
+ const segments=[],seen=new Set(),spacing=Math.max(.05,finite(step,GRID));
+ for(const polygon of valid){
+  const xs=polygon.map(p=>finite(p[0])),zs=polygon.map(p=>finite(p[1])),bounds={minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)};
+  const add=(a,b)=>{if(Math.hypot(b[0]-a[0],b[1]-a[1])<.015)return;const p=a.map(v=>Number(v.toFixed(4))),q=b.map(v=>Number(v.toFixed(4))),key=[p.join(','),q.join(',')].sort().join('|');if(seen.has(key))return;seen.add(key);segments.push([p,q])};
+  const vertical=x=>{
+   const hits=[];
+   for(let i=0;i<polygon.length;i++){const a=polygon[i],b=polygon[(i+1)%polygon.length],ax=finite(a[0]),bx=finite(b[0]);if((ax<=x&&bx>x)||(bx<=x&&ax>x)){const t=(x-ax)/(bx-ax);hits.push(finite(a[1])+(finite(b[1])-finite(a[1]))*t)}}
+   hits.sort((a,b)=>a-b);for(let i=0;i+1<hits.length;i+=2)add([x,hits[i]],[x,hits[i+1]]);
+  };
+  const horizontal=z=>{
+   const hits=[];
+   for(let i=0;i<polygon.length;i++){const a=polygon[i],b=polygon[(i+1)%polygon.length],az=finite(a[1]),bz=finite(b[1]);if((az<=z&&bz>z)||(bz<=z&&az>z)){const t=(z-az)/(bz-az);hits.push(finite(a[0])+(finite(b[0])-finite(a[0]))*t)}}
+   hits.sort((a,b)=>a-b);for(let i=0;i+1<hits.length;i+=2)add([hits[i],z],[hits[i+1],z]);
+  };
+  for(let x=Math.ceil((bounds.minX-1e-7)/spacing)*spacing;x<=bounds.maxX+1e-7;x+=spacing)vertical(x);
+  for(let z=Math.ceil((bounds.minZ-1e-7)/spacing)*spacing;z<=bounds.maxZ+1e-7;z+=spacing)horizontal(z);
+ }
+ return segments;
+}
+
 function rebuildRoomGeometry(floor,room){
  const bounds=roomRect(room),height=finite(floor.wallHeight,4.8),specs={back:[[bounds.minX,bounds.minZ],[bounds.maxX,bounds.minZ]],front:[[bounds.minX,bounds.maxZ],[bounds.maxX,bounds.maxZ]],left:[[bounds.minX,bounds.minZ],[bounds.minX,bounds.maxZ]],right:[[bounds.maxX,bounds.minZ],[bounds.maxX,bounds.maxZ]]};
  room.bounds={minX:bounds.minX-finite(room.origin?.[0]),maxX:bounds.maxX-finite(room.origin?.[0]),minZ:bounds.minZ-finite(room.origin?.[2]),maxZ:bounds.maxZ-finite(room.origin?.[2])};
@@ -23,9 +45,12 @@ function rebuildRoomGeometry(floor,room){
   floor.wallSegments.push({id:segmentId,sourceSegmentId:segmentId,sourceT0:0,sourceT1:1,floorId:floor.id,start:start.slice(),end:end.slice(),startNodeId:null,endNodeId:null,sourceWallId:wallId,roomId:room.id,legacySide:side,segmentMode:'generated',kind:'generated',height,thickness:.2,material:previous?.material||null,suppressedBySharedBoundary:!!previous?.suppressedBySharedBoundary});
   room.wallIds=Array.isArray(room.wallIds)?room.wallIds:[];if(!room.wallIds.includes(wallId))room.wallIds.push(wallId);
  }
- const surface=floor.floorSurfaces.find(item=>item.legacyRoomId===room.id||item.sourceSlabId===room.floorSlabId),polygon=[[bounds.minX,bounds.minZ],[bounds.maxX,bounds.minZ],[bounds.maxX,bounds.maxZ],[bounds.minX,bounds.maxZ]];
- if(surface){surface.polygon=polygon;surface.elevation=-.14;surface.thickness=.28;surface.geometryEdited=true}
- else floor.floorSurfaces.push({id:'surface-'+room.floorSlabId,sourceSlabId:room.floorSlabId,floorId:floor.id,legacyRoomId:room.id,polygon,elevation:-.14,thickness:.28,structuralRole:'inter-floor-slab',openings:[],geometryEdited:true});
+ const polygons=Array.isArray(room.topologyPolygons)&&room.topologyPolygons.length?room.topologyPolygons.filter(poly=>Array.isArray(poly)&&poly.length>=3):Array.isArray(room.topologyPolygon)&&room.topologyPolygon.length>=3?[room.topologyPolygon]:[[[bounds.minX,bounds.minZ],[bounds.maxX,bounds.minZ],[bounds.maxX,bounds.maxZ],[bounds.minX,bounds.maxZ]]];
+ const matches=floor.floorSurfaces.filter(item=>item.legacyRoomId===room.id||item.sourceSlabId===room.floorSlabId),nextSurfaces=polygons.map((polygon,index)=>{
+  const prior=matches.find(item=>item.topologyFaceIndex===index)||matches[index]||{},sourceSlabId=index===0?room.floorSlabId:(prior.sourceSlabId||room.floorSlabId+'-face-'+index);
+  return {...prior,id:prior.id||'surface-'+sourceSlabId,sourceSlabId,floorId:floor.id,legacyRoomId:room.id,topologyFaceIndex:index,polygon:polygon.map(point=>[finite(point[0]),finite(point[1])]),elevation:-.14,thickness:.28,structuralRole:'inter-floor-slab',openings:Array.isArray(prior.openings)?prior.openings:[],geometryEdited:true};
+ });
+ floor.floorSurfaces=[...floor.floorSurfaces.filter(item=>item.legacyRoomId!==room.id&&item.sourceSlabId!==room.floorSlabId),...nextSurfaces];
  const ceiling=floor.ceilings?.find(item=>item.id===room.ceilingId||item.roomId===room.id);
  if(ceiling){ceiling.center=[(bounds.minX+bounds.maxX)/2,height-.02,(bounds.minZ+bounds.maxZ)/2];ceiling.size=[bounds.maxX-bounds.minX,.12,bounds.maxZ-bounds.minZ]}
 }
@@ -505,7 +530,7 @@ function mergeRooms(roomAId,roomBId){
  function cancelGroup(){if(!groupStart)return {ok:false};const snapshot=groupStart;groupStart=null;restoring=true;applySnapshot(snapshot);restoring=false;return {ok:true}}
  function undo(){if(!history.length)return {ok:false,reason:'没有可撤销的操作'};const current={house:clone(house),placed:clone(placed)},previous=history.pop();future.push(current);restoring=true;applySnapshot(previous);restoring=false;return {ok:true}}
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
- return {resizeEdge,moveWall,moveOpening,moveObject,addWallSegment,updateWallSegment,deleteWallSegment,deleteFloorSlab,restoreFloorSlab,setFloorSlabEdge,moveFloorVertex,setCeilingEdge,createRoom,createFloor,deleteFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
+ return {resizeEdge,moveWall,moveOpening,moveObject,gridSegments,addWallSegment,updateWallSegment,deleteWallSegment,deleteFloorSlab,restoreFloorSlab,setFloorSlabEdge,moveFloorVertex,setCeilingEdge,createRoom,createFloor,deleteFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
 }
-window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,grid:GRID};
+window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,gridSegments,grid:GRID};
 })();
