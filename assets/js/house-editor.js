@@ -62,7 +62,7 @@ function createRoomRecord(floor,name,origin,width,depth,template={}){
 function create(house,placed=[],onCommit=()=>{}){
  const history=[],future=[];let restoring=false,groupStart=null;
  const applySnapshot=snapshot=>{Object.keys(house).forEach(k=>delete house[k]);Object.assign(house,clone(snapshot.house));placed.splice(0,placed.length,...clone(snapshot.placed));onCommit({house,placed,label:'history'})};
- const commit=(label,mutator)=>{
+ const commit=(label,mutator,affectedRoomIds=[])=>{
   const before={house:clone(house),placed:clone(placed)};
   const nextHouse=clone(house),nextPlaced=clone(placed);
   const result=mutator(nextHouse,nextPlaced);
@@ -70,7 +70,8 @@ function create(house,placed=[],onCommit=()=>{}){
   Object.keys(house).forEach(k=>delete house[k]);Object.assign(house,nextHouse);
   placed.splice(0,placed.length,...nextPlaced);
   if(!restoring){if(!groupStart)history.push(before);if(history.length>50)history.shift();future.length=0}
-  onCommit({house,placed,label,preview:!!groupStart});
+  if(groupStart){groupStart.lastLabel=label;groupStart.affectedRoomIds=[...new Set([...(groupStart.affectedRoomIds||[]),...affectedRoomIds])]}
+  onCommit({house,placed,label,preview:!!groupStart,affectedRoomIds,operationLabel:label});
   return {ok:true};
  };
  function resizeEdge(roomId,side,delta){
@@ -84,6 +85,10 @@ function create(house,placed=[],onCommit=()=>{}){
    for(const other of floor.rooms||[]){
     if(other.id===room.id||other.layoutMode==='isolated-overlay'||room.layoutMode==='isolated-overlay')continue;
     const a=roomRect(other);if(b.minX<a.maxX-EPS&&b.maxX>a.minX+EPS&&b.minZ<a.maxZ-EPS&&b.maxZ>a.minZ+EPS)return '墙体移动会与相邻房间重叠';
+   }
+   for(const stair of (h.stairs||[]).filter(stair=>stair.lowerRoomId===roomId||stair.upperRoomId===roomId)){
+    const rotated=[90,270].includes(Number(stair.direction)),hx=(rotated?finite(stair.run,3.6):finite(stair.width,1.2))/2+.15,hz=(rotated?finite(stair.width,1.2):finite(stair.run,3.6))/2,p0=stair.origin||[0,0,0];
+    if(finite(p0[0])-hx<b.minX+EPS||finite(p0[0])+hx>b.maxX-EPS||finite(p0[2])-hz<b.minZ+EPS||finite(p0[2])+hz>b.maxZ-EPS)return '墙体移动会挤压楼梯，请先调整楼梯';
    }
    for(const item of p.filter(x=>x.room===roomId&&!x.wallSide)){
     const x=finite(item.x),z=finite(item.z),halfW=Math.max(.12,finite(item.width,.3)/2),halfD=Math.max(.12,finite(item.depth,.3)/2),angle=finite(item.rotation),extentX=Math.abs(Math.cos(angle))*halfW+Math.abs(Math.sin(angle))*halfD,extentZ=Math.abs(Math.sin(angle))*halfW+Math.abs(Math.cos(angle))*halfD;
@@ -109,7 +114,7 @@ function create(house,placed=[],onCommit=()=>{}){
     if(item.wallSide==='left')item.x=b.minX+.24;if(item.wallSide==='right')item.x=b.maxX-.24;
    });
    return true;
-  });
+  },[roomId]);
  }
  function moveWall(roomId,side,worldCoordinate){
   const found=findRoom(house,roomId);if(!found)return {ok:false,reason:'找不到房间'};
@@ -280,6 +285,7 @@ function create(house,placed=[],onCommit=()=>{}){
   });
  }
  function moveObject(objectId,transform={}){
+  const affectedRoomId=placed.find(item=>item.id===objectId)?.room;
   return commit('move-object',(h,p)=>{
    const item=p.find(x=>x.id===objectId);if(!item)return '找不到家具记录';
    const found=findRoom(h,item.room);if(!found)return '家具所属房间不存在';
@@ -304,7 +310,7 @@ function create(house,placed=[],onCommit=()=>{}){
     item.x=x;item.z=z;item.y=Math.max(0,finite(transform.y,item.y));if(Number.isFinite(Number(transform.rotation)))item.rotation=Number(transform.rotation);
    }
    return true;
-  });
+  },affectedRoomId?[affectedRoomId]:[]);
  }
  function createFloor(sourceFloorId=null,name=null){
   return commit('create-floor',(h)=>{
@@ -439,8 +445,8 @@ function create(house,placed=[],onCommit=()=>{}){
   }
   return {ok:errors.length===0,errors};
  }
- function beginGroup(){if(!groupStart)groupStart={house:clone(house),placed:clone(placed)};return true}
- function endGroup(){if(groupStart){const snapshot=groupStart;groupStart=null;const changed=JSON.stringify(snapshot.house)!==JSON.stringify(house)||JSON.stringify(snapshot.placed)!==JSON.stringify(placed);if(changed){history.push(snapshot);if(history.length>50)history.shift();onCommit({house,placed,label:'group-commit',preview:false})}}return true}
+ function beginGroup(){if(!groupStart)groupStart={house:clone(house),placed:clone(placed),affectedRoomIds:[],lastLabel:null};return true}
+ function endGroup(){if(groupStart){const snapshot=groupStart;groupStart=null;const changed=JSON.stringify(snapshot.house)!==JSON.stringify(house)||JSON.stringify(snapshot.placed)!==JSON.stringify(placed);if(changed){history.push(snapshot);if(history.length>50)history.shift();onCommit({house,placed,label:'group-commit',preview:false,affectedRoomIds:snapshot.affectedRoomIds||[],operationLabel:snapshot.lastLabel})}}return true}
  function cancelGroup(){if(!groupStart)return {ok:false};const snapshot=groupStart;groupStart=null;restoring=true;applySnapshot(snapshot);restoring=false;return {ok:true}}
  function undo(){if(!history.length)return {ok:false,reason:'没有可撤销的操作'};const current={house:clone(house),placed:clone(placed)},previous=history.pop();future.push(current);restoring=true;applySnapshot(previous);restoring=false;return {ok:true}}
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}

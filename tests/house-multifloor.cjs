@@ -352,3 +352,19 @@ test("serialized multi-floor house round-trip preserves stair openings and custo
   assert.equal(restoredHouse.floors[0].walls.filter(wall => wall.side === "custom").length, 1);
   assert.equal(context.ArdayHouseEditor.create(restoredHouse, restoredState.placed).validate().ok, true);
 });
+
+
+test("grouped wall drags report only the affected room for incremental rendering", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const events = [];
+  const editor = context.ArdayHouseEditor.create(house, state.placed, event => events.push(event));
+  editor.beginGroup();
+  assert.equal(editor.moveWall("living", "right", 5.7).ok, true);
+  assert.equal(events.at(-1).preview, true);
+  assert.deepEqual(Array.from(events.at(-1).affectedRoomIds), ["living"]);
+  editor.endGroup();
+  assert.equal(events.at(-1).label, "group-commit");
+  assert.equal(events.at(-1).operationLabel, "resize-room-edge");
+  assert.deepEqual(Array.from(events.at(-1).affectedRoomIds), ["living"]);
+});

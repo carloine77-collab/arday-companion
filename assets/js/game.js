@@ -2769,7 +2769,7 @@ function initArday3D(){
    const floor=s.house?.floors?.find(f=>f.rooms?.some(r=>r.id===roomId)),room=floor?.rooms?.find(r=>r.id===roomId);
    if(!floor||!room)return false;
    const materials=root.userData.architecturalMaterials||{floorMaterial:M(room.floorColor??0xc4a783),wallMaterial:M(room.wallColor??0xd5d1c9),wallColor:room.wallColor??0xd5d1c9};
-   const removeNode=node=>{if(!node)return;node.parent?.remove(node);node.traverse?.(child=>{child.geometry?.dispose?.()})};root.children.filter(node=>node.userData?.architecturalTrim).forEach(removeNode);
+   const removeNode=node=>{if(!node)return;node.parent?.remove(node);node.traverse?.(child=>{child.geometry?.dispose?.();const materials=Array.isArray(child.material)?child.material:[child.material];materials.forEach(material=>{if(material?.userData?.houseOwnedMaterial)material.dispose?.()})})};root.children.filter(node=>node.userData?.architecturalTrim).forEach(removeNode);
    removeNode(root.userData.floorMesh);removeNode(root.userData.ceilingMesh);
    ['backWall','frontWall','leftWall','rightWall','customWallGroup'].forEach(key=>removeNode(root.userData[key]));
    root.position.y=Number(floor.elevation)||0;root.userData.houseFloorId=floor.id;root.userData.houseFloorElevation=root.position.y;root.userData.houseRoomId=room.id;
@@ -2779,7 +2779,7 @@ function initArday3D(){
    if(ceiling){
     const upper=ceiling.sourceSlabId?s.house.floors.flatMap(f=>f.floorSlabs||[]).find(x=>x.id===ceiling.sourceSlabId):null;
     const upperFloor=upper?s.house.floors.find(f=>(f.floorSlabs||[]).some(x=>x.id===upper.id)):null;
-    const mat=M(0xe9e3d8);mat.transparent=true;mat.opacity=.22;mat.depthWrite=false;mat.side=T.DoubleSide;
+    const mat=M(0xe9e3d8);mat.userData.houseOwnedMaterial=true;mat.transparent=true;mat.opacity=.22;mat.depthWrite=false;mat.side=T.DoubleSide;
     root.userData.ceilingMesh=upper?buildFloorSlab(root,upper,mat,'shared-upper-floor-slab-ceiling'):buildArchitecturalBox(root,ceiling,mat,'ceiling-surface');if(upper)root.userData.ceilingMesh.position.y+=(Number(upperFloor?.elevation)||0)-root.position.y;
     root.userData.ceilingMesh.visible=!!decorating&&ceilingDisplayMode==='show';root.userData.ceilingMesh.castShadow=false;root.userData.ceilingMesh.renderOrder=8;
    }
@@ -2791,12 +2791,13 @@ function initArday3D(){
    root.userData.wallMeshes=[];root.userData.wallVisibilityRecords=[];
    for(const side of ['back','front','left','right']){
     const record=wallRecords[side];if(!record)continue;
-    const meshes=buildArchitecturalWall(groups[side],record,side==='back'?base:base.clone(),openings);
+    const wallMaterial=side==='back'?base:base.clone();if(wallMaterial!==base)wallMaterial.userData.houseOwnedMaterial=true;
+    const meshes=buildArchitecturalWall(groups[side],record,wallMaterial,openings);
     root.userData.wallMeshes.push(...meshes);root.userData.wallVisibilityRecords.push({side,container:groups[side],record});
    }
    const customWalls=new T.Group();customWalls.name='build-wall-custom';root.add(customWalls);root.userData.customWallGroup=customWalls;
    for(const record of floor.walls.filter(w=>w.roomId===room.id&&w.side==='custom'&&w.segmentMode==='custom'))for(const segment of record.segments||[]){
-    const mesh=buildArchitecturalBox(customWalls,segment,base.clone(),'custom-wall-segment');mesh.rotation.y=Number(segment.rotationY)||0;root.userData.wallMeshes.push(mesh);
+    const customMaterial=base.clone();customMaterial.userData.houseOwnedMaterial=true;const mesh=buildArchitecturalBox(customWalls,segment,customMaterial,'custom-wall-segment');mesh.rotation.y=Number(segment.rotationY)||0;root.userData.wallMeshes.push(mesh);
    }
    // Recreate trim with the wall meshes so live previews cannot leave stale strips.
    const back=wallRecords.back,left=wallRecords.left,right=wallRecords.right;
@@ -2805,9 +2806,9 @@ function initArday3D(){
     const lower=box(root,back.center[0],.12,z,Math.max(.1,back.size[0]-.1),.16,.12,m.oak);lower.userData.architecturalTrim=true;
     const upperTrim=box(root,back.center[0],.24,z+.03,Math.max(.1,back.size[0]-.15),.12,.12,M(0xd7b990));upperTrim.userData.architecturalTrim=true;
    }
-   const trimMaterial=M(0xe7d4ba);trimMaterial.transparent=false;trimMaterial.depthWrite=true;
+   const trimMaterial=M(0xe7d4ba);trimMaterial.userData.houseOwnedMaterial=true;trimMaterial.transparent=false;trimMaterial.depthWrite=true;
    if(left&&!left.suppressedBySharedBoundary){const trim=box(groups.left,left.center[0]+left.size[0]/2-.02,.13,left.center[2],.12,.18,left.size[2],trimMaterial);trim.userData.architecturalTrim=true}
-   if(right&&!right.suppressedBySharedBoundary){const trim=box(groups.right,right.center[0]-right.size[0]/2+.02,.13,right.center[2],.12,.18,right.size[2],trimMaterial.clone());trim.userData.architecturalTrim=true}
+   if(right&&!right.suppressedBySharedBoundary){const rightTrimMaterial=trimMaterial.clone();rightTrimMaterial.userData.houseOwnedMaterial=true;const trim=box(groups.right,right.center[0]-right.size[0]/2+.02,.13,right.center[2],.12,.18,right.size[2],rightTrimMaterial);trim.userData.architecturalTrim=true}
    return true;
   }
   const roomSceneRoots=new Map(),stairSceneRoots=new Map();
@@ -2826,7 +2827,32 @@ function initArday3D(){
      root.visible=related&&(floorDisplayMode==='overview'||activeFloorId===stair.lowerFloorId||activeFloorId===stair.upperFloorId);
     }
    }
-  function refreshHouseArchitecture(){
+  function refreshHouseArchitecture(roomIds=null){
+   if(Array.isArray(roomIds)&&roomIds.length){
+    const affected=new Set(roomIds),activeElevation=Number(s.house?.floors?.find(f=>f.id===activeFloorId)?.elevation)||0;
+    for(const roomId of affected){
+     const floor=s.house?.floors?.find(f=>(f.rooms||[]).some(room=>room.id===roomId)),room=floor?.rooms?.find(item=>item.id===roomId),root=roomSceneRoots.get(roomId);
+     if(!floor||!room||!root)continue;
+     rebuildRoomArchitecture(root,roomId);
+     const visible=(room.legacySceneKey||room.id)===roomMode&&window.ArdayHouseData.isFloorVisible(floor.id,activeFloorId,floorDisplayMode)&&roomMode!=='hall';
+     root.visible=visible;
+     if(root.userData.floorMesh)root.userData.floorMesh.visible=floorDisplayMode!=='overview'||(Number(floor.elevation)||0)<=activeElevation+.001;
+     if(root.userData.ceilingMesh)root.userData.ceilingMesh.visible=visible&&!!decorating&&floorDisplayMode==='play'&&ceilingDisplayMode==='show';
+    }
+    for(const item of furnitureRegistry||[]){
+     if(!affected.has(item.room))continue;
+     const saved=s.placed?.find(entry=>entry.id===item.id);if(!saved)continue;
+     item.room=saved.room||item.room;const ownerFloor=s.house?.floors?.find(f=>(f.rooms||[]).some(r=>r.id===item.room));item.group.visible=!ownerFloor||window.ArdayHouseData.isFloorVisible(ownerFloor.id,activeFloorId,floorDisplayMode);if(item.button)item.button.style.visibility=item.group.visible?'visible':'hidden';
+     if(Number.isFinite(Number(saved.x)))item.group.position.x=Number(saved.x);
+     if(Number.isFinite(Number(saved.y)))item.group.position.y=Number(saved.y)+floorElevationForRoom(item.room);
+     if(Number.isFinite(Number(saved.z)))item.group.position.z=Number(saved.z);
+     if(Number.isFinite(Number(saved.rotation)))item.group.rotation.y=Number(saved.rotation);
+     if(saved.wallSide){item.wallSide=saved.wallSide;item.wallAxis=saved.wallSide==='back'||saved.wallSide==='front'?'x':'z'}
+    }
+    const activeRecord=s.house?.floors?.flatMap(f=>f.rooms||[]).find(r=>(r.legacySceneKey===roomMode||r.id===roomMode)&&r.floorId===activeFloorId);
+    if(activeRecord&&typeof roomBounds!=='undefined')Object.assign(roomBounds,window.ArdayHouseEditor.roomRect(activeRecord));
+    syncCamera(1);return true;
+   }
    const liveRoomIds=new Set((s.house?.floors||[]).flatMap(f=>(f.rooms||[]).map(r=>r.id)));
    for(const [id,root] of roomSceneRoots)if(!liveRoomIds.has(id)){root.parent?.remove(root);root.traverse(node=>{if(node.geometry)node.geometry.dispose?.()});roomSceneRoots.delete(id)}
    for(const floor of s.house?.floors||[])for(const room of floor.rooms||[]){
@@ -4258,7 +4284,7 @@ if(moving)phase+=dt*9;
   });
   updateDaylight(true);applyInkOutlines(scene);
   function cancelGesture(){if(wallDrag||furnitureDrag){const wallPointer=wallDrag?.pointerId,furniturePointer=furnitureDrag?.pointerId;wallDrag=null;wallDragRoomId=null;const activeFurnitureDrag=furnitureDrag;furnitureDrag=null;[wallPointer,furniturePointer].filter(id=>id!==undefined).forEach(id=>{try{if(gestureSurface.hasPointerCapture(id))gestureSurface.releasePointerCapture(id)}catch(_){}});if(!activeFurnitureDrag?.item?.pendingPlacement)arday3D?.houseEditor?.cancelGroup?.()}pointers.forEach((_,id)=>{try{if(gestureSurface.hasPointerCapture(id))gestureSurface.releasePointerCapture(id)}catch(_){}});pointers.clear();drag=null;doorTap=null;pinchStart=0;inertiaTheta=0;inertiaPhi=0;dragVelocityTheta=0;dragVelocityPhi=0}
-  arday3D={scene,camera,renderer,host,kitchen,bedroom,living,fitCameraToHouse,houseEditor:window.ArdayHouseEditor.create(window.ArdayHouseData.migrate(s),s.placed,({house,placed,preview})=>{s.house=house;s.placed=placed;window.ArdayHouseData.linkCeilingSurfaces(house);refreshHouseArchitecture();if(!preview)save()}),updateActivity,resize,setRoom,setActiveFloor,setFloorDisplayMode,setCeilingDisplayMode,climbStair,showCharacterTap,showStatGain,consumePlacedMeal:id=>{const item=furnitureRegistry.find(x=>x.id===id);if(!item)return false;if(selectedFurniture===item){selectedFurniture=null;rotateFurnitureButton.disabled=true;removeFurnitureButton.disabled=true;refreshDyePalette()}disposeFurnitureResources(item.group);item.group.parent?.remove(item.group);item.button?.remove();furnitureRegistry.splice(furnitureRegistry.indexOf(item),1);s.placed=s.placed.filter(x=>x.id!==id);save();updateFurnitureHotspots();return true},applyRoomFinish:(id)=>{if(roomMode==='hall'||(!id.startsWith('buy-wallpaper-')&&!id.startsWith('buy-floor-')))return false;const room=roomMode,root=room==='bedroom'?bedroom:room==='kitchen'?kitchen:room==='bathroom'?bathroom:living,finishes=s.roomFinishes||(s.roomFinishes={}),finish=finishes[room]||(finishes[room]={floor:'buy-floor-oak-plank',wallpaper:'buy-wallpaper-warm-white'});if(id.startsWith('buy-wallpaper-')){finish.wallpaper=id;applyWallpaperToRoom(root,id)}else{finish.floor=id;applyFloorToRoom(root,id)}return room} ,getRoom:()=>roomMode,getFurnitureById:id=>furnitureRegistry.find(item=>String(item.id)===String(id))||null,selectFurnitureById:id=>{const item=furnitureRegistry.find(x=>x.id===id);if(item)selectFurniture(item)},placeOwnedFurniture:entity=>{if(!entity||typeof entity!=='object'||!entity.id||!entity.name)return false;const targetRoom=roomMode==='hall'?'living':roomMode;if(roomMode==='hall')enterRoomFromDoor('living');const item=createOwnedFurniture(entity.name,{...entity,room:targetRoom});if(!item)return false;if(item.pendingPlacement){item.pendingEntity={...entity};s.inventory.push({...entity});}selectFurniture(item);if(item.pendingPlacement){decorating=true;stage.classList.add('editing');$('decorate').textContent='完成装修';pendingPlacementTools.style.display='flex';}updateFurnitureHotspots();return true},raf:0};
+  arday3D={scene,camera,renderer,host,kitchen,bedroom,living,fitCameraToHouse,houseEditor:window.ArdayHouseEditor.create(window.ArdayHouseData.migrate(s),s.placed,({house,placed,preview,label,affectedRoomIds,operationLabel})=>{s.house=house;s.placed=placed;window.ArdayHouseData.linkCeilingSurfaces(house);const operation=operationLabel||label;if((preview&&label==='move-object')||(label==='group-commit'&&operation==='move-object')){}else if(affectedRoomIds?.length&&operation==='resize-room-edge')refreshHouseArchitecture(affectedRoomIds);else refreshHouseArchitecture();if(!preview)save()}),updateActivity,resize,setRoom,setActiveFloor,setFloorDisplayMode,setCeilingDisplayMode,climbStair,showCharacterTap,showStatGain,consumePlacedMeal:id=>{const item=furnitureRegistry.find(x=>x.id===id);if(!item)return false;if(selectedFurniture===item){selectedFurniture=null;rotateFurnitureButton.disabled=true;removeFurnitureButton.disabled=true;refreshDyePalette()}disposeFurnitureResources(item.group);item.group.parent?.remove(item.group);item.button?.remove();furnitureRegistry.splice(furnitureRegistry.indexOf(item),1);s.placed=s.placed.filter(x=>x.id!==id);save();updateFurnitureHotspots();return true},applyRoomFinish:(id)=>{if(roomMode==='hall'||(!id.startsWith('buy-wallpaper-')&&!id.startsWith('buy-floor-')))return false;const room=roomMode,root=room==='bedroom'?bedroom:room==='kitchen'?kitchen:room==='bathroom'?bathroom:living,finishes=s.roomFinishes||(s.roomFinishes={}),finish=finishes[room]||(finishes[room]={floor:'buy-floor-oak-plank',wallpaper:'buy-wallpaper-warm-white'});if(id.startsWith('buy-wallpaper-')){finish.wallpaper=id;applyWallpaperToRoom(root,id)}else{finish.floor=id;applyFloorToRoom(root,id)}return room} ,getRoom:()=>roomMode,getFurnitureById:id=>furnitureRegistry.find(item=>String(item.id)===String(id))||null,selectFurnitureById:id=>{const item=furnitureRegistry.find(x=>x.id===id);if(item)selectFurniture(item)},placeOwnedFurniture:entity=>{if(!entity||typeof entity!=='object'||!entity.id||!entity.name)return false;const targetRoom=roomMode==='hall'?'living':roomMode;if(roomMode==='hall')enterRoomFromDoor('living');const item=createOwnedFurniture(entity.name,{...entity,room:targetRoom});if(!item)return false;if(item.pendingPlacement){item.pendingEntity={...entity};s.inventory.push({...entity});}selectFurniture(item);if(item.pendingPlacement){decorating=true;stage.classList.add('editing');$('decorate').textContent='完成装修';pendingPlacementTools.style.display='flex';}updateFurnitureHotspots();return true},raf:0};
   const decorateTools=document.createElement('div');decorateTools.className='decorate-tools';Object.assign(decorateTools.style,{gap:'5px',maxWidth:'calc(100% - 16px)',flexWrap:'wrap',right:'8px',bottom:'8px'});
   const pendingPlacementTools=document.createElement('div');pendingPlacementTools.className='furniture-placement-confirm';pendingPlacementTools.style.display='none';
   const confirmPlacementButton=document.createElement('button');confirmPlacementButton.type='button';confirmPlacementButton.textContent='确认摆放';
