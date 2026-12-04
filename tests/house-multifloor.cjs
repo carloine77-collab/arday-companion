@@ -964,6 +964,7 @@ test("floor controls remain in the lower-left strip with wall tool before the ad
  assert.ok(game.includes("measure='polygon'"), 'floor-vertex edits retain polygon-area billing');
  assert.ok(game.includes('startBounds:{...bounds}'));
  assert.ok(game.includes('startPolygon:houseFloorSurfacePolygon(room.id)'), 'scene wall dragging must snapshot the actual floor polygon for billing');
+ assert.ok(game.includes('pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});wallDrag={pointerId:e.pointerId,roomId:room.id,side'), 'direct scene wall drags must register the pointer so window-level pointerup reaches billing');
  assert.ok(game.includes('floorResize?houseFloorSlabBounds(state.roomId)'));
  assert.ok(game.includes('startPolygon:surface.polygon.map(point=>point.slice())'));
  assert.ok(game.includes("finishPaidFloorExpansion({beforeBounds,afterBounds,title:'地板扩建'})"));
