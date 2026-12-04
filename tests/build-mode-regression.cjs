@@ -22,7 +22,7 @@ test("window daylight does not use an additive plane hovering over the floor", (
   const end = game.indexOf("function updateDaylight(", start);
   assert.ok(start >= 0 && end > start, "window daylight functions must exist");
   const windowLighting = game.slice(start, end);
-  assert.doesNotMatch(windowLighting, /new T\\.ShaderMaterial|blending:T\\.AdditiveBlending|beam\\.rotation\\.x=-Math\\.PI\\/2/);
+  assert.doesNotMatch(windowLighting, /new T\.ShaderMaterial|blending:T\.AdditiveBlending|beam\.rotation\.x=-Math\.PI\/2/);
   assert.match(windowLighting, /new T\.SpotLight/);
   assert.doesNotMatch(game, /w\.beam\./);
 });
