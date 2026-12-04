@@ -74,9 +74,7 @@ function create(house,placed=[],onCommit=()=>{}){
   try{
    result=mutator(nextHouse,nextPlaced);
    if(result!==true)return {ok:false,reason:typeof result==='string'?result:'操作无效'};
-   const legacyChanged=(nextHouse.floors||[]).some(next=>{const prev=house.floors?.find(x=>x.id===next.id);return prev&&(JSON.stringify(prev.walls)!==JSON.stringify(next.walls)||JSON.stringify(prev.floorSlabs)!==JSON.stringify(next.floorSlabs))});
-   const canonicalChanged=(nextHouse.floors||[]).some(next=>{const prev=house.floors?.find(x=>x.id===next.id);return !prev||JSON.stringify(prev.wallSegments)!==JSON.stringify(next.wallSegments)||JSON.stringify(prev.floorSurfaces)!==JSON.stringify(next.floorSurfaces)});
-   window.ArdayHouseTopology?.syncHouse(nextHouse,legacyChanged&&!canonicalChanged?{previousHouse:house}:{});
+   window.ArdayHouseTopology?.syncHouse(nextHouse);
   }catch(error){
    return {ok:false,reason:error?.message||'建筑操作失败'};
   }
