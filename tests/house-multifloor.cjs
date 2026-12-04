@@ -619,7 +619,7 @@ test("standalone floor surfaces can be edited without changing room wall geometr
 test("legacy room render geometry is projected directly from topologyRooms",()=>{
  const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0];
  for(const room of floor.rooms){
-  const sourceRooms=floor.topologyRooms.filter(item=>(item.legacyRoomIds||[]).includes(room.id));
+  const sourceRooms=floor.topologyRooms.filter(item=>(item.roomIds||[]).includes(room.id));
   assert.deepEqual(Array.from(room.topologyRoomIds||[]),sourceRooms.map(item=>item.id));
   assert.deepEqual(Array.from(room.topologyPolygons||[],polygon=>Array.from(polygon,point=>Array.from(point))),sourceRooms.map(item=>item.polygon));
   assert.equal(room.geometrySource,sourceRooms.length?"wall-topology":"legacy-render-projection");
