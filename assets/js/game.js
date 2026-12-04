@@ -2781,7 +2781,7 @@ function initArday3D(){
     const upperFloor=upper?s.house.floors.find(f=>(f.floorSlabs||[]).some(x=>x.id===upper.id)):null;
     const mat=M(0xe9e3d8);mat.transparent=true;mat.opacity=.22;mat.depthWrite=false;mat.side=T.DoubleSide;
     root.userData.ceilingMesh=upper?buildFloorSlab(root,upper,mat,'shared-upper-floor-slab-ceiling'):buildArchitecturalBox(root,ceiling,mat,'ceiling-surface');if(upper)root.userData.ceilingMesh.position.y+=(Number(upperFloor?.elevation)||0)-root.position.y;
-    root.userData.ceilingMesh.visible=!!decorating;root.userData.ceilingMesh.castShadow=false;root.userData.ceilingMesh.renderOrder=8;
+    root.userData.ceilingMesh.visible=!!decorating&&ceilingDisplayMode==='show';root.userData.ceilingMesh.castShadow=false;root.userData.ceilingMesh.renderOrder=8;
    }
    const wallBySide=side=>floor.walls?.find(w=>w.id===room.wallIds?.find(id=>floor.walls.find(x=>x.id===id)?.side===side))||floor.walls?.find(w=>w.roomId===room.id&&w.side===side);
    const wallRecords={back:wallBySide('back'),front:wallBySide('front'),left:wallBySide('left'),right:wallBySide('right')};
@@ -2970,7 +2970,7 @@ function initArday3D(){
      const isActiveBuildRoom=g.userData.houseLegacySceneKey===roomMode&&g.userData.houseFloorId===activeFloorId&&g.visible;
      const active=(isActiveLegacy||isActiveBuildRoom)&&window.ArdayHouseData.isFloorVisible(g.userData.houseFloorId,activeFloorId,floorDisplayMode);
      if(g.userData.floorMesh){const floorElevation=Number(s.house?.floors?.find(f=>f.id===g.userData.houseFloorId)?.elevation)||0,activeElevation=Number(s.house?.floors?.find(f=>f.id===activeFloorId)?.elevation)||0;g.userData.floorMesh.visible=floorDisplayMode!=='overview'||floorElevation<=activeElevation+.001;}
-      if(g.userData.ceilingMesh)g.userData.ceilingMesh.visible=active&&decorating&&floorDisplayMode==='play';
+      if(g.userData.ceilingMesh)g.userData.ceilingMesh.visible=active&&decorating&&floorDisplayMode==='play'&&ceilingDisplayMode==='show';
      if(!g.userData.wallVisibilityRecords)return;
      g.updateMatrixWorld(true);
      const localCamera=g.worldToLocal(camera.position.clone());
