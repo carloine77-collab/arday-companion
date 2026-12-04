@@ -12,22 +12,20 @@ function roomRect(room){
  return {minX:finite(o[0])-w/2,maxX:finite(o[0])+w/2,minZ:finite(o[2])-d/2,maxZ:finite(o[2])+d/2};
 }
 function rebuildRoomGeometry(floor,room){
- const b=roomRect(room),h=finite(floor.wallHeight,4.8),t=.2;
- room.bounds={minX:b.minX-(room.origin?.[0]||0),maxX:b.maxX-(room.origin?.[0]||0),minZ:b.minZ-(room.origin?.[2]||0),maxZ:b.maxZ-(room.origin?.[2]||0)};
- const specs={
-  back:{center:[(b.minX+b.maxX)/2,h/2,b.minZ+.12],size:[b.maxX-b.minX,h,t]},
-  front:{center:[(b.minX+b.maxX)/2,h/2,b.maxZ-.12],size:[b.maxX-b.minX,h,t]},
-  left:{center:[b.minX+.1,h/2,(b.minZ+b.maxZ)/2],size:[t,h,Math.max(.1,b.maxZ-b.minZ-.24)]},
-  right:{center:[b.maxX-.1,h/2,(b.minZ+b.maxZ)/2],size:[t,h,Math.max(.1,b.maxZ-b.minZ-.24)]}
- };
+ const bounds=roomRect(room),height=finite(floor.wallHeight,4.8),specs={back:[[bounds.minX,bounds.minZ],[bounds.maxX,bounds.minZ]],front:[[bounds.minX,bounds.maxZ],[bounds.maxX,bounds.maxZ]],left:[[bounds.minX,bounds.minZ],[bounds.minX,bounds.maxZ]],right:[[bounds.maxX,bounds.minZ],[bounds.maxX,bounds.maxZ]]};
+ room.bounds={minX:bounds.minX-finite(room.origin?.[0]),maxX:bounds.maxX-finite(room.origin?.[0]),minZ:bounds.minZ-finite(room.origin?.[2]),maxZ:bounds.maxZ-finite(room.origin?.[2])};
+ floor.wallSegments=Array.isArray(floor.wallSegments)?floor.wallSegments:[];floor.wallSegmentsVersion=1;floor.floorSurfaces=Array.isArray(floor.floorSurfaces)?floor.floorSurfaces:[];floor.floorSurfacesVersion=1;
  for(const side of sides){
-  const wall=floor.walls.find(w=>w.roomId===room.id&&w.side===side);
-  if(wall){wall.center=specs[side].center;wall.size=specs[side].size;wall.segmentMode='generated';wall.segments=[]}
+  const wallId=room.id+'-wall-'+side,previous=floor.wallSegments.find(segment=>segment.roomId===room.id&&segment.legacySide===side&&segment.kind==='generated'),[start,end]=specs[side],segmentId=previous?.sourceSegmentId||previous?.id||wallId+'-segment-0';
+  floor.wallSegments=floor.wallSegments.filter(segment=>!(segment.roomId===room.id&&segment.legacySide===side&&segment.kind==='generated'));
+  floor.wallSegments.push({id:segmentId,sourceSegmentId:segmentId,sourceT0:0,sourceT1:1,floorId:floor.id,start:start.slice(),end:end.slice(),startNodeId:null,endNodeId:null,sourceWallId:wallId,roomId:room.id,legacySide:side,segmentMode:'generated',kind:'generated',height,thickness:.2,material:previous?.material||null,suppressedBySharedBoundary:!!previous?.suppressedBySharedBoundary});
+  room.wallIds=Array.isArray(room.wallIds)?room.wallIds:[];if(!room.wallIds.includes(wallId))room.wallIds.push(wallId);
  }
- const slab=floor.floorSlabs.find(x=>x.id===room.floorSlabId||x.roomId===room.id);
- if(slab){slab.center=[(b.minX+b.maxX)/2,-.14,(b.minZ+b.maxZ)/2];slab.size=[b.maxX-b.minX,.28,b.maxZ-b.minZ];slab.bounds={minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ}}
- const ceiling=floor.ceilings.find(x=>x.id===room.ceilingId||x.roomId===room.id);
- if(ceiling){ceiling.center=[(b.minX+b.maxX)/2,h-.02,(b.minZ+b.maxZ)/2];ceiling.size=[b.maxX-b.minX,.12,b.maxZ-b.minZ]}
+ const surface=floor.floorSurfaces.find(item=>item.legacyRoomId===room.id||item.sourceSlabId===room.floorSlabId),polygon=[[bounds.minX,bounds.minZ],[bounds.maxX,bounds.minZ],[bounds.maxX,bounds.maxZ],[bounds.minX,bounds.maxZ]];
+ if(surface){surface.polygon=polygon;surface.elevation=-.14;surface.thickness=.28;surface.geometryEdited=true}
+ else floor.floorSurfaces.push({id:'surface-'+room.floorSlabId,sourceSlabId:room.floorSlabId,floorId:floor.id,legacyRoomId:room.id,polygon,elevation:-.14,thickness:.28,structuralRole:'inter-floor-slab',openings:[],geometryEdited:true});
+ const ceiling=floor.ceilings?.find(item=>item.id===room.ceilingId||item.roomId===room.id);
+ if(ceiling){ceiling.center=[(bounds.minX+bounds.maxX)/2,height-.02,(bounds.minZ+bounds.maxZ)/2];ceiling.size=[bounds.maxX-bounds.minX,.12,bounds.maxZ-bounds.minZ]}
 }
 function floorStairsForRoom(floor,roomId){return (floor?.stairs||[]).filter(stair=>stair.lowerRoomId===roomId||stair.upperRoomId===roomId)}
 function segmentIntersectsBounds(x1,z1,x2,z2,b){
