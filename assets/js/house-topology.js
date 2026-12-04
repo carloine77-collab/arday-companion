@@ -83,7 +83,7 @@ function syncOpeningBindings(floor,placed=[]){
   let t=Number(opening.anchorT);
   if(!Number.isFinite(t)){
    let offset=Number(opening.offset);
-   if(!Number.isFinite(offset)&&item)offset=((item.x??0)-(line.start[0]+line.end[0])/2)*(Math.abs(dx)>=Math.abs(dz)?Math.sign(dx||1):0)+((item.z??0)-(line.start[1]+line.end[1])/2)*(Math.abs(dz)>Math.abs(dx)?Math.sign(dz||1):0);
+   if(!Number.isFinite(offset)&&item)offset=(((item.x??0)-(line.start[0]+line.end[0])/2)*dx+((item.z??0)-(line.start[1]+line.end[1])/2)*dz)/length;
    t=.5+(Number.isFinite(offset)?offset:0)/length;
   }
   t=Math.max(0,Math.min(1,t));opening.wallId=wall.id;opening.segmentId=custom?(segment.id||wall.id+'-segment-0'):wall.id+'-segment-0';opening.anchorT=t;opening.offset=(t-.5)*length;
