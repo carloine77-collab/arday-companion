@@ -2796,7 +2796,7 @@ function initArday3D(){
     root.userData.wallMeshes.push(...meshes);root.userData.wallVisibilityRecords.push({side,container:groups[side],record});
    }
    const customWalls=new T.Group();customWalls.name='build-wall-custom';root.add(customWalls);root.userData.customWallGroup=customWalls;
-   for(const record of floor.walls.filter(w=>w.roomId===room.id&&w.side==='custom'&&w.segmentMode==='custom'))for(const segment of record.segments||[]){
+   for(const record of floor.walls.filter(w=>w.roomId===room.id&&w.side==='custom'&&w.segmentMode==='custom'))for(const segment of window.ArdayHouseData.getWallSegments(record,openings)){
     const customMaterial=base.clone();customMaterial.userData.houseOwnedMaterial=true;const mesh=buildArchitecturalBox(customWalls,segment,customMaterial,'custom-wall-segment');mesh.rotation.y=Number(segment.rotationY)||0;root.userData.wallMeshes.push(mesh);
    }
    // Recreate trim with the wall meshes so live previews cannot leave stale strips.
@@ -3054,9 +3054,18 @@ function initArday3D(){
   // Use the actual inner faces of all four room walls; previous bounds left 20–33 cm unusable margins.
   const roomBounds={minX:-5.14,maxX:5.14,minZ:-3.92,maxZ:3.92};
   function wallTransform(group,side,offset,y=0,roomId=null){
-   const item=furnitureRegistry.find(entry=>entry.group===group),ownerRoom=item?.room||roomId||group.userData.roomKey,room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===ownerRoom),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;
-   const alongX=side==='back'||side==='front',half=(alongX?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2;
-   const width=item?.isDoor?1.24:item?.id?.includes('window')?2.1:(Number(item?.width)||Number(group.userData.furnitureWidth)||.35),limit=Math.max(0,half-width/2-.02),clamped=Math.max(-limit,Math.min(limit,Number(offset)||0));
+   const item=furnitureRegistry.find(entry=>entry.group===group),ownerRoom=item?.room||roomId||group.userData.roomKey,saved=s.placed?.find(entry=>entry.id===(item?.id||group.userData.furnitureKey)),boundWallId=saved?.wallId||item?.wallId;
+   if(boundWallId){
+    const owner=s.house?.floors?.find(floor=>floor.walls?.some(wall=>wall.id===boundWallId)),wall=owner?.walls?.find(entry=>entry.id===boundWallId);
+    if(wall?.side==='custom'&&wall.segments?.length){
+     const segment=wall.segments.find(entry=>entry.id===(saved?.wallSegmentId||item?.wallSegmentId))||wall.segments[0],start=segment.start,end=segment.end;
+     if(start&&end){
+      const dx=end[0]-start[0],dz=end[1]-start[1],length=Math.hypot(dx,dz)||1,t=Math.max(0,Math.min(1,Number(saved?.wallAnchorT??item?.wallAnchorT??.5))),px=start[0]+dx*t,pz=start[1]+dz*t,nx=-dz/length,nz=dx/length,normalSide=Number(saved?.wallNormalSide??1),distance=(Number(segment.size?.[2])||.2)/2+.11;
+      group.position.set(px+nx*distance*normalSide,y,pz+nz*distance*normalSide);group.rotation.y=Number(saved?.wallRotationY??segment.rotationY)||Math.atan2(-dz,dx);return;
+     }
+    }
+   }
+   const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===ownerRoom),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds,alongX=side==='back'||side==='front',half=(alongX?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2,width=item?.isDoor?1.24:item?.id?.includes('window')?2.1:(Number(item?.width)||Number(group.userData.furnitureWidth)||.35),limit=Math.max(0,half-width/2-.02),clamped=Math.max(-limit,Math.min(limit,Number(offset)||0));
    if(side==='back'){group.position.set((room?.origin?.[0]||0)+clamped,y,bounds.minZ+.31);group.rotation.y=0}
    else if(side==='front'){group.position.set((room?.origin?.[0]||0)+clamped,y,bounds.maxZ-.31);group.rotation.y=Math.PI}
    else if(side==='left'){group.position.set(bounds.minX+.24,y,(room?.origin?.[2]||0)+clamped);group.rotation.y=Math.PI/2}
