@@ -306,10 +306,11 @@ function create(house,placed=[],onCommit=()=>{}){
    if(sill+finite(opening.height,2)>finite(floor.wallHeight,4.8)+EPS)return '门窗高度超出墙体';
    opening.wallId=wall.id;opening.segmentId=custom?(segment.id||wall.id+'-segment-0'):wall.id+'-segment-0';opening.anchorT=t;opening.offset=(t-.5)*length;opening.sillHeight=sill;opening.cutsWall=true;opening.normalSide=finite(opening.normalSide,1);
    const room=floor.rooms.find(item=>item.id===wall.roomId);if(!room)return '门窗目标墙体缺少所属房间';
-   const previousRoom=floor.rooms.find(item=>item.id===opening.roomId);if(previousRoom&&previousRoom.id!==room.id)previousRoom.openingIds=(previousRoom.openingIds||[]).filter(id=>id!==opening.id);
+   const previousRoom=floor.rooms.find(item=>item.id===opening.roomId),sourceItem=p.find(entry=>entry.id===opening.sourceObjectId);
+   if(previousRoom&&previousRoom.id!==room.id){previousRoom.openingIds=(previousRoom.openingIds||[]).filter(id=>id!==opening.id);previousRoom.objectIds=(previousRoom.objectIds||[]).filter(id=>id!==opening.sourceObjectId);}
    opening.roomId=room.id;room.openingIds=Array.isArray(room.openingIds)?room.openingIds:[];if(!room.openingIds.includes(opening.id))room.openingIds.push(opening.id);
-   const item=p.find(entry=>entry.id===opening.sourceObjectId);
-   if(item){item.room=room.id;item.wallId=wall.id;item.wallSegmentId=opening.segmentId;item.wallAnchorT=t;item.wallOffset=opening.offset;item.wallSide=custom?'custom':wall.side;item.y=sill;}
+   room.objectIds=Array.isArray(room.objectIds)?room.objectIds:[];if(sourceItem&&!room.objectIds.includes(sourceItem.id))room.objectIds.push(sourceItem.id);
+   if(sourceItem){sourceItem.room=room.id;sourceItem.wallId=wall.id;sourceItem.wallSegmentId=opening.segmentId;sourceItem.wallAnchorT=t;sourceItem.wallOffset=opening.offset;sourceItem.wallSide=custom?'custom':wall.side;sourceItem.y=sill;}
    return true;
   });
  }
