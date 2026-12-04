@@ -121,7 +121,7 @@ function splitPolygonByLine(polygon,lineStart,lineEnd){
  if(!cuts.length)return {ok:false,reason:'分割线没有在地板内部形成有效切割'};
  const segments=polygon.map((point,index)=>({id:'boundary-'+index,start:point,end:polygon[(index+1)%polygon.length]})).concat(cuts.map((cut,index)=>({id:'cut-'+index,start:cut[0],end:cut[1]})));
  const graph=build({wallSegments:segments.map(segment=>({...segment,startNodeId:null,endNodeId:null})),nodes:[]});
- const faces=(graph.faces||[]).filter(face=>pointInPolygon(face.polygon.reduce((sum,point)=>[sum[0]+point[0]/face.polygon.length,sum[1]+point[1]/face.polygon.length],[0,0]),polygon)&&face.area>SNAP*SNAP);
+ const insideOrOn=point=>{if(pointInPolygon(point,polygon))return true;for(let i=0;i<polygon.length;i++){const a=polygon[i],b=polygon[(i+1)%polygon.length],dx=b[0]-a[0],dz=b[1]-a[1],length2=dx*dx+dz*dz,t=length2?Math.max(0,Math.min(1,((point[0]-a[0])*dx+(point[1]-a[1])*dz)/length2)):0;if(Math.hypot(point[0]-(a[0]+t*dx),point[1]-(a[1]+t*dz))<SNAP*3)return true}return false};const faces=(graph.faces||[]).filter(face=>face.area>SNAP*SNAP&&face.polygon.every(insideOrOn));
  const total=faces.reduce((sum,face)=>sum+face.area,0),expected=Math.abs(polygonArea(polygon));
  if(faces.length<2||Math.abs(total-expected)>Math.max(.02,expected*.002))return {ok:false,reason:'切割未能形成完整且无重叠的地板区域'};
  return {ok:true,polygons:faces.map(face=>face.polygon.map(point=>point.slice())),cuts:cuts.map(cut=>cut.map(point=>point.slice()))};
