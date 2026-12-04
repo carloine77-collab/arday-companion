@@ -241,6 +241,8 @@ const viewports = [
       if (!clippedGridCheck) problems.push("build grid crossed outside a concave room boundary");
       if (pageErrors.length) problems.push(`uncaught page errors after build/orbit interaction: ${pageErrors.join(" | ")}`);
     }
+      if (problems.length) failures.push(`${viewport.name}: ${problems.join("; ")}`);
+      await page.close();
     }
   } finally {
     await browser.close();
