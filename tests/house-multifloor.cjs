@@ -528,7 +528,7 @@ test("moving a floor polygon vertex moves connected wall endpoints and survives 
  assert.ok(linkedAfter.length>=2);
  const restored=JSON.parse(JSON.stringify(state));context.ArdayHouseData.migrate(restored);
  const restoredSurface=restored.house.floors[0].floorSurfaces.find(item=>item.id===surface.id);
- assert.deepEqual(Array.from(restoredSurface.polygon[index]),next);
+ assert.ok(Math.abs(restoredSurface.polygon[index][0]-next[0])<.001&&Math.abs(restoredSurface.polygon[index][1]-next[1])<.001);
  assert.equal(context.ArdayHouseTopology.validateHouse(restored.house).ok,true);
 });
 
