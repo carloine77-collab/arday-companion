@@ -83,7 +83,7 @@ function transact(target,operation){
  return {ok:true};
 }
 function createRoomRecord(floor,name,origin,width,depth,template={}){
- const roomId=id('room'),room={id:roomId,name:name||'新房间',floorId:floor.id,legacySceneKey:template.legacySceneKey||null,layoutMode:'rectilinear',origin:[finite(origin?.[0]),0,finite(origin?.[2])],footprint:{width,depth},bounds:{minX:-width/2,maxX:width/2,minZ:-depth/2,maxZ:depth/2},wallColor:template.wallColor??0xd5d1c9,floorColor:template.floorColor??0xc4a783,wallIds:[],openingIds:[],objectIds:[],floorSlabId:roomId+'-floor',ceilingId:roomId+'-ceiling'};
+ const roomId=id('room'),room={id:roomId,name:name||'新房间',floorId:floor.id,roomStackId:template.roomStackId||id('room-stack'),layoutMode:'rectilinear',origin:[finite(origin?.[0]),0,finite(origin?.[2])],footprint:{width,depth},bounds:{minX:-width/2,maxX:width/2,minZ:-depth/2,maxZ:depth/2},wallColor:template.wallColor??0xd5d1c9,floorColor:template.floorColor??0xc4a783,wallIds:[],openingIds:[],objectIds:[],floorSlabId:roomId+'-floor',ceilingId:roomId+'-ceiling'};
  floor.rooms.push(room);seedCanonicalRoomGeometry(floor,room,roomRect(room));
  floor.ceilings=Array.isArray(floor.ceilings)?floor.ceilings:[];floor.ceilings.push({id:room.ceilingId,roomId,center:[0,finite(floor.wallHeight,4.8)-.02,0],size:[width,.12,depth],displayMode:'controlled-by-active-floor'});
  return room;
@@ -137,7 +137,7 @@ function create(house,placed=[],onCommit=()=>{}){
     if(finite(p0[0])-hx<b.minX+EPS||finite(p0[0])+hx>b.maxX-EPS||finite(p0[2])-hz<b.minZ+EPS||finite(p0[2])+hz>b.maxZ-EPS)return '墙体移动会挤压楼梯，请先调整楼梯';
    }
    for(const other of floor.rooms||[]){
-    if(other.id===room.id||other.layoutMode==='isolated-overlay'||room.layoutMode==='isolated-overlay')continue;
+    if(other.id===room.id||other.layoutMode==='rectilinear'||room.layoutMode==='rectilinear')continue;
     const a=roomRect(other);if(b.minX<a.maxX-EPS&&b.maxX>a.minX+EPS&&b.minZ<a.maxZ-EPS&&b.maxZ>a.minZ+EPS)return '墙体移动会与相邻房间重叠';
    }
    for(const stair of (h.stairs||[]).filter(stair=>stair.lowerRoomId===roomId||stair.upperRoomId===roomId)){
@@ -298,7 +298,7 @@ function create(house,placed=[],onCommit=()=>{}){
    if(!Number.isFinite(width)||!Number.isFinite(depth)||width<MIN_SPAN||depth<MIN_SPAN||width>60||depth>60)return '房间尺寸无效';
    const room=createRoomRecord(floor,name,origin,width,depth,template);
    const b=roomRect(room);
-   const collision=floor.rooms.some(other=>{if(other.id===room.id||other.layoutMode==='isolated-overlay')return false;const a=roomRect(other);return b.minX<a.maxX-EPS&&b.maxX>a.minX+EPS&&b.minZ<a.maxZ-EPS&&b.maxZ>a.minZ+EPS});
+   const collision=floor.rooms.some(other=>{if(other.id===room.id||other.layoutMode==='rectilinear')return false;const a=roomRect(other);return b.minX<a.maxX-EPS&&b.maxX>a.minX+EPS&&b.minZ<a.maxZ-EPS&&b.maxZ>a.minZ+EPS});
    if(collision)return '新房间与现有房间重叠';
    return true;
   });
@@ -406,8 +406,8 @@ function mergeRooms(roomAId,roomBId){
    const floorId=id('floor'),step=window.ArdayHouseData?.floorStep?.(top)||height+.2,floor={id:floorId,name:name||((floors.length+1)+'层'),elevation:finite(top.elevation)+step,wallHeight:height,rooms:[],walls:[],floorSlabs:[],ceilings:[],openings:[],objects:[]};
    floors.push(floor);
    source.rooms.forEach(old=>{
-    const room=createRoomRecord(floor,old.name,[finite(old.origin?.[0]),0,finite(old.origin?.[2])],finite(old.footprint?.width,10.8),finite(old.footprint?.depth,8.4),{legacySceneKey:old.legacySceneKey||old.id,wallColor:old.wallColor,floorColor:old.floorColor});
-    room.layoutMode=old.layoutMode==='isolated-overlay'?'isolated-overlay':'rectilinear';
+    const room=createRoomRecord(floor,old.name,[finite(old.origin?.[0]),0,finite(old.origin?.[2])],finite(old.footprint?.width,10.8),finite(old.footprint?.depth,8.4),{roomStackId:old.roomStackId||old.id,wallColor:old.wallColor,floorColor:old.floorColor});
+    room.layoutMode=old.layoutMode==='rectilinear'?'rectilinear':'rectilinear';
    });
    h.floors=floors;window.ArdayHouseData?.linkCeilingSurfaces?.(h);return true;
   });
@@ -436,7 +436,7 @@ function mergeRooms(roomAId,roomBId){
    const room=lower.rooms.find(r=>r.id===lowerRoomId);if(!room)return '楼梯必须连接到当前房间';
    const x=finite(origin?.[0]),z=finite(origin?.[2]),w=Math.max(.9,Math.min(2.4,finite(width,1.2))),length=Math.max(2.4,Math.min(5.4,finite(run,3.6))),dir=[0,90,180,270].includes(Number(direction))?Number(direction):0,rotated=dir===90||dir===270,halfX=(rotated?length:w)/2,halfZ=(rotated?w:length)/2,b=roomRect(room);
    if(x-halfX<b.minX+.3||x+halfX>b.maxX-.3||z-halfZ<b.minZ+.3||z+halfZ>b.maxZ-.3)return '楼梯及其平台必须完整位于房间内';
-   const upperRoom=upper.rooms.find(r=>(r.legacySceneKey||r.id)===(room.legacySceneKey||room.id))||upper.rooms.find(r=>{const a=roomRect(r);return x>=a.minX&&x<=a.maxX&&z>=a.minZ&&z<=a.maxZ});
+   const upperRoom=upper.rooms.find(r=>(r.roomStackId||r.id)===(room.roomStackId||room.id))||upper.rooms.find(r=>{const a=roomRect(r);return x>=a.minX&&x<=a.maxX&&z>=a.minZ&&z<=a.maxZ});
    if(!upperRoom)return '上层没有与楼梯位置对应的房间，无法开设楼板洞口';
    const upperBounds=roomRect(upperRoom),holeRun=Math.min(length*.58,2.25),holeWidth=rotated?holeRun:w+.28,holeDepth=rotated?w+.28:holeRun,angle=dir*Math.PI/180,holeCenterX=x-Math.sin(angle)*length*.22,holeCenterZ=z-Math.cos(angle)*length*.22;
    if(holeCenterX-holeWidth/2<upperBounds.minX+.02||holeCenterX+holeWidth/2>upperBounds.maxX-.02||holeCenterZ-holeDepth/2<upperBounds.minZ+.02||holeCenterZ+holeDepth/2>upperBounds.maxZ-.02)return '楼梯洞口超出上层楼板范围，请调整楼梯位置';
