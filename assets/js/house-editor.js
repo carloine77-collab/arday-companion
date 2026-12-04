@@ -76,8 +76,8 @@ function create(house,placed=[],onCommit=()=>{}){
     const a=roomRect(other);if(b.minX<a.maxX-EPS&&b.maxX>a.minX+EPS&&b.minZ<a.maxZ-EPS&&b.maxZ>a.minZ+EPS)return '墙体移动会与相邻房间重叠';
    }
    for(const item of p.filter(x=>x.room===roomId&&!x.wallSide)){
-    const x=finite(item.x),z=finite(item.z),halfW=Math.max(.12,finite(item.width,.3)/2),halfD=Math.max(.12,finite(item.depth,.3)/2);
-    if(x-halfW<b.minX+.26||x+halfW>b.maxX-.26||z-halfD<b.minZ+.28||z+halfD>b.maxZ-.28)return '墙体移动会挤压家具，请先移动家具';
+    const x=finite(item.x),z=finite(item.z),halfW=Math.max(.12,finite(item.width,.3)/2),halfD=Math.max(.12,finite(item.depth,.3)/2),angle=finite(item.rotation),extentX=Math.abs(Math.cos(angle))*halfW+Math.abs(Math.sin(angle))*halfD,extentZ=Math.abs(Math.sin(angle))*halfW+Math.abs(Math.cos(angle))*halfD;
+    if(x-extentX<b.minX+.26||x+extentX>b.maxX-.26||z-extentZ<b.minZ+.28||z+extentZ>b.maxZ-.28)return '墙体移动会挤压家具，请先移动家具';
    }
    room.origin=[(b.minX+b.maxX)/2,0,(b.minZ+b.maxZ)/2];room.footprint={width,depth};
    const invalid=validateRoom(room);if(invalid)return invalid;
@@ -88,8 +88,8 @@ function create(house,placed=[],onCommit=()=>{}){
     opening.offset=Math.max(-half+finite(opening.width)/2,Math.min(half-finite(opening.width)/2,finite(opening.offset)));
    }
    p.filter(x=>x.room===roomId&&x.wallSide).forEach(item=>{
-    const isX=item.wallSide==='back'||item.wallSide==='front',half=(isX?width:depth)/2;
-    const off=Math.max(-half+.15,Math.min(half-.15,finite(item.wallOffset,isX?item.x-room.origin[0]:item.z-room.origin[2])));
+    const isX=item.wallSide==='back'||item.wallSide==='front',half=(isX?width:depth)/2,objectWidth=item.isDoor?1.24:item.id?.includes('window')?2.1:Math.max(.1,finite(item.width,.3));
+    const limit=Math.max(0,half-objectWidth/2-.02),off=Math.max(-limit,Math.min(limit,finite(item.wallOffset,isX?item.x-room.origin[0]:item.z-room.origin[2])));
     item.wallOffset=off;if(isX)item.x=room.origin[0]+off;else item.z=room.origin[2]+off;
     if(item.wallSide==='back')item.z=b.minZ+.31;if(item.wallSide==='front')item.z=b.maxZ-.31;
     if(item.wallSide==='left')item.x=b.minX+.24;if(item.wallSide==='right')item.x=b.maxX-.24;
@@ -204,8 +204,8 @@ function create(house,placed=[],onCommit=()=>{}){
    if(item.wallSide){
     const side=transform.wallSide||item.wallSide;if(!sides.includes(side))return '未知墙面';
     const wall=found.floor.walls.find(x=>x.roomId===room.id&&x.side===side);if(!wall)return '目标墙体不存在';
-    const alongX=side==='back'||side==='front',half=(alongX?wall.size[0]:wall.size[2])/2,offset=finite(transform.wallOffset,finite(item.wallOffset));
-    if(Math.abs(offset)>(half-.15))return '家具超出墙体边界';
+    const alongX=side==='back'||side==='front',half=(alongX?wall.size[0]:wall.size[2])/2,offset=finite(transform.wallOffset,finite(item.wallOffset)),objectWidth=item.isDoor?1.24:item.id?.includes('window')?2.1:Math.max(.1,finite(item.width,.3));
+    if(Math.abs(offset)>half-objectWidth/2-.02)return '家具超出墙体边界';
     item.wallSide=side;item.wallOffset=offset;item.y=Math.max(0,Math.min(finite(found.floor.wallHeight,4.8),finite(transform.y,item.y)));
     if(side==='back'){item.x=room.origin[0]+offset;item.z=b.minZ+.31}
     if(side==='front'){item.x=room.origin[0]+offset;item.z=b.maxZ-.31}
