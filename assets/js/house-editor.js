@@ -248,7 +248,7 @@ function create(house,placed=[],onCommit=()=>{}){
      const point=segment[key];if(Array.isArray(point)&&Math.hypot(finite(point[0])-old[0],finite(point[1])-old[1])<=linkTolerance){segment[key]=[finite(point[0])+delta[0],finite(point[1])+delta[1]];linked++}
     }
    }
-   if(!linked)return '该地板顶点附近没有连接墙段，无法同步移动';
+   const roomHasWalls=(found.floor.wallSegments||[]).some(segment=>segment.roomId===roomId);if(roomHasWalls&&!linked)return '该地板顶点附近没有连接墙段，无法同步移动';
    polygon[vertexIndex]=next;
    const updated=window.ArdayHouseTopology?.updateFloorSurface(found.floor,surfaceId,polygon);
    return updated?.ok?true:(updated?.reason||'地板边界更新失败');
