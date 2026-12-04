@@ -488,8 +488,8 @@ body.standalone .app{padding-top:calc(12px + env(safe-area-inset-top))}
 
 .stage.editing:not(.building-mode)>.furniture-dye-palette{position:absolute;left:10px;bottom:10px;z-index:95;max-width:min(68%,520px);}
 
-.house-payment-backdrop{position:absolute;inset:0;z-index:3000;display:grid;place-items:center;padding:20px;background:rgba(18,16,15,.68);backdrop-filter:blur(7px);pointer-events:auto}
-.house-payment-dialog{position:relative;width:min(360px,100%);padding:25px 24px 20px;border:1px solid #b98b72;border-radius:4px;background:linear-gradient(145deg,#f2e7d4 0%,#e8d8c0 100%);color:#292522;box-shadow:0 24px 70px #09080799;text-align:left;overflow:hidden}
+.house-payment-backdrop{position:fixed!important;inset:0!important;z-index:2147483646!important;display:grid!important;place-items:center!important;padding:20px!important;background:rgba(18,16,15,.72)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;pointer-events:auto!important;box-sizing:border-box!important}
+body>.house-payment-backdrop .house-payment-dialog{position:relative!important;display:block!important;box-sizing:border-box!important;width:min(360px,100%)!important;margin:0!important;padding:25px 24px 20px 28px!important;border:1px solid #b98b72!important;border-radius:4px!important;background:linear-gradient(145deg,#f2e7d4 0%,#e8d8c0 100%)!important;color:#292522!important;box-shadow:0 24px 70px #09080799!important;text-align:left!important;overflow:hidden!important;font-family:inherit!important}
 .house-payment-dialog:before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:#a3473c}
 .house-payment-dialog>small:first-child{display:block;color:#a3473c;font-family:ui-monospace,monospace;font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
 .house-payment-dialog h3{margin:10px 0 8px;color:#292522;font-family:Georgia,'Noto Serif SC',serif;font-size:22px;font-weight:750;letter-spacing:.02em}
