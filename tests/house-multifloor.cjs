@@ -885,8 +885,7 @@ test("indoor staircase placement succeeds between matching lower and upper room 
 
 test("built-in wall windows have canonical placed records before the editor can move them",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
- const registration=game.match(/function registerWallObject\([\s\S]*?
-   \}/)?.[0]||"";
+ const registration=game.match(/function registerWallObject\([\s\S]*?\n   \}/)?.[0]||"";
  assert.match(registration,/if\(!saved\)/);
  assert.match(registration,/id,name,room,kind:'scene'/);
  assert.match(registration,/wallOffset:initialOffset/);
@@ -896,7 +895,7 @@ test("stair placement closes the inventory drawer and can ray-pick a floor behin
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(game,/if\(isStair\)\{save\(\);\$\('drawer'\)\.classList\.remove\('open'\);return\}/);
  assert.match(game,/cancelPendingStairPlacement/);
- assert.doesNotMatch(game.match(/function setConstructionMode\(next\)\{([\s\S]*?)\n  \}/)?.[1]||"",/pendingStairPlacement/);
+ assert.doesNotMatch(game.match(/function setConstructionMode\(next\)\{([\\s\\S]*?)\\n \}/)?.[1]||"",/pendingStairPlacement/);
  assert.match(game,/if\(record\)\{wallMesh=wallNode;wallRecord=record;wallDragRoomId=ownerRoot\?\.userData\.houseRoomId;if\(!pendingStairPlacement\)break\}/);
  assert.match(game,/if\(floorHit&&floorRoot&&\(!wallMesh\|\|pendingStairPlacement\)\)/);
 });
@@ -916,14 +915,14 @@ test("floor controls remain in the lower-left strip with wall tool before the ad
  assert.match(game,/buildFloorSwitch\.append\(floorDisplayButton,wallCreationButton,createFloorButton\)/);
  assert.match(css,/\.house-build-action-tools\{position:absolute!important;left:12px!important;right:auto!important;top:auto!important;bottom:12px!important;/);
  assert.match(game,/stage\.appendChild\(buildActionTools\)/);
- assert.match(game,/function finishPaidFloorExpansion/);
- assert.match(game,/showHousePaymentDialog\(\{title,detail:/);
- assert.match(game,/finishPaidFloorExpansion\(\{beforeBounds:state\.startBounds,afterBounds/);
+ assert.ok(game.includes('function finishPaidFloorExpansion'));
+ assert.ok(game.includes('showHousePaymentDialog({title,detail:'));
+ assert.ok(game.includes('finishPaidFloorExpansion({beforeBounds:state.startBounds,afterBounds'));
+ assert.ok(game.includes('startBounds:{...bounds}'));
+ assert.ok(game.includes('floorResize?houseFloorSlabBounds(state.roomId)'));
+ assert.ok(game.includes('startPolygon:surface.polygon.map(point=>point.slice())'));
+ assert.ok(game.includes("finishPaidFloorExpansion({beforeBounds,afterBounds,title:'地板扩建'})"));
  assert.match(game,/floorCosts=\[50000,100000,180000/);
- assert.match(game,/startBounds:\.\.\.bounds/);
- assert.match(game,/floorResize\?houseFloorSlabBounds\(state\.roomId\)/);
- assert.match(game,/startPolygon:surface\.polygon\.map\(point=>point\.slice\(\)\)/);
- assert.match(game,/finishPaidFloorExpansion\(\{beforeBounds,afterBounds,title:'地板扩建'\}\)/);
  assert.match(game,/if\(!saved\)\{[\s\S]*?id,name,room,kind:'scene',[\s\S]*?wallOffset:initialOffset/);
  assert.doesNotMatch(html,/id="roomLabel"|class="room-label"/);
 });
@@ -934,9 +933,9 @@ test("starter living-room door keeps a direct route to the public hall",()=>{
  assert.match(game,/destination:'hall',wallSide:'right',wallOffset:\.45,x:3\.36/);
  assert.match(game,/enterRoomFromDoor\(item\.destination\|\|\(stack==='living'\?'hall':'living'\)\)/);
  assert.match(game,/if\(item\.isDoor&&item\.destination\)saved\.destination=item\.destination/);
- assert.match(game,/settingsClickCount===1/);
- assert.match(game,/settingsClickCount=0;s\.money=\(Number\(s\.money\)\|\|0\)\+100000/);
- assert.match(game,/测试功能：双击设置按钮/);
+ assert.ok(game.includes('settingsClickCount===1'));
+ assert.ok(game.includes('settingsClickCount=0;s.money=(Number(s.money)||0)+100000'));
+ assert.ok(game.includes('测试功能：双击设置按钮'));
 });
 
 test("legacy initial room walls are trimmed to perpendicular wall centerlines",()=>{
@@ -959,8 +958,7 @@ test("legacy initial room walls are trimmed to perpendicular wall centerlines",(
 
 test("construction mode cancels stair placement through the scene bridge and restores saved room finishes",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
- const mode=game.match(/function setConstructionMode\(next\)\{([\s\S]*?)
- \}/)?.[1]||"";
+ const mode=game.match(/function setConstructionMode\(next\)\{([\s\S]*?)\n \}/)?.[1]||"";
  assert.match(mode,/cancelPendingStairPlacement/);
  assert.doesNotMatch(mode,/pendingStairPlacement/);
  assert.match(game,/cancelPendingStairPlacement:\(\)=>\{/);
