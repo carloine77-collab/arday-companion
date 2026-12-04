@@ -916,7 +916,7 @@ test("floor controls remain in the lower-left strip with wall tool before the ad
  assert.match(css,/\.house-build-action-tools\{position:absolute!important;left:12px!important;right:auto!important;top:auto!important;bottom:12px!important;/);
  assert.match(game,/stage\.appendChild\(buildActionTools\)/);
  assert.match(game,/showHousePaymentDialog\(\{title:'房屋扩建'/);
- assert.match(game,/countAddedGridTiles\(state\.startBounds,afterBounds\)/);
+ assert.match(game,/finishPaidFloorExpansion\(\{beforeBounds:state\.startBounds,afterBounds/);
  assert.match(game,/floorCosts=\[50000,100000,180000/);
  assert.match(game,/startBounds:\.\.\.bounds/);
  assert.match(game,/floorResize\?houseFloorSlabBounds\(state\.roomId\)/);
