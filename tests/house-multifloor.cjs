@@ -628,7 +628,7 @@ test("floor picking resolves nearest semantic hit and reveals handles immediatel
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(game,/for\(const hit of architecturalHits\)/);
  assert.match(game,/\['floor-slab','floor-surface'\]\.includes\(node\.userData\?\.architecturalRole\)/);
- assert.match(game,/if\(floorHit&&floorRoot&&!wallMesh\)/);
+ assert.match(game,/if\(floorHit&&floorRoot&&\(!wallMesh\|\|pendingStairPlacement\)\)/);
  assert.match(game,/selectedFloorSlabSelected=true;[\s\S]{0,120}updateResizeHandles\(\);advanceEditTutorial\('build-floor-selected'\)/);
 });
 
@@ -847,7 +847,7 @@ test("indoor staircase placement succeeds between matching lower and upper room 
 
 test("stair placement closes the inventory drawer and can ray-pick a floor behind a wall hit",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
- assert.match(game,/if\(isStair\)\{\$\('drawer'\)\.classList\.remove\('open'\);return\}/);
+ assert.match(game,/if\(isStair\)\{save\(\);\$\('drawer'\)\.classList\.remove\('open'\);return\}/);\n assert.match(game,/if\(constructionMode!=='build'&&pendingStairPlacement\?\.entity\)/);
  assert.match(game,/if\(record\)\{wallMesh=wallNode;wallRecord=record;wallDragRoomId=ownerRoot\?\.userData\.houseRoomId;if\(!pendingStairPlacement\)break\}/);
  assert.match(game,/if\(floorHit&&floorRoot&&\(!wallMesh\|\|pendingStairPlacement\)\)/);
 });
