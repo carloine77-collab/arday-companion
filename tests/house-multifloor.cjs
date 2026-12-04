@@ -585,7 +585,7 @@ test("editor deletes the selected floor surface by canonical surface ID",()=>{
 test("scene interaction permissions are enforced by the active construction mode",()=>{
  const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(source,/let constructionMode='play',decorating=false,building=false/);
- assert.match(source,/function setConstructionMode\(next\)\{\s*arday3D\?\.cancelGesture\?\.\(\);\s*constructionMode=next==='build'/);
+ assert.match(source,/function setConstructionMode\(next\)\{\s*if\(next==='build'&&arday3D\?\.getRoom\?\.\(\)==='hall'\)\{toast\('请先进入房间'\);return\}\s*arday3D\?\.cancelGesture\?\.\(\);arday3D\?\.clearEditSelection\?\.\(\);\s*constructionMode=next==='build'/);
  assert.match(source,/function handleBuildModePointerDown\(e\)\{if\(constructionMode!=='build'/);
  assert.match(source,/function handleFurnishingModePointerDown\(e\)\{if\(constructionMode!=='decorate'/);
  assert.match(source,/function handleNormalScenePointerDown\(e,hits,activeRoom\)\{if\(constructionMode!=='play'/);
@@ -680,4 +680,16 @@ test("room geometry rebuild preserves multiple topology faces instead of filling
  assert.equal(surfaces.length,2);
  assert.deepEqual(Array.from(surfaces[0].polygon,p=>Array.from(p)),room.topologyPolygons[0]);
  assert.deepEqual(Array.from(surfaces[1].polygon,p=>Array.from(p)),room.topologyPolygons[1]);
+});
+
+test("edit modes provide explicit controls and tutorials advance from real scene actions",()=>{
+ const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(source,/className='edit-mode-switch'/);
+ assert.match(source,/button\.dataset\.editMode=mode/);
+ assert.match(source,/function startEditTutorial\(mode\)/);
+ assert.match(source,/function advanceEditTutorial\(action\)/);
+ for(const action of ["build-wall-selected","build-wall-resized","build-floor-selected","build-floor-resized","decorate-furniture-selected","decorate-furniture-moved"]){
+  assert.ok(source.includes("advanceEditTutorial('"+action+"')"),"tutorial action must be connected to a real edit: "+action);
+ }
+ assert.match(source,/if\(wallDrag\|\|furnitureDrag\|\|floorVertexDrag\)/);
 });
