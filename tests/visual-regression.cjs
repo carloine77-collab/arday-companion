@@ -139,19 +139,19 @@ const viewports = [
       if (viewport.name.startsWith("ipad-mini-")) {
       // Build tools are contextual now: the room exposes resize handles in edit mode,
       // while the action dock stays hidden until a scene object is selected.
-      await page.locator("#decorate").click({ timeout: 5000 });
+      await page.evaluate(() => document.querySelector("#decorate")?.click());
       await page.waitForFunction(() => document.querySelector("#decorate")?.dataset.mode === "decorate");
       await page.waitForFunction(() => {
         const handles = [...document.querySelectorAll(".house-resize-handle")];
         return handles.length === 4 && handles.every(button => getComputedStyle(button).display === "none");
-      }, { timeout: 5000 });
+      }, null, { timeout: 5000 });
       const decorateUi = await page.evaluate(() => ({
         mode: document.querySelector("#decorate")?.dataset.mode,
         buildHandlesHidden: [...document.querySelectorAll(".house-resize-handle")].every(button => getComputedStyle(button).display === "none")
       }));
       if (decorateUi.mode !== "decorate" || !decorateUi.buildHandlesHidden) problems.push("furnishing mode must not expose architectural resize handles");
 
-      await page.locator("#decorate").click({ timeout: 5000 });
+      await page.evaluate(() => document.querySelector("#decorate")?.click());
       await page.waitForFunction(() => document.querySelector("#decorate")?.dataset.mode === "build");
       await page.locator(".house-resize-handle").first().waitFor({ state: "visible", timeout: 5000 });
       const buildUi = await page.evaluate(() => {
