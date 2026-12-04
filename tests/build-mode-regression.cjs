@@ -26,7 +26,7 @@ test("new room architecture inherits explicit legacy finishes without overriding
   assert.match(game, /const finishKey=room\.legacySceneKey\|\|room\.id,finish=s\.roomFinishes\?\.\[finishKey\]/);
   assert.match(game, /applyFloorToRoom\(root,finish\?\.floor\|\|null\)/);
   assert.match(game, /applyWallpaperToRoom\(root,finish\?\.wallpaper\|\|'buy-wallpaper-warm-white'\)/);
-  assert.match(game, /finish\.floor=typeof finish\.floor==='string'&&finish\.floor\.startsWith\('buy-floor-'\)\?finish\.floor:null/);
+  assert.match(game, /finish\.floor=typeof finish\.floor==='string'&&finish\.floor\.startsWith\('buy-floor-'\)&&finish\.floor!=='buy-floor-oak-plank'\?finish\.floor:null/);
 });
 
 test("window daylight preserves a soft low-opacity projection without the hard additive rectangle", () => {
