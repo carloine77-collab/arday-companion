@@ -13,6 +13,7 @@ test("deselecting furniture is null-safe", () => {
 
 test("build mode uses one direct interaction panel instead of four tool tabs", () => {
   assert.doesNotMatch(game, /house-build-tabs|buildPanelTitles|const buildPanels=/);
+  assert.doesNotMatch(game, /activateBuildTab/, "removed tab initializer must not block 3D startup");
   assert.match(game, /buildPanel\.append\(roomEditSelect,createRoomButton,floorTools,createFloorButton/);
   assert.match(game, /wall extension is performed by dragging the wall itself/);
 });
