@@ -649,6 +649,7 @@ test("room, furniture and build visibility are keyed to the selected room id",()
  assert.match(source,/id===record\.id&&owner\?\.id===activeFloorId/);
  assert.match(source,/roomId===activeRoomId/);
  assert.match(source,/syncHouseRoomVisibility\(\)/);
+ assert.match(source,/refreshHouseArchitecture\(\);stage\.classList\.add\('three-ready'\)/);
 });
 
 
