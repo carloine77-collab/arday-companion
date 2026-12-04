@@ -25,7 +25,7 @@ function createLegacyState() {
 test("legacy save migration preserves first-floor rooms and placed objects", () => {
   const state = createLegacyState();
   const house = context.ArdayHouseData.migrate(state);
-  assert.equal(house.schemaVersion, 5);
+  assert.equal(house.schemaVersion, 6);
   assert.equal(house.floors.length, 1);
   assert.deepEqual(
     Array.from(house.floors[0].rooms, room => room.legacySceneKey).sort(),
@@ -343,7 +343,7 @@ test("serialized multi-floor house round-trip preserves stair openings and custo
   assert.equal(editor.addWallSegment("living", [3, -2], [3, 2]).ok, true);
   const restoredState = JSON.parse(JSON.stringify(state));
   const restoredHouse = context.ArdayHouseData.migrate(restoredState);
-  assert.equal(restoredHouse.schemaVersion, 5);
+  assert.equal(restoredHouse.schemaVersion, 6);
   assert.equal(restoredHouse.stairs.length, 1);
   const upper = restoredHouse.floors.find(floor => floor.id === restoredHouse.stairs[0].upperFloorId);
   const slab = upper.floorSlabs.find(item => item.roomId === restoredHouse.stairs[0].upperRoomId);
@@ -403,3 +403,62 @@ test("house migration and every editor transaction keep topology and navigation 
 
 
 test("closed custom wall loops are extracted as room faces",()=>{const walls=[[[0,0],[4,0]],[[4,0],[4,3]],[[4,3],[0,3]],[[0,3],[0,0]]].map((pair,i)=>({id:"w"+i,roomId:"polygon-room",side:"custom",segments:[{start:pair[0],end:pair[1]}]}));const graph=context.ArdayHouseTopology.build({walls});assert.equal(graph.faces.length,1);assert.equal(graph.faces[0].roomIds[0],"polygon-room");assert.equal(Math.abs(graph.faces[0].area),12)});
+
+
+test("wall topology persists node references and derives a non-rectangular room boundary",()=>{
+ const house={stairs:[],floors:[{id:"floor-poly",elevation:0,rooms:[{id:"poly-room",floorId:"floor-poly"}],walls:[
+  [[0,0],[4,0]],[[4,0],[4,3]],[[4,3],[0,3]],[[0,3],[0,0]]
+ ].map((pair,i)=>({id:"poly-wall-"+i,roomId:"poly-room",side:"custom",segmentMode:"custom",center:[(pair[0][0]+pair[1][0])/2,2.4,(pair[0][1]+pair[1][1])/2],size:[Math.hypot(pair[1][0]-pair[0][0],pair[1][1]-pair[0][1]),4.8,.2],segments:[{id:"poly-segment-"+i,start:pair[0],end:pair[1],center:[(pair[0][0]+pair[1][0])/2,2.4,(pair[0][1]+pair[1][1])/2],size:[Math.hypot(pair[1][0]-pair[0][0],pair[1][1]-pair[0][1]),4.8,.2]}]})),openings:[],floorSlabs:[],ceilings:[]}]};
+ context.ArdayHouseTopology.syncHouse(house);
+ const floor=house.floors[0],room=floor.rooms[0];
+ assert.equal(floor.nodes.length,4);
+ assert.equal(floor.topology.edges.length,4);
+ assert.ok(floor.walls.every(wall=>wall.segments[0].startNodeId&&wall.segments[0].endNodeId));
+ assert.equal(room.boundaryStatus,"closed");
+ assert.equal(room.boundaryPolygons.length,1);
+ assert.equal(Math.abs(context.ArdayHouseTopology.polygonArea(room.boundaryPolygons[0])),12);
+});
+
+test("opening binds to a custom wall segment and follows its edited geometry",()=>{
+ const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed);
+ assert.equal(editor.addWallSegment("living",[0,-3.8],[0,3.8]).ok,true);
+ const wall=house.floors[0].walls.find(item=>item.side==="custom"&&item.roomId==="living");
+ assert.ok(wall);
+ assert.equal(editor.bindOpeningToWall("opening-legacy-window",wall.id,.5).ok,true);
+ let opening=house.floors[0].openings.find(item=>item.id==="opening-legacy-window");
+ let windowRecord=state.placed.find(item=>item.id==="legacy-window");
+ assert.equal(opening.wallId,wall.id);
+ assert.equal(opening.segmentId,wall.segments[0].id);
+ assert.equal(opening.anchorT,.5);
+ assert.equal(opening.cutsWall,true);
+ assert.ok(Math.abs(windowRecord.x+.21)<.001);
+ const moved=editor.updateWallSegment(wall.id,[1,-3.8],[1,3.8]);
+ assert.equal(moved.ok,true);
+ windowRecord=state.placed.find(item=>item.id==="legacy-window");
+ assert.ok(Math.abs(windowRecord.x-.79)<.001);
+ assert.equal(windowRecord.wallId,wall.id);
+ assert.equal(windowRecord.wallAnchorT,.5);
+ const parts=context.ArdayHouseData.getWallSegments(wall,[opening]);
+ const totalArea=parts.reduce((sum,part)=>sum+part.size[0]*part.size[1],0);
+ assert.ok(totalArea<wall.segments[0].size[0]*wall.segments[0].size[1]);
+ const restoredState=JSON.parse(JSON.stringify(state)),restored=context.ArdayHouseData.migrate(restoredState);
+ const restoredOpening=restored.floors[0].openings.find(item=>item.id==="opening-legacy-window");
+ assert.equal(restoredOpening.wallId,wall.id);
+ assert.equal(restoredOpening.segmentId,wall.segments[0].id);
+ assert.equal(restoredOpening.anchorT,.5);
+ assert.equal(restored.floors[0].walls.some(item=>item.id===wall.id),true);
+});
+
+test("coincident room walls share one persistent topology edge",()=>{
+ const house={stairs:[],floors:[{id:"floor-shared",rooms:[{id:"room-a"},{id:"room-b"}],walls:[
+  {id:"wall-a",roomId:"room-a",side:"custom",segments:[{id:"seg-a",start:[0,0],end:[4,0]}]},
+  {id:"wall-b",roomId:"room-b",side:"custom",segments:[{id:"seg-b",start:[4,0],end:[0,0]}]}
+ ],openings:[],floorSlabs:[],ceilings:[]}]};
+ context.ArdayHouseTopology.syncHouse(house);
+ const floor=house.floors[0],edge=floor.topology.edges[0];
+ assert.equal(floor.topology.edges.length,1);
+ assert.deepEqual(Array.from(edge.roomIds).sort(),["room-a","room-b"]);
+ assert.equal(edge.segmentRefs.length,2);
+ assert.equal(floor.nodes.length,2);
+ assert.equal(floor.nodes.every(node=>node.edgeIds.length===1),true);
+});
