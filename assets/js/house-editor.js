@@ -207,8 +207,6 @@ function create(house,placed=[],onCommit=()=>{}){
   return commit('delete-wall-segment',(h,p)=>{
    for(const floor of h.floors||[]){const members=(floor.wallSegments||[]).filter(item=>item.sourceWallId===wallId||item.id===wallId||item.sourceSegmentId===wallId||item.id.startsWith(wallId+'@'));if(!members.length)continue;
     const sourceWallIds=new Set(members.map(item=>item.sourceWallId).filter(Boolean)),roomIds=new Set(members.map(item=>item.roomId).filter(Boolean));
-    const legacyWall=floor.walls?.find(wall=>wall.id===wallId||sourceWallIds.has(wall.id));
-    if(legacyWall&&legacyWall.side!=='custom')legacyWall.suppressedByUser=true;
     floor.wallSegments=floor.wallSegments.filter(item=>!members.includes(item));
     for(const room of floor.rooms||[])room.wallIds=(room.wallIds||[]).filter(id=>id!==wallId&&!sourceWallIds.has(id));
     const attached=(floor.openings||[]).filter(item=>sourceWallIds.has(item.wallId)||item.wallId===wallId),objectIds=new Set(attached.map(item=>item.sourceObjectId).filter(Boolean));floor.openings=(floor.openings||[]).filter(item=>!attached.includes(item));
