@@ -366,7 +366,7 @@ test("serialized multi-floor house round-trip preserves stair openings and custo
   assert.equal(editor.addWallSegment("living", [3, -2], [3, 2]).ok, true);
   const restoredState = JSON.parse(JSON.stringify(state));
   const restoredHouse = context.ArdayHouseData.migrate(restoredState);
-  assert.equal(restoredHouse.schemaVersion, 5);
+  assert.equal(restoredHouse.schemaVersion, 6);
   assert.equal(restoredHouse.stairs.length, 1);
   const upper = restoredHouse.floors.find(floor => floor.id === restoredHouse.stairs[0].upperFloorId);
   const slab = upper.floorSlabs.find(item => item.roomId === restoredHouse.stairs[0].upperRoomId);
