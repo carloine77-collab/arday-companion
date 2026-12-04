@@ -610,6 +610,10 @@ test("build mode exposes only floor-level controls and furnishing dock is icon-o
  assert.match(game,/decorateTools\.replaceChildren\(furnitureContextTools,pendingPlacementTools\)/);
  assert.match(game,/background:'transparent'/);
  assert.match(game,/buildActionTools\.hidden=constructionMode!=='build'\|\|roomMode==='hall'/);
+ assert.match(game,/wallCreationDrag/);
+ assert.match(game,/drawWallCreationPreview/);
+ assert.match(game,/addWallSegment\?\.\(state\.roomId,start,end\)/);
+ assert.match(game,/roomFloorPolygons=\(floor\?\.floorSurfaces\|\|\[\]\)/);
 });
 
 test("floor picking resolves nearest semantic hit and reveals handles immediately",()=>{
