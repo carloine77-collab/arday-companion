@@ -1171,8 +1171,8 @@ function canCook(id){const r=recipes[id];return !!r&&Object.entries(r.ingredient
 function hasCookableRecipe(){return (s.unlockedRecipes||[]).some(id=>canCook(id))}
 
 function buyIngredient(id,label,cost){const k=id.replace('buy-ingredient-','');if(!(k in ingredientNames))return;if(s.money<cost){toast('¥不足');return}const before=actionFeedback?.capture?.();s.money-=cost;s.pantry[k]=pantryCount(k)+1;addEvent('你补充了食材',label+'已放入冰箱。','player-action');remember('purchase','购买食材：'+label,1);saySystem('食材放进冰箱了。');const persisted=save();render();if(actionFeedback&&before)actionFeedback.success('食材已购入',before,persisted);openTab('商店',true)}
-function kitchenOpen(){if(!s.roomUnlocks?.kitchen){toast('厨房尚未解锁');return}$('stage').classList.add('kitchen-mode');$('stage').classList.remove('bedroom-mode','bathroom-mode');$('roomLabel').textContent='厨房';updateArday3D()}
-function kitchenClose(){$('stage').classList.remove('kitchen-mode','bedroom-mode','bathroom-mode');const m=activityMeta[s.currentActivity]||{title:'自己的时间'};$('roomLabel').textContent=''+m.title;updateArday3D()}
+function kitchenOpen(){if(!s.roomUnlocks?.kitchen){toast('厨房尚未解锁');return}$('stage').classList.add('kitchen-mode');$('stage').classList.remove('bedroom-mode','bathroom-mode');updateArday3D()}
+function kitchenClose(){$('stage').classList.remove('kitchen-mode','bedroom-mode','bathroom-mode');updateArday3D()}
 function kitchenRecipeArtwork(id){
  const art={
   eggRice:{bg:'#f2dfb8',svg:'<ellipse cx="50" cy="58" rx="36" ry="25" fill="#fff8e9"/><ellipse cx="50" cy="55" rx="29" ry="18" fill="#e7c56d"/><g fill="#fff0c7"><circle cx="36" cy="51" r="5"/><circle cx="55" cy="62" r="5"/><circle cx="67" cy="48" r="4"/></g><g fill="#78905d"><path d="M30 39l7-5 3 7-7 4zM62 36l8 2-4 7-7-3zM46 68l7-4 4 6-8 3z"/></g><g fill="#c87945"><circle cx="46" cy="47" r="3"/><circle cx="60" cy="55" r="2.5"/></g>'},
@@ -2817,6 +2817,20 @@ function initArday3D(){
    }
    return {id:segment.sourceWallId||segment.id,side,center,size:[Math.hypot(dx,dz),Number(segment.height)||4.8,Number(segment.thickness)||.2],normal};
   }
+  function buildRoomCeilingSurface(parent,floor,room,surfaces,material){
+   const ceilingGroup=new T.Group();ceilingGroup.name='house-ceiling-surfaces';
+   const height=Math.max(1,Number(floor?.wallHeight)||4.8);
+   for(const surface of (surfaces||[]).filter(item=>item&&!item.suppressedByUser)){
+    const ceilingSurface={...surface,id:'ceiling-'+surface.id,sourceSurfaceId:surface.id,center:undefined,elevation:height,thickness:.12,openings:surface.openings||[]};
+    buildFloorSlab(ceilingGroup,ceilingSurface,material,'ceiling-surface');
+   }
+   if(!ceilingGroup.children.length){
+    const bounds=window.ArdayHouseEditor.roomRect(room);
+    buildArchitecturalBox(ceilingGroup,{id:'ceiling-'+room.id,center:[(bounds.minX+bounds.maxX)/2,height-.06,(bounds.minZ+bounds.maxZ)/2],size:[bounds.maxX-bounds.minX,.12,bounds.maxZ-bounds.minZ]},material,'ceiling-surface');
+   }
+   parent.add(ceilingGroup);ceilingGroup.visible=ceilingDisplayMode==='show';ceilingGroup.traverse(node=>{node.castShadow=false;node.renderOrder=8});
+   return ceilingGroup;
+  }
   function roomShell(group,wallColor,floorColor,roomId){
    const floorMaterial=applyPainterMap(M(floorColor),roomFloorMap,.0018),wallMaterial=applyPainterMap(M(wallColor),roomWallMap,.004);
    group.userData.architecturalMaterials={floorMaterial,wallMaterial,wallColor,floorColor};
@@ -2826,15 +2840,14 @@ function initArday3D(){
    const floorElevation=Number(houseFloor?.elevation)||0;
    const slab=houseFloor?.floorSlabs?.find(item=>item.id===houseRoom?.floorSlabId||item.roomId===roomId);
    const ceiling=houseFloor?.ceilings?.find(item=>item.id===houseRoom?.ceilingId||item.roomId===roomId);
-   const ceilingSourceSlab=ceiling?.sourceSlabId?s.house?.floors?.flatMap(floor=>floor.floorSlabs||[]).find(item=>item.id===ceiling.sourceSlabId):null;
-   const wallRecord=side=>houseFloor?.walls?.find(item=>item.id===houseRoom?.wallIds?.find(id=>houseFloor.walls.find(w=>w.id===id)?.side===side))||houseFloor?.walls?.find(item=>item.roomId===roomId&&item.side===side);
-   const wallRecords={back:wallRecord('back'),front:wallRecord('front'),left:wallRecord('left'),right:wallRecord('right')},openings=houseFloor?.openings||[],canonicalSurfaces=(houseFloor?.floorSurfaces||[]).filter(item=>item.roomId===roomId||item.sourceSlabId===houseRoom?.floorSlabId),slabRecords=canonicalSurfaces.length?canonicalSurfaces:(slab?[slab]:[{id:roomId+'-floor',center:[0,-.14,0],size:[10.8,.28,8.4]}]),ceilingRecord=ceiling||{id:roomId+'-ceiling',center:[0,4.78,0],size:[10.8,.12,8.4],renderSource:'standalone-ceiling'};
+    const wallRecord=side=>houseFloor?.walls?.find(item=>item.id===houseRoom?.wallIds?.find(id=>houseFloor.walls.find(w=>w.id===id)?.side===side))||houseFloor?.walls?.find(item=>item.roomId===roomId&&item.side===side);
+   const wallRecords={back:wallRecord('back'),front:wallRecord('front'),left:wallRecord('left'),right:wallRecord('right')},openings=houseFloor?.openings||[],canonicalSurfaces=(houseFloor?.floorSurfaces||[]).filter(item=>item.roomId===roomId||item.sourceSlabId===houseRoom?.floorSlabId),slabRecords=canonicalSurfaces.length?canonicalSurfaces:(slab?[slab]:[{id:roomId+'-floor',center:[0,-.14,0],size:[10.8,.28,8.4]}]);
    group.userData.houseRoomId=houseRoom?.id||roomId;group.userData.houseRoomStackId=houseRoom?.roomStackId||roomId;group.userData.houseFloorId=houseFloor?.id||'floor-1';group.userData.houseFloorElevation=floorElevation;group.position.y=floorElevation;
    const floorSurfaceGroup=new T.Group();floorSurfaceGroup.name='house-floor-surfaces';for(const surface of slabRecords)if(surface&&!surface.suppressedByUser)buildFloorSlab(floorSurfaceGroup,surface,floorMaterial,'floor-surface');if(floorSurfaceGroup.children.length){group.add(floorSurfaceGroup);group.userData.floorMesh=floorSurfaceGroup}else group.userData.floorMesh=null;
    const backWallGroup=new T.Group(),frontWallGroup=new T.Group(),leftWallGroup=new T.Group(),rightWallGroup=new T.Group(),customWallGroup=new T.Group();group.add(backWallGroup,frontWallGroup,leftWallGroup,rightWallGroup,customWallGroup);
    group.userData.backWall=backWallGroup;group.userData.frontWall=frontWallGroup;group.userData.leftWall=leftWallGroup;group.userData.rightWall=rightWallGroup;group.userData.customWallGroup=customWallGroup;
-   const ceilingMaterial=M(0xe9e3d8);ceilingMaterial.transparent=true;ceilingMaterial.opacity=.22;ceilingMaterial.depthWrite=false;ceilingMaterial.side=T.DoubleSide;const sourceFloor=ceilingSourceSlab?s.house?.floors?.find(floor=>(floor.floorSlabs||[]).some(slab=>slab.id===ceilingSourceSlab.id)):null,ceilingElevation=ceilingSourceSlab?(Number(sourceFloor?.elevation)||0)-floorElevation:0;
-   group.userData.ceilingMesh=ceilingSourceSlab?buildFloorSlab(group,ceilingSourceSlab,ceilingMaterial,'shared-upper-floor-slab-ceiling'):buildArchitecturalBox(group,ceilingRecord,ceilingMaterial,'ceiling-surface');group.userData.ceilingMesh.position.y+=ceilingElevation;group.userData.ceilingMesh.visible=false;group.userData.ceilingMesh.castShadow=false;group.userData.ceilingMesh.renderOrder=8;group.userData.ceilingRecord=ceilingRecord;
+   const ceilingMaterial=M(0xe9e3d8);ceilingMaterial.userData.houseOwnedMaterial=true;ceilingMaterial.transparent=true;ceilingMaterial.opacity=.22;ceilingMaterial.depthWrite=false;ceilingMaterial.side=T.DoubleSide;
+   group.userData.ceilingMesh=houseRoom?buildRoomCeilingSurface(group,houseFloor,houseRoom,slabRecords,ceilingMaterial):null;if(group.userData.ceilingMesh)group.userData.ceilingMesh.visible=false;group.userData.ceilingRecord=ceiling||null;
    group.userData.wallMeshes=[];group.userData.wallVisibilityRecords=[];group.userData.backWallSegments=[];
    const wallMaterials={back:wallMaterial,front:wallMaterial.clone(),left:wallMaterial.clone(),right:wallMaterial.clone(),custom:wallMaterial.clone()};for(const material of Object.values(wallMaterials))if(material!==wallMaterial)material.userData.houseOwnedMaterial=true;
    const containers={back:backWallGroup,front:frontWallGroup,left:leftWallGroup,right:rightWallGroup,custom:customWallGroup};
@@ -2857,13 +2870,8 @@ function initArday3D(){
    const canonicalSurfaces=(floor.floorSurfaces||[]).filter(x=>x.roomId===room.id||x.sourceSlabId===room.floorSlabId),slabRecord=floor.floorSlabs?.find(x=>x.roomId===room.id||x.id===room.floorSlabId),surfaceRecords=canonicalSurfaces.length?canonicalSurfaces:(slabRecord?[slabRecord]:[]);
    const ceiling=floor.ceilings?.find(x=>x.id===room.ceilingId||x.roomId===room.id);
    const floorSurfaceGroup=new T.Group();floorSurfaceGroup.name='house-floor-surfaces';for(const surface of surfaceRecords)if(surface&&!surface.suppressedByUser)buildFloorSlab(floorSurfaceGroup,surface,materials.floorMaterial,'floor-surface');if(floorSurfaceGroup.children.length){root.add(floorSurfaceGroup);root.userData.floorMesh=floorSurfaceGroup}else root.userData.floorMesh=null;
-   if(ceiling){
-    const upper=ceiling.sourceSlabId?s.house.floors.flatMap(f=>f.floorSlabs||[]).find(x=>x.id===ceiling.sourceSlabId):null;
-    const upperFloor=upper?s.house.floors.find(f=>(f.floorSlabs||[]).some(x=>x.id===upper.id)):null;
-    const mat=M(0xe9e3d8);mat.userData.houseOwnedMaterial=true;mat.transparent=true;mat.opacity=.22;mat.depthWrite=false;mat.side=T.DoubleSide;
-    root.userData.ceilingMesh=upper?buildFloorSlab(root,upper,mat,'shared-upper-floor-slab-ceiling'):buildArchitecturalBox(root,ceiling,mat,'ceiling-surface');if(upper)root.userData.ceilingMesh.position.y+=(Number(upperFloor?.elevation)||0)-root.position.y;
-    root.userData.ceilingMesh.visible=ceilingDisplayMode==='show';root.userData.ceilingMesh.castShadow=false;root.userData.ceilingMesh.renderOrder=8;
-   }
+   const ceilingMaterial=M(0xe9e3d8);ceilingMaterial.userData.houseOwnedMaterial=true;ceilingMaterial.transparent=true;ceilingMaterial.opacity=.22;ceilingMaterial.depthWrite=false;ceilingMaterial.side=T.DoubleSide;
+   root.userData.ceilingMesh=buildRoomCeilingSurface(root,floor,room,surfaceRecords,ceilingMaterial);root.userData.ceilingMesh.visible=ceilingDisplayMode==='show';root.userData.ceilingRecord=ceiling||null;
    const wallBySide=side=>floor.walls?.find(w=>w.id===room.wallIds?.find(id=>floor.walls.find(x=>x.id===id)?.side===side))||floor.walls?.find(w=>w.roomId===room.id&&w.side===side),wallRecords={back:wallBySide('back'),front:wallBySide('front'),left:wallBySide('left'),right:wallBySide('right')};
    const openings=floor.openings||[],base=materials.wallMaterial,groups={back:new T.Group(),front:new T.Group(),left:new T.Group(),right:new T.Group(),custom:new T.Group()};
    Object.entries(groups).forEach(([side,g])=>{g.name='build-wall-'+side;root.add(g);root.userData[side==='custom'?'customWallGroup':side+'Wall']=g});
@@ -2889,6 +2897,9 @@ function initArday3D(){
    for(const surface of surfaces)buildFloorSlab(group,surface,material,'floor-surface');
    if(group.children.length){root.add(group);root.userData.floorMesh=group}else root.userData.floorMesh=null;
    const removeGroup=key=>{const oldGroup=root.userData[key];if(!oldGroup)return;oldGroup.parent?.remove(oldGroup);oldGroup.traverse(node=>{node.geometry?.dispose?.();const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{if(mat?.userData?.houseOwnedMaterial)mat.dispose?.()})})};
+   removeGroup('ceilingMesh');
+   const ceilingMaterial=M(0xe9e3d8);ceilingMaterial.userData.houseOwnedMaterial=true;ceilingMaterial.transparent=true;ceilingMaterial.opacity=.22;ceilingMaterial.depthWrite=false;ceilingMaterial.side=T.DoubleSide;
+   root.userData.ceilingMesh=buildRoomCeilingSurface(root,floor,room,surfaces,ceilingMaterial);root.userData.ceilingMesh.visible=ceilingDisplayMode==='show'&&root.visible;
    ['backWall','frontWall','leftWall','rightWall','customWallGroup'].forEach(removeGroup);
    root.children.filter(node=>node.userData?.architecturalTrim).forEach(node=>{root.remove(node);node.geometry?.dispose?.()});
    const wallBase=root.userData.architecturalMaterials?.wallMaterial;if(!wallBase)return true;
@@ -3153,7 +3164,7 @@ function initArday3D(){
    rebuildStairScene();syncCamera(1);return true;
   }
   function setFloorDisplayMode(mode='play'){
-   floorDisplayMode=mode==='overview'?'overview':'play';syncHouseRoomVisibility();rebuildStairScene();syncCamera(1);return true;
+   floorDisplayMode=mode==='overview'?'overview':'play';syncHouseRoomVisibility();rebuildStairScene();syncCamera(1);updateResizeHandles();return true;
   }
   function setCeilingDisplayMode(mode='hidden'){
    ceilingDisplayMode=mode==='show'?'show':'hidden';
@@ -3213,8 +3224,8 @@ function initArday3D(){
    else{
     /* Position is restored from the canonical placed entity above. */
    }
-   const item={id,name,room,group,width,depth,anchor,action,button:null,wallAxis,wallSide,wallRange,wallAnchorY:wallAxis?(anchor?.[1]??2.55)-group.position.y:0,isDoor:!!group.userData.isDoor,doorDestination:record?.destination||group.userData.roomTarget||(group.userData.isDoor?'living':null)};
-   classifyFurnitureShadows(group,{name,width,depth,wallAxis});if(item.isDoor){group.userData.roomTarget=item.doorDestination||'living';group.userData.doorFurniture=true;updateDoorDestinationLabel(group,item.doorDestination||'living');}
+   const item={id,name,room,group,width,depth,anchor,action,button:null,wallAxis,wallSide,wallRange,wallAnchorY:wallAxis?(anchor?.[1]??2.55)-group.position.y:0,isDoor:!!group.userData.isDoor};
+   classifyFurnitureShadows(group,{name,width,depth,wallAxis});if(item.isDoor){const roomRecord=s.house?.floors?.flatMap(floor=>floor.rooms||[]).find(entry=>entry.id===room),stack=roomRecord?.roomStackId||roomRecord?.id||room;group.userData.roomTarget=stack==='living'?'hall':'living';group.userData.doorFurniture=true;}
    const existing=document.querySelector('.spot-'+id);
    item.button=existing||document.createElement('button');
    if(!existing){
@@ -3223,7 +3234,7 @@ function initArday3D(){
     item.button.textContent=id==='desk'?'✎':'▱';stage.appendChild(item.button);
    }
    /* Rebind on every scene rebuild: existing hotspot DOM nodes otherwise retain stale closures or no action. */
-   item.button.onclick=()=>{if(building)return;if(decorating){selectFurniture(item);if(item.isDoor&&!item.pendingPlacement)openDoorWheel(item);return}if(item.isDoor){enterRoomFromDoor(item.doorDestination||'living');return}invokeFurnitureAction(item)};
+   item.button.onclick=()=>{if(building)return;if(decorating){selectFurniture(item);return}if(item.isDoor){const roomRecord=s.house?.floors?.flatMap(floor=>floor.rooms||[]).find(entry=>entry.id===item.room),stack=roomRecord?.roomStackId||roomRecord?.id||item.room;enterRoomFromDoor(stack==='living'?'hall':'living');return}invokeFurnitureAction(item)};
    item.button.dataset.object=name;item.button.dataset.furnitureId=id;item.button.setAttribute('aria-label',name);
    furnitureRegistry.push(item);return item;
   }
@@ -3264,7 +3275,7 @@ function initArday3D(){
   ];
   const furnitureModelAliases=window.ArdayFurnitureCatalog.modelAliases;
   const furnitureModelBuilder=window.ArdayFurnitureModels.create({
-   T,getRoomMode:()=>roomMode,rooms:{bedroom,kitchen,bathroom,living},furnitureModelAliases,
+   T,getRoomMode:()=>roomMode,getFurnitureParent:roomId=>roomSceneRoots.has(roomId)?scene:null,rooms:{bedroom,kitchen,bathroom,living},furnitureModelAliases,
    stylizeMaterial:stylizeFurnitureMaterial,recolorFurniture,createPainterTexture,applyPainterMap,roomWallMap,
    openFurnitureActions,openKitchenPanel,document,addWindowSun,addWindowView,addOpenCasementWindow,addWindowDressing,toast
   });
@@ -3440,7 +3451,7 @@ function initArday3D(){
    }
    const roomFloorElevation=floorElevationForRoom(room);group.position.y+=roomFloorElevation;
    s.placed=s.placed||[];
-   if(!record&&!item.pendingPlacement)s.placed.push({id,name,room,kind:name.startsWith('成品食物·')?'food':'furniture',...(item.preparedBy?{preparedBy:item.preparedBy}:{}),x:group.position.x,y:group.position.y-roomFloorElevation,z:group.position.z,rotation:group.rotation.y,supportId:item.supportId||null,...(item.expiresAt?{expiresAt:item.expiresAt,createdAt:record?.createdAt||Date.now()}:{}) ,...(item.isDoor?{destination:item.doorDestination||'living'}:{})});
+   if(!record&&!item.pendingPlacement)s.placed.push({id,name,room,kind:name.startsWith('成品食物·')?'food':'furniture',...(item.preparedBy?{preparedBy:item.preparedBy}:{}),x:group.position.x,y:group.position.y-roomFloorElevation,z:group.position.z,rotation:group.rotation.y,supportId:item.supportId||null,...(item.expiresAt?{expiresAt:item.expiresAt,createdAt:record?.createdAt||Date.now()}:{}) ,});
    applyInkOutlines(group);renderer.shadowMap.needsUpdate=true;if(!item.pendingPlacement)persistFurniture(item);console.info('[Arday furniture]',name,'meshes:',modelMeshCount,'children:',group.children.length);return item;
   }
   const hotspotWorld=new T.Vector3();
@@ -3471,10 +3482,10 @@ function initArday3D(){
 
   // One matching default door per room: living opens to the public hall; private rooms return to the living room.
   const defaultDoorRecords=[
-   {id:'default-door-living',name:'默认室内木门',room:'living',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',wallSide:'right',wallOffset:.45,x:5.16,y:0,z:.45,destination:'hall'},
-   {id:'default-door-bedroom',name:'默认室内木门',room:'bedroom',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',wallSide:'right',wallOffset:.45,x:5.16,y:0,z:.45,destination:'living'},
-   {id:'default-door-kitchen',name:'默认室内木门',room:'kitchen',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',wallSide:'right',wallOffset:.45,x:5.16,y:0,z:.45,destination:'living'},
-   {id:'default-door-bathroom',name:'默认室内木门',room:'bathroom',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',wallSide:'right',wallOffset:.45,x:5.16,y:0,z:.45,destination:'living'}
+   {id:'default-door-living',name:'默认室内木门',room:'living',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',wallSide:'right',wallOffset:.45,x:5.16,y:0,z:.45},
+   {id:'default-door-bedroom',name:'默认室内木门',room:'bedroom',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',wallSide:'right',wallOffset:.45,x:5.16,y:0,z:.45},
+   {id:'default-door-kitchen',name:'默认室内木门',room:'kitchen',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',wallSide:'right',wallOffset:.45,x:5.16,y:0,z:.45},
+   {id:'default-door-bathroom',name:'默认室内木门',room:'bathroom',kind:'furniture',itemId:'默认室内木门',variant:'标准胡桃木',wallSide:'right',wallOffset:.45,x:5.16,y:0,z:.45}
   ];
   // Keep the canonical interior doors present on every load. The previous
   // version gated creation behind a migration number while deleting legacy
@@ -3560,59 +3571,18 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    Object.assign(saved,{name:item.name,room:item.room,...(item.expiresAt?{expiresAt:item.expiresAt}:{}),...(item.preparedBy?{preparedBy:item.preparedBy}:{}),itemId:item.kind==='furniture'?item.name.split('·')[0].trim():item.name,variant:item.kind==='furniture'?item.name.split('·').slice(1).join('·').trim():'',x:item.group.position.x,y:item.group.position.y-floorElevationForRoom(item.room),z:item.group.position.z,rotation:item.group.rotation.y,width:Number(item.width)||.3,depth:Number(item.depth)||.3,scale:item.footprintScale||1,supportId:item.supportId||null});
    if(item.dyeColor)saved.dyeColor=item.dyeColor;
    if(typeof item.lightOn==='boolean')saved.lightOn=item.lightOn;
-   if(item.isDoor)saved.destination=item.doorDestination||'living';
+   if(item.isDoor)delete saved.destination;
    renderer.shadowMap.needsUpdate=true;
    if(item.wallAxis){saved.wallSide=item.wallSide;saved.wallOffset=wallOffset(item)}
    save();
   }
-  function updateDoorDestinationLabel(group,destination){
-   const canvas=group?.userData?.doorDestinationCanvas,texture=group?.userData?.doorDestinationTexture;
-   if(!canvas||!texture)return;
-   const labels={living:'客厅',kitchen:'厨房',bedroom:'卧室',bathroom:'卫生间',hall:'公共大厅'},label=labels[destination]||'客厅',ctx=canvas.getContext('2d');
-   ctx.clearRect(0,0,canvas.width,canvas.height);
-   ctx.fillStyle='rgba(247,239,224,.97)';ctx.beginPath();ctx.roundRect(6,6,628,180,28);ctx.fill();
-   ctx.strokeStyle='#967657';ctx.lineWidth=8;ctx.stroke();
-   ctx.fillStyle='#574532';ctx.font='600 96px "Noto Serif SC",serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,320,98);
-   texture.needsUpdate=true;
-  }
-  function openDoorWheel(item){
-   if(!item?.isDoor)return;
-   closeFurnitureActions();
-   const rect=stage.getBoundingClientRect(),button=item.button;
-   const rawX=button?Number.parseFloat(button.style.left):rect.width/2,rawY=button?Number.parseFloat(button.style.top):rect.height/2;
-   let radius=Math.min(92,Math.min(rect.width,rect.height)*.18);
-   radius=Math.max(48,radius);
-   const extent=()=>radius*.76+36;
-   if(rect.width<extent()*2||rect.height<extent()*2)radius=Math.max(42,Math.min(radius,(Math.min(rect.width,rect.height)-16)/2.1));
-   const edge=extent(),cx=Math.max(edge,Math.min(rect.width-edge,Number.isFinite(rawX)?rawX:rect.width/2)),cy=Math.max(edge,Math.min(rect.height-edge,Number.isFinite(rawY)?rawY:rect.height/2));
-   const wheel=document.createElement('div');wheel.className='furniture-wheel door-wheel';wheel.style.left=cx+'px';wheel.style.top=cy+'px';wheel.style.width=radius*2+'px';wheel.style.height=radius*2+'px';
-   const center=document.createElement('div');center.className='furniture-wheel-center';center.style.left=radius+'px';center.style.top=radius+'px';
-   const title=document.createElement('span');title.className='furniture-wheel-title';title.textContent='门的去向';
-   const subtitle=document.createElement('span');subtitle.className='furniture-wheel-subtitle';subtitle.textContent='选择目的地';center.append(title,subtitle);center.onclick=closeFurnitureActions;wheel.appendChild(center);
-   const roomUnlockCosts={bedroom:1000,kitchen:1000,bathroom:1000};
-   const destinations=[['living','客厅','⌂'],['kitchen','厨房','♨'],['bedroom','卧室','☾'],['bathroom','卫生间','◌'],['hall','公共大厅','◇']];
-   destinations.forEach(([value,label,symbol],index)=>{
-    const angle=(-90+index*360/destinations.length)*Math.PI/180,button=document.createElement('button');button.type='button';button.className='furniture-wheel-action';button.style.left=(radius+Math.cos(angle)*radius*.76)+'px';button.style.top=(radius+Math.sin(angle)*radius*.76)+'px';button.setAttribute('aria-label','将门通往'+label);
-    const icon=document.createElement('span');icon.className='furniture-wheel-icon';icon.textContent=symbol;
-    const textNode=document.createElement('span');textNode.className='furniture-wheel-label';const locked=privateRoomKeys.includes(value)&&!s.roomUnlocks?.[value],unlockCost=roomUnlockCosts[value]||0;textNode.textContent=locked?label+' ¥'+unlockCost:label;
-    button.append(icon,textNode);button.setAttribute('aria-pressed',item.doorDestination===value?'true':'false');button.setAttribute('aria-label',locked?'解锁'+label+'，需要'+unlockCost+'元':'将门通往'+label);
-    button.onclick=()=>{if(locked){if((Number(s.money)||0)<unlockCost){toast('¥不足');return}s.money-=unlockCost;s.roomUnlocks[value]=true;s.roomUnlockReceipts[value]=true;moneyRecord('shared','expense',unlockCost,'解锁房间：'+label);addEvent('解锁了一个新房间',label+'已开放。','player-action');save();render()}item.doorDestination=value;item.group.userData.roomTarget=value;updateDoorDestinationLabel(item.group,value);persistFurniture(item);closeFurnitureActions();toast('门已通往'+label)};
-    wheel.appendChild(button);
-   });
-   stage.appendChild(wheel);
-   wheel._outsideHandler=event=>{if(!wheel.contains(event.target)&&event.target!==item.button)closeFurnitureActions()};
-   wheel._escapeHandler=event=>{if(event.key==='Escape')closeFurnitureActions()};
-   document.addEventListener('pointerdown',wheel._outsideHandler,true);document.addEventListener('keydown',wheel._escapeHandler,true);
-  }
   function recycleDoor(item){
    if(!item?.isDoor||!item.owned)return;
-   const saved=s.placed.find(entry=>entry.id===item.id);const stored=addInventoryItem(item.name,'furniture',item.id);stored.destination=item.doorDestination||'living';
+   const stored=addInventoryItem(item.name,'furniture',item.id);
    s.placed=s.placed.filter(entry=>entry.id!==item.id);disposeFurnitureResources(item.group);item.group.parent?.remove(item.group);item.button?.remove();furnitureRegistry.splice(furnitureRegistry.indexOf(item),1);
    selectedFurniture=null;rotateFurnitureButton.disabled=true;removeFurnitureButton.disabled=true;refreshDyePalette();save();updateFurnitureHotspots();toast('门已收回背包');
   }
-  const doorDestinationButton=document.createElement('button');doorDestinationButton.type='button';doorDestinationButton.id='doorDestinationButton';doorDestinationButton.textContent='去向';doorDestinationButton.title='设置门的去向';doorDestinationButton.setAttribute('aria-label','设置门的去向');doorDestinationButton.hidden=true;
-  doorDestinationButton.onclick=()=>{if(selectedFurniture?.isDoor&&!selectedFurniture.pendingPlacement)openDoorWheel(selectedFurniture)};
-  function selectFurniture(item){const validItem=item&&item.group&&item.group.userData?item:null;selectedFurniture=validItem;doorDestinationButton.hidden=!(validItem?.isDoor&&!validItem.pendingPlacement);rotateFurnitureButton.disabled=!validItem||!!validItem.wallAxis;removeFurnitureButton.disabled=!validItem?.owned;rotateFurnitureButton.hidden=!validItem;removeFurnitureButton.hidden=!validItem?.owned;refreshDyePalette();return !!validItem;}
+  function selectFurniture(item){const validItem=item&&item.group&&item.group.userData?item:null;selectedFurniture=validItem;rotateFurnitureButton.disabled=!validItem||!!validItem.wallAxis;removeFurnitureButton.disabled=!validItem?.owned;rotateFurnitureButton.hidden=!validItem;removeFurnitureButton.hidden=!validItem?.owned;refreshDyePalette();return !!validItem;}
   const rotateFurnitureButton=document.createElement('button');
   rotateFurnitureButton.type='button';rotateFurnitureButton.id='rotateFurnitureButton';rotateFurnitureButton.textContent='↻';rotateFurnitureButton.disabled=true;
   const removeFurnitureButton=document.createElement('button');removeFurnitureButton.type='button';removeFurnitureButton.id='removeFurnitureButton';removeFurnitureButton.textContent='⌫';removeFurnitureButton.disabled=true;removeFurnitureButton.setAttribute('aria-label','回收家具');
@@ -3899,7 +3869,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
   }
   // One-finger orbit and two-finger pinch work on iPad; mouse drag and wheel work too.
   const pointers=new Map();let drag=null,pinchStart=0,pinchRadius=radius,pinchCenter=null,pinchAngle=0,doorTap=null,furnitureTap=null,sceneDismissTap=null,inertiaTheta=0,inertiaPhi=0,dragVelocityTheta=0,dragVelocityPhi=0,lastPointerTime=0;
-  let selectedFurniture=null,furnitureDrag=null,wallDrag=null,floorVertexDrag=null,wallCreationDrag=null,wallCreationPreview=null,pendingStairPlacement=null,wallDragRoomId=null,characterTap=null,hallTap=null;
+  let selectedFurniture=null,furnitureDrag=null,wallDrag=null,floorVertexDrag=null,wallCreationDrag=null,wallCreationPreview=null,wallCreationToolActive=false,buildSelectionMode='floor',pendingStairPlacement=null,wallDragRoomId=null,characterTap=null,hallTap=null;
   const floorPlane=new T.Plane(new T.Vector3(0,1,0),0),dragPoint=new T.Vector3(),dragOffset=new T.Vector3();
   const raycaster=new T.Raycaster(),pointerNdc=new T.Vector2(),gestureRight=new T.Vector3(),gestureForward=new T.Vector3();
   const hallInteractionTargets=hall.children.filter(object=>object.userData?.hallFloor||object.userData?.hallAction||object.userData?.roomTarget),hallRaycastTargets=[...hallInteractionTargets,person];
@@ -3911,9 +3881,9 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
   function clearWallCreationPreview(){if(!wallCreationPreview)return;scene.remove(wallCreationPreview);wallCreationPreview.geometry?.dispose?.();wallCreationPreview.material?.dispose?.();wallCreationPreview=null}
   function constructionGridPoint(roomId,point){const floor=s.house?.floors?.find(item=>item.rooms?.some(room=>room.id===roomId)),room=floor?.rooms?.find(item=>item.id===roomId);if(!floor||!room)return [point[0],point[1]];const bounds=window.ArdayHouseEditor.roomRect(room),surface=floor.floorSurfaces?.find(item=>item.roomId===roomId&&!item.suppressedByUser),poly=surface?.polygon||[],origin=poly.length?{x:Math.min(...poly.map(p=>Number(p[0]))),z:Math.min(...poly.map(p=>Number(p[1])))}:{x:bounds.minX,z:bounds.minZ},step=window.ArdayHouseEditor.floorModuleGrid||1.2;let x=origin.x+Math.round((point[0]-origin.x)/step)*step,z=origin.z+Math.round((point[1]-origin.z)/step)*step;if(Math.abs(x-bounds.minX)<=step*.5)x=bounds.minX;if(Math.abs(x-bounds.maxX)<=step*.5)x=bounds.maxX;if(Math.abs(z-bounds.minZ)<=step*.5)z=bounds.minZ;if(Math.abs(z-bounds.maxZ)<=step*.5)z=bounds.maxZ;return [Number(x.toFixed(4)),Number(z.toFixed(4))]}
   function constructionGridCenterPoint(roomId,point){const floor=s.house?.floors?.find(item=>item.rooms?.some(room=>room.id===roomId)),room=floor?.rooms?.find(item=>item.id===roomId);if(!floor||!room)return [point[0],point[1]];const bounds=window.ArdayHouseEditor.roomRect(room),surface=floor.floorSurfaces?.find(item=>item.roomId===roomId&&!item.suppressedByUser),poly=surface?.polygon||[],origin=poly.length?{x:Math.min(...poly.map(p=>Number(p[0]))),z:Math.min(...poly.map(p=>Number(p[1])))}:{x:bounds.minX,z:bounds.minZ},step=window.ArdayHouseEditor.floorModuleGrid||1.2;return [Number((origin.x+(Math.round((point[0]-origin.x)/step-.5)+.5)*step).toFixed(4)),Number((origin.z+(Math.round((point[1]-origin.z)/step-.5)+.5)*step).toFixed(4))]}
-  function drawWallCreationPreview(state,point){const start=constructionGridPoint(state.roomId,[state.startPoint.x,state.startPoint.z]),end=constructionGridPoint(state.roomId,[point.x,point.z]);if(Math.hypot(end[0]-start[0],end[1]-start[1])<(window.ArdayHouseEditor.floorModuleGrid||1.2)*.5){clearWallCreationPreview();return}if(!wallCreationPreview){const geometry=new T.BufferGeometry(),material=new T.LineBasicMaterial({color:0xb45c43,transparent:true,opacity:.95,depthTest:false});wallCreationPreview=new T.Line(geometry,material);wallCreationPreview.renderOrder=1200;scene.add(wallCreationPreview)}wallCreationPreview.geometry.setFromPoints([new T.Vector3(start[0],state.root.position.y+.08,start[1]),new T.Vector3(end[0],state.root.position.y+.08,end[1])]);wallCreationPreview.geometry.computeBoundingSphere()}
+  function getRoomDividerLine(state,point){const floor=s.house?.floors?.find(item=>item.rooms?.some(room=>room.id===state.roomId)),room=floor?.rooms?.find(item=>item.id===state.roomId);if(!room)return null;const bounds=window.ArdayHouseEditor.roomRect(room),snapped=constructionGridPoint(state.roomId,[point.x,point.z]),dx=point.x-state.startPoint.x,dz=point.z-state.startPoint.z;if(Math.abs(dx)>=Math.abs(dz))return {axis:'z',coordinate:snapped[1],start:[bounds.minX,snapped[1]],end:[bounds.maxX,snapped[1]]};return {axis:'x',coordinate:snapped[0],start:[snapped[0],bounds.minZ],end:[snapped[0],bounds.maxZ]}}
+  function drawWallCreationPreview(state,point){const line=getRoomDividerLine(state,point);if(!line){clearWallCreationPreview();return}if(!wallCreationPreview){const geometry=new T.BufferGeometry(),material=new T.LineBasicMaterial({color:0xb45c43,transparent:true,opacity:.95,depthTest:false});wallCreationPreview=new T.Line(geometry,material);wallCreationPreview.renderOrder=1200;scene.add(wallCreationPreview)}wallCreationPreview.geometry.setFromPoints([new T.Vector3(line.start[0],state.root.position.y+.08,line.start[1]),new T.Vector3(line.end[0],state.root.position.y+.08,line.end[1])]);wallCreationPreview.geometry.computeBoundingSphere()}
   function handleBuildModePointerDown(e){if(constructionMode!=='build'||roomMode==='hall')return false;stage.querySelector('.house-wall-context-action')?.remove();const visibleRoomIds=new Set([...roomSceneRoots.values()].filter(root=>root.visible).map(root=>root.userData.houseRoomId));
-   selectedCustomWall=null;selectedFloorRoomId=null;selectedFloorSurfaceId=null;selectedFloorSlabSelected=false;selectFurniture(null);
    if(building&&roomMode!=='hall'){
     const buildRoots=[...roomSceneRoots.values()].filter(root=>root.visible),architecturalHits=raycaster.intersectObjects(buildRoots,true);
     let wallMesh=null,wallRecord=null,hitFurniture=false,floorHit=null,floorRoot=null,floorSurfaceId=null;
@@ -3936,10 +3906,12 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
     }
     if(hitFurniture){e.preventDefault();return true}
     if(floorHit&&floorRoot&&!wallMesh){
+     if(!wallCreationToolActive)buildSelectionMode='floor';
      selectedCustomWall=null;selectedFloorRoomId=floorRoot.userData.houseRoomId;selectedFloorSurfaceId=floorSurfaceId;selectedFloorSlabSelected=true;
-     selectFurniture(null);updateResizeHandles();advanceEditTutorial('build-floor-selected');if(pendingStairPlacement){const floor=s.house.floors.find(item=>item.rooms?.some(room=>room.id===floorRoot.userData.houseRoomId)),room=floor?.rooms?.find(item=>item.id===floorRoot.userData.houseRoomId);if(!floor||!room){toast('当前楼层没有可放置楼梯的房间');e.preventDefault();return true}const point=constructionGridCenterPoint(floorRoot.userData.houseRoomId,[floorHit.point.x,floorHit.point.z]),result=arday3D?.houseEditor?.createStaircase?.(floor.id,room.id,[point[0],0,point[1]],1.2,3.6,0);if(!result?.ok){toast(result?.reason||'楼梯放置失败');e.preventDefault();return true}const entity=pendingStairPlacement.entity;s.inventory=s.inventory.filter(item=>item.id!==entity.id);pendingStairPlacement=null;save();renderFloorButtons();updateResizeHandles();toast('楼梯已放置');e.preventDefault();return true}const floor=s.house.floors.find(item=>item.rooms?.some(room=>room.id===floorRoot.userData.houseRoomId)),plane=new T.Plane(new T.Vector3(0,1,0),-Number(floorRoot.position.y||0));wallCreationDrag={pointerId:e.pointerId,roomId:floorRoot.userData.houseRoomId,root:floorRoot,plane,startPoint:floorHit.point.clone(),lastPoint:floorHit.point.clone(),startX:e.clientX,startY:e.clientY,moved:false};gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return true;
+     selectFurniture(null);updateResizeHandles();advanceEditTutorial('build-floor-selected');if(pendingStairPlacement){const floor=s.house.floors.find(item=>item.rooms?.some(room=>room.id===floorRoot.userData.houseRoomId)),room=floor?.rooms?.find(item=>item.id===floorRoot.userData.houseRoomId);if(!floor||!room){toast('当前楼层没有可放置楼梯的房间');e.preventDefault();return true}const point=constructionGridCenterPoint(floorRoot.userData.houseRoomId,[floorHit.point.x,floorHit.point.z]),result=arday3D?.houseEditor?.createStaircase?.(floor.id,room.id,[point[0],0,point[1]],1.2,3.6,0);if(!result?.ok){toast(result?.reason||'楼梯放置失败');e.preventDefault();return true}const entity=pendingStairPlacement.entity;s.inventory=s.inventory.filter(item=>item.id!==entity.id);pendingStairPlacement=null;save();renderFloorButtons();updateResizeHandles();toast('楼梯已放置');e.preventDefault();return true}if(wallCreationToolActive){const floor=s.house.floors.find(item=>item.rooms?.some(room=>room.id===floorRoot.userData.houseRoomId)),plane=new T.Plane(new T.Vector3(0,1,0),-Number(floorRoot.position.y||0));wallCreationDrag={pointerId:e.pointerId,roomId:floorRoot.userData.houseRoomId,root:floorRoot,plane,startPoint:floorHit.point.clone(),lastPoint:floorHit.point.clone(),startX:e.clientX,startY:e.clientY,moved:false};gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return true}e.preventDefault();return true;
     }
 if(wallMesh&&wallRecord){
+     buildSelectionMode='wall';wallCreationToolActive=false;wallCreationButton?.setAttribute('aria-pressed','false');
      selectedFloorSlabSelected=false;selectedFloorSurfaceId=null;
      const side=wallRecord.side,room=s.house.floors.flatMap(f=>f.rooms||[]).find(r=>r.id===wallDragRoomId);selectedFloorRoomId=room?.id||null;
      if(side==='custom'){
@@ -3965,7 +3937,8 @@ if(wallMesh&&wallRecord){
   function handleFurnishingModePointerDown(e){if(constructionMode!=='decorate')return false;const visibleRoomIds=new Set([...roomSceneRoots.values()].filter(root=>root.visible).map(root=>root.userData.houseRoomId));if(decorating&&!building){
     // Ignore scene occlusion while selecting furniture: a sofa can be covered
     // by another mesh but must remain directly selectable for repositioning.
-    const roomFurniture=furnitureRegistry.filter(entry=>(visibleRoomIds.has(entry.room)||entry.room===roomMode)&&entry.group?.visible);
+    const activeFloorRoomIds=new Set((s.house?.floors?.find(floor=>floor.id===activeFloorId)?.rooms||[]).map(room=>room.id));
+    const roomFurniture=furnitureRegistry.filter(entry=>activeFloorRoomIds.has(entry.room)&&entry.group?.visible);
     const furnitureHits=raycaster.intersectObjects(roomFurniture.map(entry=>entry.group),true);
     let furniture=null,item=null;
     for(const hit of furnitureHits){
@@ -4148,12 +4121,12 @@ if(wallMesh&&wallRecord){
    }
    lastPointerTime=e.timeStamp;e.preventDefault();
   });
-  function handleBuildModePointerUp(e){if(constructionMode!=='build')return false;if(wallCreationDrag&&wallCreationDrag.pointerId===e.pointerId){const state=wallCreationDrag;wallCreationDrag=null;clearWallCreationPreview();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(e.type==='pointerup'&&state.moved){const start=constructionGridPoint(state.roomId,[state.startPoint.x,state.startPoint.z]),end=constructionGridPoint(state.roomId,[state.lastPoint.x,state.lastPoint.z]);if(Math.hypot(end[0]-start[0],end[1]-start[1])<(window.ArdayHouseEditor.floorModuleGrid||1.2)*.5){toast('墙壁至少需要一个地板模块的长度');return true}const result=arday3D?.houseEditor?.addWallSegment?.(state.roomId,start,end);if(!result?.ok){toast(result?.reason||'墙壁创建失败')}else{selectedFloorSlabSelected=false;selectedFloorSurfaceId=null;selectedCustomWall=null;updateResizeHandles();toast('墙壁已创建');advanceEditTutorial('build-wall-selected')}}return true}if(floorVertexDrag&&floorVertexDrag.pointerId===e.pointerId){const state=floorVertexDrag;floorVertexDrag=null;if(e.type==='pointercancel'||!state.moved)arday3D?.houseEditor?.cancelGroup?.();else arday3D?.houseEditor?.endGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(state.moved&&e.type==='pointerup'){toast('地板边界已更新');advanceEditTutorial('build-floor-resized')}return}
+  function handleBuildModePointerUp(e){if(constructionMode!=='build')return false;if(wallCreationDrag&&wallCreationDrag.pointerId===e.pointerId){const state=wallCreationDrag;wallCreationDrag=null;clearWallCreationPreview();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(e.type==='pointerup'&&state.moved){const line=getRoomDividerLine(state,state.lastPoint);if(!line){toast('无法确定分隔墙的位置');return true}const result=arday3D?.houseEditor?.splitRoom?.(state.roomId,line.axis,line.coordinate);if(!result?.ok){toast(result?.reason||'房间分割失败')}else{wallCreationToolActive=false;wallCreationButton?.setAttribute('aria-pressed','false');buildSelectionMode='wall';selectedFloorSlabSelected=false;selectedFloorSurfaceId=null;selectedCustomWall=null;renderFloorButtons();updateResizeHandles();toast('房间已分割');advanceEditTutorial('build-wall-selected')}}return true}if(floorVertexDrag&&floorVertexDrag.pointerId===e.pointerId){const state=floorVertexDrag;floorVertexDrag=null;if(e.type==='pointercancel'||!state.moved)arday3D?.houseEditor?.cancelGroup?.();else arday3D?.houseEditor?.endGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(state.moved&&e.type==='pointerup'){toast('地板边界已更新');advanceEditTutorial('build-floor-resized')}return}
    if(wallDrag&&wallDrag.pointerId===e.pointerId){const state=wallDrag;wallDrag=null;wallDragRoomId=null;if(e.type==='pointercancel'||!state.moved)arday3D?.houseEditor?.cancelGroup?.();else arday3D?.houseEditor?.endGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(state.moved&&e.type==='pointerup'){toast('墙体位置已更新');advanceEditTutorial('build-wall-resized')}else if(e.type==='pointerup'){advanceEditTutorial('build-wall-selected')}return}return false;}
   function handleFurnishingModePointerUp(e){if(constructionMode!=='decorate')return false;if(furnitureDrag&&furnitureDrag.pointerId===e.pointerId){
     const dragState=furnitureDrag,g=dragState.group,item=furnitureRegistry.find(x=>x.group===g);furnitureDrag=null;
     if(e.type==='pointercancel'&&!dragState.item?.pendingPlacement){arday3D?.houseEditor?.cancelGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;return}
-    if(item){if(item.pendingPlacement){item.pendingValid=item.wallAxis?!!item.pendingValid&&canPlaceOnWall(item,item.wallSide,wallOffset(item)):canPlaceFurniture(item,item.group.position.x,item.group.position.z,item.group.rotation.y);pendingPlacementTools.style.display='flex';toast(item.pendingValid?'位置可用，请确认摆放':'位置无效，请继续移动家具');}else if(dragState.moved){const moved=arday3D?.houseEditor?.moveObject?.(item.id,{x:item.group.position.x,y:item.group.position.y,z:item.group.position.z,rotation:item.group.rotation.y,wallSide:item.wallSide,wallOffset:item.wallAxis?wallOffset(item):undefined});if(!moved?.ok){arday3D?.houseEditor?.cancelGroup?.();toast(moved?.reason||'家具位置无法保存')}else{persistFurniture(item);persistSupportedChildren(item);arday3D?.houseEditor?.endGroup?.();toast(item.name+'位置已保存');advanceEditTutorial('decorate-furniture-moved')}}else{arday3D?.houseEditor?.cancelGroup?.();if(item.isDoor)openDoorWheel(item)}}
+    if(item){if(item.pendingPlacement){item.pendingValid=item.wallAxis?!!item.pendingValid&&canPlaceOnWall(item,item.wallSide,wallOffset(item)):canPlaceFurniture(item,item.group.position.x,item.group.position.z,item.group.rotation.y);pendingPlacementTools.style.display='flex';toast(item.pendingValid?'位置可用，请确认摆放':'位置无效，请继续移动家具');}else if(dragState.moved){const moved=arday3D?.houseEditor?.moveObject?.(item.id,{x:item.group.position.x,y:item.group.position.y,z:item.group.position.z,rotation:item.group.rotation.y,wallSide:item.wallSide,wallOffset:item.wallAxis?wallOffset(item):undefined});if(!moved?.ok){arday3D?.houseEditor?.cancelGroup?.();toast(moved?.reason||'家具位置无法保存')}else{persistFurniture(item);persistSupportedChildren(item);arday3D?.houseEditor?.endGroup?.();toast(item.name+'位置已保存');advanceEditTutorial('decorate-furniture-moved')}}else{arday3D?.houseEditor?.cancelGroup?.()}}
     pointers.delete(e.pointerId);drag=null;pinchCenter=null;inertiaTheta=0;inertiaPhi=0;
     return true;
    }return false;}
@@ -4468,7 +4441,7 @@ if(moving)phase+=dt*9;
   });
   updateDaylight(true);applyInkOutlines(scene);
   function cancelGesture(){if(wallDrag||furnitureDrag||floorVertexDrag||wallCreationDrag){const wallPointer=wallDrag?.pointerId,furniturePointer=furnitureDrag?.pointerId,floorPointer=floorVertexDrag?.pointerId,wallCreatePointer=wallCreationDrag?.pointerId;wallDrag=null;wallDragRoomId=null;wallCreationDrag=null;clearWallCreationPreview();const activeFurnitureDrag=furnitureDrag;furnitureDrag=null;floorVertexDrag=null;[wallPointer,furniturePointer,floorPointer,wallCreatePointer].filter(id=>id!==undefined).forEach(id=>{try{if(gestureSurface.hasPointerCapture(id))gestureSurface.releasePointerCapture(id)}catch(_){}});if(!activeFurnitureDrag?.item?.pendingPlacement)arday3D?.houseEditor?.cancelGroup?.()}pointers.forEach((_,id)=>{try{if(gestureSurface.hasPointerCapture(id))gestureSurface.releasePointerCapture(id)}catch(_){}});pointers.clear();drag=null;doorTap=null;pinchStart=0;inertiaTheta=0;inertiaPhi=0;dragVelocityTheta=0;dragVelocityPhi=0}
-  arday3D={scene,camera,renderer,host,kitchen,bedroom,living,fitCameraToHouse,syncRoomVisibility:syncHouseRoomVisibility,cancelGesture,clearEditSelection:()=>{selectFurniture(null);selectedCustomWall=null;selectedFloorRoomId=null;selectedFloorSurfaceId=null;selectedFloorSlabSelected=false;wallCreationDrag=null;clearWallCreationPreview();stage.querySelector('.house-wall-context-action')?.remove()},syncEditModeUI:()=>{syncFloorSwitchVisibility();updateResizeHandles()},houseEditor:window.ArdayHouseEditor.create(window.ArdayHouseData.migrate(s),s.placed,({house,placed,preview,label,affectedRoomIds,operationLabel})=>{s.house=house;s.placed=placed;window.ArdayHouseData.linkCeilingSurfaces(house);const operation=operationLabel||label;if((preview&&label==='move-object')||(label==='group-commit'&&operation==='move-object')){}else if(preview&&(label==='move-floor-vertex'||label==='resize-floor-slab-edge'))refreshHouseFloorSurface(affectedRoomIds?.[0]||selectedFloorRoomId);else if(affectedRoomIds?.length&&operation==='resize-room-edge')refreshHouseArchitecture(affectedRoomIds);else if(!preview)refreshHouseArchitecture();if(!preview)save()}),updateActivity,resize,setRoom,setActiveFloor,setFloorDisplayMode,setCeilingDisplayMode,climbStair,showCharacterTap,showStatGain,consumePlacedMeal:id=>{const item=furnitureRegistry.find(x=>x.id===id);if(!item)return false;if(selectedFurniture===item){selectedFurniture=null;rotateFurnitureButton.disabled=true;removeFurnitureButton.disabled=true;refreshDyePalette()}disposeFurnitureResources(item.group);item.group.parent?.remove(item.group);item.button?.remove();furnitureRegistry.splice(furnitureRegistry.indexOf(item),1);s.placed=s.placed.filter(x=>x.id!==id);save();updateFurnitureHotspots();return true},applyRoomFinish:(id)=>{if(roomMode==='hall'||(!id.startsWith('buy-wallpaper-')&&!id.startsWith('buy-floor-')))return false;const room=roomMode,root=getActiveHouseRoomRoot()||(room==='bedroom'?bedroom:room==='kitchen'?kitchen:room==='bathroom'?bathroom:living),finishes=s.roomFinishes||(s.roomFinishes={}),finish=finishes[room]||(finishes[room]={floor:'buy-floor-oak-plank',wallpaper:'buy-wallpaper-warm-white'});if(id.startsWith('buy-wallpaper-')){finish.wallpaper=id;applyWallpaperToRoom(root,id)}else{finish.floor=id;applyFloorToRoom(root,id)}return room} ,getRoom:()=>decorating&&activeBuildRoomId?activeBuildRoomId:roomMode,getSceneRoom:()=>roomMode,getFurnitureById:id=>furnitureRegistry.find(item=>String(item.id)===String(id))||null,selectFurnitureById:id=>{const item=furnitureRegistry.find(x=>x.id===id);if(item)selectFurniture(item)},placeOwnedFurniture:entity=>{if(!entity||typeof entity!=='object'||!entity.id||!entity.name)return false;if(entity.itemId==='buy-furniture-staircase'||entity.id==='buy-furniture-staircase'){if(roomMode==='hall'){toast('请先进入房间');return false}if(constructionMode!=='build')setConstructionMode('build');let floor=s.house?.floors?.find(item=>item.id===activeFloorId),upper=floor&&s.house.floors.find(item=>Number(item.elevation)>Number(floor.elevation)+.05);if(floor&&!upper){const lower=s.house.floors.filter(item=>Number(item.elevation)<Number(floor.elevation)-.05).sort((a,b)=>Number(b.elevation)-Number(a.elevation))[0];if(lower){setActiveFloor(lower.id,'overview');renderFloorButtons();floor=lower;upper=s.house.floors.find(item=>Number(item.elevation)>Number(floor.elevation)+.05)}}if(!floor||!upper){toast('请先增建上层');return false}pendingStairPlacement={entity};toast('点击楼板选择楼梯位置');return true}if(constructionMode!=='decorate')setConstructionMode('decorate');const selectedBuildRoom=s.house?.floors?.find(floor=>floor.id===activeFloorId)?.rooms?.find(room=>room.id===activeBuildRoomId),targetRoom=roomMode==='hall'?'living':decorating&&selectedBuildRoom?selectedBuildRoom.id:roomMode;if(roomMode==='hall')enterRoomFromDoor('living');const item=createOwnedFurniture(entity.name,{...entity,room:targetRoom});if(!item)return false;if(item.pendingPlacement){item.pendingEntity={...entity};s.inventory.push({...entity});}selectFurniture(item);advanceEditTutorial('decorate-furniture-selected');if(item.pendingPlacement)pendingPlacementTools.style.display='flex';updateFurnitureHotspots();return true},raf:0};
+  arday3D={scene,camera,renderer,host,kitchen,bedroom,living,fitCameraToHouse,syncRoomVisibility:syncHouseRoomVisibility,cancelGesture,clearEditSelection:()=>{selectFurniture(null);selectedCustomWall=null;selectedFloorRoomId=null;selectedFloorSurfaceId=null;selectedFloorSlabSelected=false;wallCreationDrag=null;wallCreationToolActive=false;buildSelectionMode='floor';wallCreationButton?.setAttribute('aria-pressed','false');clearWallCreationPreview();stage.querySelector('.house-wall-context-action')?.remove()},syncEditModeUI:()=>{syncFloorSwitchVisibility();updateResizeHandles()},houseEditor:window.ArdayHouseEditor.create(window.ArdayHouseData.migrate(s),s.placed,({house,placed,preview,label,affectedRoomIds,operationLabel})=>{s.house=house;s.placed=placed;window.ArdayHouseData.linkCeilingSurfaces(house);const operation=operationLabel||label;if((preview&&label==='move-object')||(label==='group-commit'&&operation==='move-object')){}else if(preview&&(label==='move-floor-vertex'||label==='resize-floor-slab-edge'))refreshHouseFloorSurface(affectedRoomIds?.[0]||selectedFloorRoomId);else if(affectedRoomIds?.length&&operation==='resize-room-edge')refreshHouseArchitecture(affectedRoomIds);else if(!preview)refreshHouseArchitecture();if(!preview)save()}),updateActivity,resize,setRoom,setActiveFloor,setFloorDisplayMode,setCeilingDisplayMode,climbStair,showCharacterTap,showStatGain,consumePlacedMeal:id=>{const item=furnitureRegistry.find(x=>x.id===id);if(!item)return false;if(selectedFurniture===item){selectedFurniture=null;rotateFurnitureButton.disabled=true;removeFurnitureButton.disabled=true;refreshDyePalette()}disposeFurnitureResources(item.group);item.group.parent?.remove(item.group);item.button?.remove();furnitureRegistry.splice(furnitureRegistry.indexOf(item),1);s.placed=s.placed.filter(x=>x.id!==id);save();updateFurnitureHotspots();return true},applyRoomFinish:(id)=>{if(roomMode==='hall'||(!id.startsWith('buy-wallpaper-')&&!id.startsWith('buy-floor-')))return false;const room=roomMode,root=getActiveHouseRoomRoot()||(room==='bedroom'?bedroom:room==='kitchen'?kitchen:room==='bathroom'?bathroom:living),finishes=s.roomFinishes||(s.roomFinishes={}),finish=finishes[room]||(finishes[room]={floor:'buy-floor-oak-plank',wallpaper:'buy-wallpaper-warm-white'});if(id.startsWith('buy-wallpaper-')){finish.wallpaper=id;applyWallpaperToRoom(root,id)}else{finish.floor=id;applyFloorToRoom(root,id)}return room} ,getRoom:()=>decorating&&activeBuildRoomId?activeBuildRoomId:roomMode,getSceneRoom:()=>roomMode,getFurnitureById:id=>furnitureRegistry.find(item=>String(item.id)===String(id))||null,selectFurnitureById:id=>{const item=furnitureRegistry.find(x=>x.id===id);if(item)selectFurniture(item)},placeOwnedFurniture:entity=>{if(!entity||typeof entity!=='object'||!entity.id||!entity.name)return false;if(entity.itemId==='buy-furniture-staircase'||entity.id==='buy-furniture-staircase'){if(roomMode==='hall'){toast('请先进入房间');return false}if(constructionMode!=='build')setConstructionMode('build');let floor=s.house?.floors?.find(item=>item.id===activeFloorId),upper=floor&&s.house.floors.find(item=>Number(item.elevation)>Number(floor.elevation)+.05);if(floor&&!upper){const lower=s.house.floors.filter(item=>Number(item.elevation)<Number(floor.elevation)-.05).sort((a,b)=>Number(b.elevation)-Number(a.elevation))[0];if(lower){setActiveFloor(lower.id,'overview');renderFloorButtons();floor=lower;upper=s.house.floors.find(item=>Number(item.elevation)>Number(floor.elevation)+.05)}}if(!floor||!upper){toast('请先增建上层');return false}pendingStairPlacement={entity};toast('点击楼板选择楼梯位置');return true}if(constructionMode!=='decorate')setConstructionMode('decorate');const currentFloor=s.house?.floors?.find(floor=>floor.id===activeFloorId),selectedBuildRoom=currentFloor?.rooms?.find(room=>room.id===activeBuildRoomId),targetRoom=(selectedBuildRoom||currentFloor?.rooms?.find(room=>(room.roomStackId||room.id)===(roomMode==='hall'?'living':roomMode))||currentFloor?.rooms?.[0])?.id||(roomMode==='hall'?'living':roomMode);if(roomMode==='hall')enterRoomFromDoor('living');const item=createOwnedFurniture(entity.name,{...entity,room:targetRoom});if(!item)return false;if(item.pendingPlacement){item.pendingEntity={...entity};s.inventory.push({...entity});}syncHouseRoomVisibility();selectFurniture(item);advanceEditTutorial('decorate-furniture-selected');if(item.pendingPlacement)pendingPlacementTools.style.display='flex';updateFurnitureHotspots();return true},raf:0};
   const decorateTools=document.createElement('div');decorateTools.className='decorate-tools house-build-tools';Object.assign(decorateTools.style,{gap:'5px',maxWidth:'calc(100% - 16px)',flexWrap:'wrap',right:'8px',bottom:'8px'});
   const pendingPlacementTools=document.createElement('div');pendingPlacementTools.className='furniture-placement-confirm';pendingPlacementTools.style.display='none';
   const confirmPlacementButton=document.createElement('button');confirmPlacementButton.type='button';confirmPlacementButton.textContent='确认摆放';
@@ -4482,15 +4455,17 @@ if(moving)phase+=dt*9;
   rotateFurnitureButton.setAttribute('aria-label','旋转家具 15 度');
   rotateFurnitureButton.title='旋转 15°';
   let activeBuildRoomId=null;
-  const buildActionTools=document.createElement('nav');buildActionTools.className='house-build-action-tools';buildActionTools.hidden=true;buildActionTools.setAttribute('aria-label','楼层显示');
+  const buildActionTools=document.createElement('nav');buildActionTools.className='house-build-action-tools';buildActionTools.hidden=true;buildActionTools.setAttribute('aria-label','楼层与建筑工具');
   const buildFloorSwitch=document.createElement('div');buildFloorSwitch.className='house-build-floor-switch';
   const floorDisplayButton=document.createElement('button');floorDisplayButton.type='button';floorDisplayButton.className='house-build-floor-chip';floorDisplayButton.textContent='◫';floorDisplayButton.title='切换全部楼层/当前楼层显示';floorDisplayButton.setAttribute('aria-label','切换楼层显示');
   floorDisplayButton.onclick=()=>{setFloorDisplayMode(floorDisplayMode==='overview'?'play':'overview');renderBuildFloorSwitch()};
   const createFloorButton=document.createElement('button');createFloorButton.type='button';createFloorButton.className='house-build-floor-chip house-build-floor-add';createFloorButton.textContent='＋';createFloorButton.title='在当前楼层上方增建一层';createFloorButton.setAttribute('aria-label','增建楼层');
+  const wallCreationButton=document.createElement('button');wallCreationButton.type='button';wallCreationButton.className='house-build-floor-chip house-build-wall-tool';wallCreationButton.textContent='墙';wallCreationButton.title='拖动一条贯穿房间的墙，将空间分割成两个房间';wallCreationButton.setAttribute('aria-label','分割房间');wallCreationButton.setAttribute('aria-pressed','false');
+  wallCreationButton.onclick=()=>{wallCreationToolActive=!wallCreationToolActive;buildSelectionMode=wallCreationToolActive?'wall':'floor';wallCreationButton.setAttribute('aria-pressed',String(wallCreationToolActive));if(wallCreationToolActive){selectedFloorSlabSelected=false;toast('在地板上拖动，贯穿房间分割空间')}else{toast('已退出分隔墙工具')}updateResizeHandles()};
   function syncFloorSwitchVisibility(){
-   const floors=s.house?.floors||[],drawerOpen=!!$('drawer')?.classList.contains('open'),calendarOpen=stage.classList.contains('calendar-mode');
-   const visible=roomMode!=='hall'&&!drawerOpen&&!calendarOpen&&(constructionMode==='build'||floors.length>1);
-   buildActionTools.hidden=!visible;createFloorButton.hidden=constructionMode!=='build';floorDisplayButton.hidden=constructionMode!=='build';
+   const drawerOpen=!!$('drawer')?.classList.contains('open'),calendarOpen=stage.classList.contains('calendar-mode');
+   const visible=roomMode!=='hall'&&!drawerOpen&&!calendarOpen;
+   buildActionTools.hidden=!visible;createFloorButton.hidden=constructionMode!=='build';wallCreationButton.hidden=constructionMode!=='build';floorDisplayButton.hidden=false;
   }
   function renderBuildFloorSwitch(){
    buildFloorSwitch.replaceChildren();
@@ -4500,7 +4475,7 @@ if(moving)phase+=dt*9;
     button.onclick=()=>{if(setActiveFloor(floor.id,'overview')){renderFloorButtons();updateResizeHandles();syncFloorSwitchVisibility()}};
     buildFloorSwitch.append(button);
    });
-   floorDisplayButton.setAttribute('aria-pressed',String(floorDisplayMode==='overview'));syncFloorSwitchVisibility();buildFloorSwitch.append(floorDisplayButton,createFloorButton);
+   floorDisplayButton.setAttribute('aria-pressed',String(floorDisplayMode==='overview'));syncFloorSwitchVisibility();buildFloorSwitch.append(floorDisplayButton,createFloorButton,wallCreationButton);
   }
   const renderFloorButtons=()=>{
    const floor=s.house?.floors?.find(item=>item.id===activeFloorId),rooms=floor?.rooms||[];
@@ -4567,7 +4542,6 @@ function updateArday3D(activity=s.activeInteraction?.activity||s.currentActivity
   const status=stage.querySelector('.three-status');
   if(status)status.textContent=arday3DError||(arday3DLoading?'3D 引擎加载中…':'3D 场景尚未就绪，正在等待场景初始化。');
  }
- const label=$('roomLabel');if(label){label.dataset.room=mode;label.textContent=mode==='hall'?'公共大厅':mode==='bedroom'?'卧室':mode==='kitchen'?'厨房':mode==='bathroom'?'卫生间':'客厅';}
 }
 
 ensurePersonalGoal(Date.now());applyOffline();ensureSchedule();s.visits++;render();renderCalendar();generateDailyEvents();save();
