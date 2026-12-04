@@ -660,6 +660,8 @@ test("staircase is offered as building furniture and placed through the architec
  assert.match(config,/"楼梯":\s*\[\s*\["室内楼梯","↗","buy-furniture-staircase"/);
  assert.match(game,/entity\.itemId==='buy-furniture-staircase'/);
  assert.match(game,/houseEditor\?\.createStaircase/);
+ assert.match(game,/pendingStairPlacement=\{entity\}/);
+ assert.match(game,/constructionGridPoint\(floorRoot\.userData\.houseRoomId,\[floorHit\.point\.x,floorHit\.point\.z\]\)/);
 });
 
 test("standalone floor surfaces can be edited without changing room wall geometry",()=>{
