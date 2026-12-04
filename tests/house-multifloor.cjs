@@ -474,20 +474,20 @@ test("canonical floor polygons and wall coordinates survive JSON save-load",()=>
 });
 test("canonical floor geometry undo redo and save-load use the same polygon",()=>{
  const state=createFreshState(),house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed);
- const surface=house.floors[0].floorSurfaces.find(item=>item.legacyRoomId==="living");
+ const surface=house.floors[0].floorSurfaces.find(item=>item.roomId==="living");
  const initial=Math.max(...surface.polygon.map(point=>point[0]));
  assert.equal(editor.setFloorSlabEdge("living","right",initial+.6).ok,true);
  const edited=Math.max(...house.floors[0].floorSurfaces.find(item=>item.id===surface.id).polygon.map(point=>point[0]));
  assert.ok(Math.abs(edited-(initial+.6))<.001);
  assert.equal(Math.max(...house.floors[0].floorSlabs.find(item=>item.roomId==="living").polygon.map(point=>point[0])),edited);
  assert.equal(editor.undo().ok,true);
- const undone=house.floors[0].floorSurfaces.find(item=>item.legacyRoomId==="living");
+ const undone=house.floors[0].floorSurfaces.find(item=>item.roomId==="living");
  assert.ok(Math.abs(Math.max(...undone.polygon.map(point=>point[0]))-initial)<.001);
  assert.equal(editor.redo().ok,true);
- const redone=house.floors[0].floorSurfaces.find(item=>item.legacyRoomId==="living");
+ const redone=house.floors[0].floorSurfaces.find(item=>item.roomId==="living");
  assert.ok(Math.abs(Math.max(...redone.polygon.map(point=>point[0]))-edited)<.001);
  const restored=JSON.parse(JSON.stringify(state));context.ArdayHouseData.migrate(restored);
- const saved=restored.house.floors[0].floorSurfaces.find(item=>item.legacyRoomId==="living");
+ const saved=restored.house.floors[0].floorSurfaces.find(item=>item.roomId==="living");
  assert.equal(JSON.stringify(saved.polygon),JSON.stringify(redone.polygon));
 });
 test("floor polygon validation rejects self-crossing and degenerate geometry",()=>{
@@ -523,7 +523,7 @@ test("room bounds are derived from topology polygons rather than legacy rectangl
 });
 
 test("moving a floor polygon vertex moves connected wall endpoints and survives save-load",()=>{
- const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),surface=floor.floorSurfaces.find(item=>item.legacyRoomId==="living");
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),surface=floor.floorSurfaces.find(item=>item.roomId==="living");
  const index=0,old=surface.polygon[index].slice(),next=[old[0]+.3,old[1]+.3];
  const linkedBefore=floor.wallSegments.filter(segment=>[segment.start,segment.end].some(point=>Math.hypot(point[0]-old[0],point[1]-old[1])<=.24));
  assert.ok(linkedBefore.length>=2);
@@ -571,7 +571,7 @@ test("build mode exposes polygon vertex handles and routes edits through the hou
 
 
 test("editor deletes the selected floor surface by canonical surface ID",()=>{
- const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),source=floor.floorSurfaces.find(item=>item.legacyRoomId==="living");
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),source=floor.floorSurfaces.find(item=>item.roomId==="living");
  const extra=context.ArdayHouseTopology.createFloorSurface(floor,source.polygon,{id:"living-extra-surface",roomId:room.id});
  assert.equal(extra.ok,true);
  const editor=context.ArdayHouseEditor.create(house,state.placed);
@@ -632,7 +632,7 @@ test("legacy room render geometry is projected directly from topologyRooms",()=>
   const sourceRooms=floor.topologyRooms.filter(item=>(item.roomIds||[]).includes(room.id));
   assert.equal(JSON.stringify(Array.from(room.topologyRoomIds||[])),JSON.stringify(Array.from(sourceRooms,item=>String(item.id))));
   assert.equal(JSON.stringify(Array.from(room.topologyPolygons||[],polygon=>Array.from(polygon,point=>Array.from(point)))),JSON.stringify(Array.from(sourceRooms,item=>Array.from(item.polygon,point=>Array.from(point)))));
-  assert.equal(room.geometrySource,sourceRooms.length?"wall-topology":"legacy-render-projection");
+  assert.equal(room.geometrySource,sourceRooms.length?"wall-topology":"no-topology");
  }
 });
 
@@ -676,7 +676,7 @@ test("room geometry rebuild preserves multiple topology faces instead of filling
  const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(x=>x.id==="living");
  room.topologyPolygons=[[[0,0],[6,0],[6,2],[2,2],[2,6],[0,6]],[[8,0],[10,0],[10,2],[8,2]]];
  context.ArdayHouseEditor.rebuildRoomGeometry(floor,room);
- const surfaces=floor.floorSurfaces.filter(x=>x.legacyRoomId===room.id);
+ const surfaces=floor.floorSurfaces.filter(x=>x.roomId===room.id);
  assert.equal(surfaces.length,2);
  assert.deepEqual(Array.from(surfaces[0].polygon,p=>Array.from(p)),room.topologyPolygons[0]);
  assert.deepEqual(Array.from(surfaces[1].polygon,p=>Array.from(p)),room.topologyPolygons[1]);
