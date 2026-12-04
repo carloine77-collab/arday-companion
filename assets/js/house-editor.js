@@ -234,7 +234,7 @@ function create(house,placed=[],onCommit=()=>{}){
     const room=createRoomRecord(floor,old.name,[finite(old.origin?.[0]),0,finite(old.origin?.[2])],finite(old.footprint?.width,10.8),finite(old.footprint?.depth,8.4),{legacySceneKey:old.legacySceneKey||old.id,wallColor:old.wallColor,floorColor:old.floorColor});
     room.layoutMode=old.layoutMode==='isolated-overlay'?'isolated-overlay':'rectilinear';
    });
-   h.floors=floors;return true;
+   h.floors=floors;window.ArdayHouseData?.linkCeilingSurfaces?.(h);return true;
   });
  }
  function createStaircase(lowerFloorId,lowerRoomId,origin,width=1.2,run=3.6){
@@ -251,7 +251,7 @@ function create(house,placed=[],onCommit=()=>{}){
    h.stairs=Array.isArray(h.stairs)?h.stairs:[];h.stairs.push(stair);
    const slab=upper.floorSlabs.find(item=>item.roomId===upperRoom.id);
    if(slab){slab.openings=Array.isArray(slab.openings)?slab.openings:[];slab.openings.push({stairId,center:stair.opening.center.slice(),size:[stair.opening.width,stair.opening.depth]})}
-   return true;
+   window.ArdayHouseData?.linkCeilingSurfaces?.(h);return true;
   });
  }
  function traverseStair(stairId,direction='up'){
