@@ -2802,6 +2802,17 @@ function initArday3D(){
     root.visible=visible;
     if(root.userData.ceilingMesh)root.userData.ceilingMesh.visible=visible&&!!decorating;
    }
+   for(const item of furnitureRegistry||[]){
+    const saved=s.placed?.find(entry=>entry.id===item.id);if(!saved)continue;
+    item.room=saved.room||item.room;
+    if(Number.isFinite(Number(saved.x)))item.group.position.x=Number(saved.x);
+    if(Number.isFinite(Number(saved.y)))item.group.position.y=Number(saved.y);
+    if(Number.isFinite(Number(saved.z)))item.group.position.z=Number(saved.z);
+    if(Number.isFinite(Number(saved.rotation)))item.group.rotation.y=Number(saved.rotation);
+    if(saved.wallSide){item.wallSide=saved.wallSide;item.wallAxis=saved.wallSide==='back'||saved.wallSide==='front'?'x':'z'}
+   }
+   const activeRecord=s.house?.floors?.flatMap(f=>f.rooms||[]).find(r=>r.legacySceneKey===roomMode&&r.floorId===activeFloorId);
+   if(activeRecord&&typeof roomBounds!=='undefined')Object.assign(roomBounds,window.ArdayHouseEditor.roomRect(activeRecord));
    syncCamera(1);
   }
   // Three distinct interiors; only one room is visible at a time.
@@ -4156,7 +4167,11 @@ if(moving)phase+=dt*9;
   rotateFurnitureButton.textContent='↻';
   rotateFurnitureButton.setAttribute('aria-label','旋转家具 15 度');
   rotateFurnitureButton.title='旋转 15°';
-  decorateTools.append(dyePalette,doorDestinationButton,rotateFurnitureButton,removeFurnitureButton);stage.appendChild(decorateTools);
+  const buildUndoButton=document.createElement('button'),buildRedoButton=document.createElement('button');
+  [buildUndoButton,buildRedoButton].forEach((button,index)=>{button.type='button';button.textContent=index?'重做':'撤销';button.setAttribute('aria-label',index?'重做上一步建造操作':'撤销上一步建造操作');Object.assign(button.style,{border:'0',borderRadius:'10px',padding:'8px 11px',fontFamily:'inherit',fontSize:'12px',fontWeight:'600',background:'#e4d8c7',color:'#554839',cursor:'pointer',touchAction:'manipulation'})});
+  buildUndoButton.onclick=()=>{const result=arday3D.houseEditor.undo();if(!result.ok)toast(result.reason)};
+  buildRedoButton.onclick=()=>{const result=arday3D.houseEditor.redo();if(!result.ok)toast(result.reason)};
+  decorateTools.append(buildUndoButton,buildRedoButton,dyePalette,doorDestinationButton,rotateFurnitureButton,removeFurnitureButton);stage.appendChild(decorateTools);
   stage.classList.add('three-ready');resize();setRoom('living');updateActivity(s.currentActivity||'idle');
   if(window.ResizeObserver){arday3D.ro=new ResizeObserver(resize);arday3D.ro.observe(stage)}window.addEventListener('resize',resize);
   arday3D.raf=requestAnimationFrame(frame);return true;
