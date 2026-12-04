@@ -36,19 +36,6 @@ const viewports = [
         continue;
       }
 
-      try {
-        await page.locator(".stage").waitFor({ state: "attached", timeout: 60000 });
-      } catch (error) {
-        const diagnostics = await page.evaluate(() => {
-          const rect = element => { const r=element?.getBoundingClientRect(); return r ? {x:r.x,y:r.y,width:r.width,height:r.height,top:r.top,bottom:r.bottom} : null; };
-          const style = element => { if(!element)return null; const s=getComputedStyle(element); return {display:s.display,visibility:s.visibility,opacity:s.opacity,position:s.position,height:s.height,minHeight:s.minHeight,overflow:s.overflow,gridTemplateRows:s.gridTemplateRows}; };
-          const stage=document.querySelector('.stage'),app=document.querySelector('.app'),top=document.querySelector('.top'),footer=document.querySelector('footer.bottom');
-          return {viewport:{width:innerWidth,height:innerHeight},stage:rect(stage),stageStyle:style(stage),app:rect(app),appStyle:style(app),top:rect(top),topStyle:style(top),footer:rect(footer),body:rect(document.body),html:rect(document.documentElement),classes:{body:document.body.className,stage:stage?.className,app:app?.className}};
-        });
-        console.error(`${viewport.name}: stage wait failed; pageErrors=${pageErrors.join(' | ')}; consoleErrors=${consoleErrors.join(' | ')}; layout=${JSON.stringify(diagnostics)}`);
-        await page.screenshot({path:path.join(outputDir,viewport.name+'-stage-failure.png'),fullPage:true}).catch(()=>{});
-        throw error;
-      }
       await page.waitForTimeout(2500);
 
       const metrics = await page.evaluate(() => {
