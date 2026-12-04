@@ -359,12 +359,32 @@ function mergeRooms(roomAId,roomBId){
    const source=findFloor(h,sourceFloorId)||floors.slice().sort((a,b)=>finite(b.elevation)-finite(a.elevation))[0];
    if(!source)return '找不到可复制的楼层';
    const top=floors.slice().sort((a,b)=>finite(b.elevation)-finite(a.elevation))[0],height=finite(top.wallHeight,4.8);
-   const floorId=id('floor'),step=window.ArdayHouseData?.floorStep?.(top)||height+.2,floor={id:floorId,name:name||((floors.length+1)+'层'),elevation:finite(top.elevation)+step,wallHeight:height,rooms:[],walls:[],floorSlabs:[],ceilings:[],openings:[],objects:[]};
+   const floorId=id('floor'),step=window.ArdayHouseData?.floorStep?.(top)||height+.2,floor={id:floorId,name:name||((floors.length+1)+'层'),elevation:finite(top.elevation)+step,wallHeight:height,rooms:[],walls:[],wallSegments:[],wallSegmentsVersion:1,nodes:[],floorSurfaces:[],floorSurfacesVersion:1,floorSlabs:[],ceilings:[],openings:[],objects:[]};
    floors.push(floor);
-   source.rooms.forEach(old=>{
-    const room=createRoomRecord(floor,old.name,[finite(old.origin?.[0]),0,finite(old.origin?.[2])],finite(old.footprint?.width,10.8),finite(old.footprint?.depth,8.4),{legacySceneKey:old.legacySceneKey||old.id,wallColor:old.wallColor,floorColor:old.floorColor});
-    room.layoutMode=old.layoutMode==='isolated-overlay'?'isolated-overlay':'rectilinear';
-   });
+   const roomMap=new Map();
+   for(const old of source.rooms||[]){
+    const room=clone(old),oldId=old.id;room.id=id('room');room.floorId=floor.id;room.wallIds=[];room.openingIds=[];room.objectIds=[];room.floorSlabId=room.id+'-floor';room.ceilingId=room.id+'-ceiling';roomMap.set(oldId,room);floor.rooms.push(room);
+   }
+   const wallMap=new Map(),segmentMap=new Map();
+   for(const oldSegment of source.wallSegments||[]){
+    const segment=clone(oldSegment),oldWallId=oldSegment.sourceWallId||oldSegment.id,oldRoot=oldSegment.sourceSegmentId||oldSegment.id;
+    if(!wallMap.has(oldWallId))wallMap.set(oldWallId,id('wall'));
+    if(!segmentMap.has(oldRoot))segmentMap.set(oldRoot,id('wall-segment'));
+    const newWallId=wallMap.get(oldWallId),newRoot=segmentMap.get(oldRoot),t0=finite(oldSegment.sourceT0,0),t1=finite(oldSegment.sourceT1,1),suffix=t0<=EPS&&t1>=1-EPS?'':'@'+t0.toFixed(4)+'-'+t1.toFixed(4);
+    segment.id=newRoot+suffix;segment.sourceSegmentId=newRoot;segment.sourceT0=t0;segment.sourceT1=t1;segment.sourceWallId=newWallId;segment.floorId=floor.id;segment.roomId=roomMap.get(oldSegment.roomId)?.id||null;segment.start=oldSegment.start?.slice?.()||[0,0];segment.end=oldSegment.end?.slice?.()||[0,0];segment.startNodeId=null;segment.endNodeId=null;
+    floor.wallSegments.push(segment);
+    const owner=roomMap.get(oldSegment.roomId);if(owner&&!owner.wallIds.includes(newWallId))owner.wallIds.push(newWallId);
+   }
+   for(const oldSurface of source.floorSurfaces||[]){
+    const surface=clone(oldSurface),owner=roomMap.get(oldSurface.legacyRoomId)||[...roomMap.values()].find(room=>room.floorSlabId===oldSurface.sourceSlabId);
+    surface.id=id('surface');surface.floorId=floor.id;surface.legacyRoomId=owner?.id||null;surface.sourceSlabId=owner?owner.floorSlabId:(oldSurface.sourceSlabId?id('slab'):null);surface.openings=(oldSurface.openings||[]).filter(opening=>!opening.stairId).map(opening=>clone(opening));
+    floor.floorSurfaces.push(surface);if(owner)owner.floorSurfaceId=surface.id;
+   }
+   for(const oldCeiling of source.ceilings||[]){
+    const owner=roomMap.get(oldCeiling.roomId);if(!owner)continue;
+    floor.ceilings.push({...clone(oldCeiling),id:owner.ceilingId,roomId:owner.id,sourceSurfaceId:null,sourceSlabId:null,sourceFloorId:null,renderSource:'standalone-ceiling'});
+   }
+   if(!floor.floorSurfaces.length)return '源楼层没有规范地板多边形，无法复制楼层';
    h.floors=floors;window.ArdayHouseData?.linkCeilingSurfaces?.(h);return true;
   });
  }
