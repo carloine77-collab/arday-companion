@@ -2807,6 +2807,11 @@ function initArday3D(){
    const trimMaterial=M(0xe7d4ba);trimMaterial.userData.houseOwnedMaterial=true;trimMaterial.transparent=false;trimMaterial.depthWrite=true;
    if(left&&!left.suppressedBySharedBoundary){const trim=box(groups.left,left.center[0]+left.size[0]/2-.02,.13,left.center[2],.12,.18,left.size[2],trimMaterial);trim.userData.architecturalTrim=true}
    if(right&&!right.suppressedBySharedBoundary){const rightTrimMaterial=trimMaterial.clone();rightTrimMaterial.userData.houseOwnedMaterial=true;const trim=box(groups.right,right.center[0]-right.size[0]/2+.02,.13,right.center[2],.12,.18,right.size[2],rightTrimMaterial);trim.userData.architecturalTrim=true}
+   // Newly expanded rooms inherit the original room finish instead of
+   // rendering their slabs as a flat, mismatched color patch.
+   const finishKey=room.legacySceneKey||room.id,finish=s.roomFinishes?.[finishKey];
+   applyFloorToRoom(root,finish?.floor||'buy-floor-oak-plank');
+   applyWallpaperToRoom(root,finish?.wallpaper||'buy-wallpaper-warm-white');
    return true;
   }
   const roomSceneRoots=new Map(),stairSceneRoots=new Map();
@@ -3795,7 +3800,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
   }
   // One-finger orbit and two-finger pinch work on iPad; mouse drag and wheel work too.
   const pointers=new Map();let drag=null,pinchStart=0,pinchRadius=radius,pinchCenter=null,pinchAngle=0,doorTap=null,furnitureTap=null,sceneDismissTap=null,inertiaTheta=0,inertiaPhi=0,dragVelocityTheta=0,dragVelocityPhi=0,lastPointerTime=0;
-  let selectedFurniture=null,furnitureDrag=null,wallDrag=null,wallDragRoomId=null,characterTap=null,hallTap=null;
+  let selectedFurniture=null,furnitureDrag=null,wallDrag=null,wallDragRoomId=null,stairPlacementPending=false,characterTap=null,hallTap=null;
   const floorPlane=new T.Plane(new T.Vector3(0,1,0),0),dragPoint=new T.Vector3(),dragOffset=new T.Vector3();
   const raycaster=new T.Raycaster(),pointerNdc=new T.Vector2(),gestureRight=new T.Vector3(),gestureForward=new T.Vector3();
   const hallInteractionTargets=hall.children.filter(object=>object.userData?.hallFloor||object.userData?.hallAction||object.userData?.roomTarget),hallRaycastTargets=[...hallInteractionTargets,person];
@@ -3811,7 +3816,22 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    sceneDismissTap=$('drawer').classList.contains('furniture-drawer')&&$('drawer').classList.contains('open')?{pointerId:e.pointerId,x:e.clientX,y:e.clientY}:null;
    const rect=stage.getBoundingClientRect();pointerNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
    raycaster.setFromCamera(pointerNdc,camera);
-   if(!decorating&&roomMode!=='hall'){const stairHits=raycaster.intersectObjects([...stairSceneRoots.values()].filter(root=>root.visible),true);let stairNode=stairHits[0]?.object;while(stairNode&&!stairNode.userData?.stairId)stairNode=stairNode.parent;if(stairNode?.userData?.stairId){const stair=s.house.stairs.find(x=>x.id===stairNode.userData.stairId),direction=stair?.lowerFloorId===activeFloorId?'up':'down';if(stair)climbStair(stair.id,direction);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return}}
+    if(decorating&&stairPlacementPending&&roomMode!=='hall'){
+     const floorRoots=[...roomSceneRoots.values()].filter(root=>root.visible&&root.userData.houseFloorId===activeFloorId);
+     const floorHits=raycaster.intersectObjects(floorRoots,true),floorHit=floorHits.find(hit=>hit.object.userData?.architecturalRole==='floor-slab');
+     if(floorHit){
+      let ownerRoot=floorHit.object;while(ownerRoot&&!ownerRoot.userData?.houseRoomId)ownerRoot=ownerRoot.parent;
+      const roomId=ownerRoot?.userData?.houseRoomId,room=s.house.floors.find(floor=>floor.id===activeFloorId)?.rooms.find(item=>item.id===roomId);
+      if(room){
+       const result=arday3D.houseEditor.createStaircase(activeFloorId,room.id,[floorHit.point.x,0,floorHit.point.z]);
+       if(result.ok){activeBuildRoomId=room.id;stairPlacementPending=false;createStairButton.textContent='建造楼梯';renderFloorButtons();toast('楼梯及楼板开口已创建')}
+       else toast(result.reason);
+       gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return;
+      }
+     }
+     e.preventDefault();return;
+    }
+    if(!decorating&&roomMode!=='hall'){const stairHits=raycaster.intersectObjects([...stairSceneRoots.values()].filter(root=>root.visible),true);let stairNode=stairHits[0]?.object;while(stairNode&&!stairNode.userData?.stairId)stairNode=stairNode.parent;if(stairNode?.userData?.stairId){const stair=s.house.stairs.find(x=>x.id===stairNode.userData.stairId),direction=stair?.lowerFloorId===activeFloorId?'up':'down';if(stair)climbStair(stair.id,direction);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return}}
    const activeRoom=roomMode==='hall'?hall:roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living;
    // Arday is attached to the scene root, not to any room group. Include the character explicitly so its meshes can receive tap hits in every room.
    const hits=raycaster.intersectObjects(roomMode==='hall'?hallRaycastTargets:[...activeRoom.children,person],true);
@@ -4339,7 +4359,13 @@ if(moving)phase+=dt*9;
   stairEditSelect.onchange=()=>{const stair=s.house?.stairs?.find(item=>item.id===stairEditSelect.value);if(!stair)return;stairWidthRange.value=String(stair.width);stairRunRange.value=String(stair.run);stairDirection.value=String(stair.direction||0)};
   const applyStairChanges=document.createElement('button');applyStairChanges.type='button';applyStairChanges.textContent='应用楼梯调整';Object.assign(applyStairChanges.style,{border:'0',borderRadius:'9px',padding:'7px 9px',fontSize:'11px',background:'#e4d8c7',color:'#554839',touchAction:'manipulation'});
   applyStairChanges.onclick=()=>{const stair=s.house?.stairs?.find(item=>item.id===stairEditSelect.value);if(!stair)return toast('请先选择楼梯');const result=arday3D.houseEditor.updateStaircase(stair.id,{width:Number(stairWidthRange.value),run:Number(stairRunRange.value),direction:Number(stairDirection.value)});if(!result.ok)toast(result.reason);else{renderFloorButtons();toast('楼梯方向与尺寸已更新')}};
-  createStairButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可连接的房间');const b=window.ArdayHouseEditor.roomRect(room),x=b.minX+(b.maxX-b.minX)*Number(stairXRange.value)/100,z=b.minZ+(b.maxZ-b.minZ)*Number(stairZRange.value)/100,result=arday3D.houseEditor.createStaircase(activeFloorId,room.id,[x,0,z],Number(stairWidthRange.value),Number(stairRunRange.value),Number(stairDirection.value));if(!result.ok)toast(result.reason);else{renderFloorButtons();toast('楼梯及对应楼板洞口已建成')}};
+  createStairButton.onclick=()=>{
+   const floor=s.house?.floors?.find(item=>item.id===activeFloorId),hasUpper=(s.house?.floors||[]).some(item=>Number(item.elevation)>Number(floor?.elevation));
+   if(!hasUpper)return toast('请先增建上层');
+   stairPlacementPending=!stairPlacementPending;
+   createStairButton.textContent=stairPlacementPending?'点击楼板放置':'建造楼梯';
+   toast(stairPlacementPending?'点击楼板上的位置放置楼梯':'已取消楼梯放置');
+  };
   createRoomButton.onclick=()=>{const room=getBuildRoom();if(!room)return toast('当前没有可编辑房间');const b=window.ArdayHouseEditor.roomRect(room),width=6,depth=b.maxZ-b.minZ,origin=[b.maxX+width/2,0,(b.minZ+b.maxZ)/2],before=new Set((s.house.floors.find(f=>f.id===activeFloorId)?.rooms||[]).map(item=>item.id));const result=arday3D.houseEditor.createRoom(activeFloorId,'新房间',origin,width,depth,{legacySceneKey:roomMode,wallColor:room.wallColor,floorColor:room.floorColor});if(!result.ok)toast(result.reason);else{const created=s.house.floors.find(f=>f.id===activeFloorId)?.rooms.find(item=>!before.has(item.id));if(created)activeBuildRoomId=created.id;renderFloorButtons();toast('已创建相邻房间')}};
   const splitAxisSelect=document.createElement('select'),splitPositionRange=document.createElement('input'),splitPositionLabel=document.createElement('span');
   splitAxisSelect.innerHTML='<option value="x">横向拆分</option><option value="z">纵向拆分</option>';
