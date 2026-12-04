@@ -267,7 +267,7 @@ test("room merge preserves custom walls from both adjacent rooms", () => {
   const second = house.floors[0].rooms.find(room => room.name === "乙室");
   assert.equal(editor.addWallSegment(second.id, [6, -2], [6, 2]).ok, true);
   const merged = editor.mergeRooms(first.id, second.id);
-  assert.equal(merged.ok, true, merged.reason);
+  assert.equal(merged.ok, true, merged.reason + ' bounds=' + JSON.stringify({first:editor.roomRect(first),second:editor.roomRect(second),firstFaces:first.topologyPolygons?.length,secondFaces:second.topologyPolygons?.length}));
   const preserved = house.floors[0].walls.find(wall => wall.side === "custom" && wall.roomId === first.id);
   assert.ok(preserved);
   assert.deepEqual(Array.from(preserved.segments[0].start), [6, -2]);
