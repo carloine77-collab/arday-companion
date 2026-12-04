@@ -93,8 +93,11 @@ function create(house,placed=[],onCommit=()=>{}){
  };
  function updateCanonicalRoomBoundary(floor,room,oldBounds,nextBounds,side){
   const axis=side==='left'||side==='right'?0:1,oldValue=side==='back'?oldBounds.minZ:side==='front'?oldBounds.maxZ:side==='left'?oldBounds.minX:oldBounds.maxX,newValue=side==='back'?nextBounds.minZ:side==='front'?nextBounds.maxZ:side==='left'?nextBounds.minX:nextBounds.maxX;
+  const attached=new Set((floor.wallSegments||[]).filter(segment=>segment.roomId===room.id).flatMap(segment=>[segment.startNodeId,segment.endNodeId]).filter(Boolean));
+  const nodes=new Map((floor.nodes||[]).map(node=>[node.id,node]));
+  for(const nodeId of attached){const node=nodes.get(nodeId);if(node&&Math.abs(finite(node[axis===0?'x':'z'])-oldValue)<EPS){if(axis===0)node.x=newValue;else node.z=newValue;node.position=[finite(node.x),finite(node.z)]}}
+  for(const segment of floor.wallSegments||[]){const a=nodes.get(segment.startNodeId),b=nodes.get(segment.endNodeId);if(a)segment.start=[finite(a.x),finite(a.z)];if(b)segment.end=[finite(b.x),finite(b.z)]}
   const movePoint=point=>{if(Math.abs(finite(point[axis])-oldValue)<EPS)point[axis]=newValue};
-  for(const segment of floor.wallSegments||[])if(segment.roomId===room.id){if(Array.isArray(segment.start))movePoint(segment.start);if(Array.isArray(segment.end))movePoint(segment.end)}
   for(const surface of floor.floorSurfaces||[])if(surface.legacyRoomId===room.id)for(const point of surface.polygon||[])movePoint(point);
  }
  function resizeEdge(roomId,side,delta){
