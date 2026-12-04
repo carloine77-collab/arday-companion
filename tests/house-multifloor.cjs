@@ -77,6 +77,14 @@ test("starter expansion pricing counts new 1.2m floor modules and uses marginal 
   const after={minX:-4.8,maxX:3.6,minZ:-3.6,maxZ:3.6};
   assert.equal(context.ArdayHouseEditor.gridTileCount(before),36);
   assert.equal(context.ArdayHouseEditor.countAddedGridTiles(before,after),6);
+  assert.equal(context.ArdayHouseEditor.countBillableAddedGridTiles(before,before),0,
+    "the original 6x6 starter room is entirely free");
+  assert.equal(context.ArdayHouseEditor.countBillableAddedGridTiles(before,after),6,
+    "the first expansion beyond 6x6 must be billed");
+  const legacyLarger={minX:-4.8,maxX:4.8,minZ:-4.8,maxZ:4.8};
+  const legacyLargerAfter={minX:-6,maxX:4.8,minZ:-4.8,maxZ:4.8};
+  assert.equal(context.ArdayHouseEditor.countBillableAddedGridTiles(legacyLarger,legacyLargerAfter),9,
+    "only the newly added area beyond the 6x6 free allowance is billed on a larger legacy room");
   assert.equal(context.ArdayHouseEditor.expansionCost(6),600);
   assert.equal(context.ArdayHouseEditor.expansionCost(12),1500);
   assert.equal(context.ArdayHouseEditor.expansionCost(18),2820);
@@ -88,6 +96,14 @@ test("wall and floor expansion expose real polygon-area growth for billing", () 
     polygon(-3.6,3.6,-3.6,3.6),
     polygon(-4.8,3.6,-3.6,3.6)
   ), 6);
+  assert.equal(context.ArdayHouseEditor.countBillableAddedFloorModules(
+    polygon(-3.6,3.6,-3.6,3.6),
+    polygon(-3.6,3.6,-3.6,3.6)
+  ), 0, "the starter polygon has no billable area");
+  assert.equal(context.ArdayHouseEditor.countBillableAddedFloorModules(
+    polygon(-3.6,3.6,-3.6,3.6),
+    polygon(-4.8,3.6,-3.6,3.6)
+  ), 6, "polygon expansion beyond the starter area is billed");
   const sameBoundsBefore = [[0,0],[2.4,0],[1.2,1.2],[0,2.4]];
   const sameBoundsAfter = [[0,0],[2.4,0],[2.4,2.4],[0,2.4]];
   const sameBounds = {minX:0,maxX:2.4,minZ:0,maxZ:2.4};
@@ -960,6 +976,9 @@ test("floor controls remain in the lower-left strip with wall tool before the ad
  assert.ok(game.includes('function finishPaidFloorExpansion'));
  assert.ok(game.includes('showHousePaymentDialog({title,detail:'));
  assert.ok(game.includes('finishPaidFloorExpansion({beforeBounds:state.startBounds,afterBounds'));
+ assert.ok(game.includes('freeStarterTiles=36'), 'the 6x6 starter footprint must be the explicit free construction allowance');
+ assert.ok(game.includes('countBillableAddedGridTiles(beforeBounds,afterBounds,freeStarterTiles)'), 'wall expansion must bill only area beyond the 6x6 starter allowance');
+ assert.ok(game.includes('countBillableAddedFloorModules(beforePolygon,afterPolygon,freeStarterTiles)'), 'floor polygon edits must use the same 6x6 free allowance');
  assert.ok(game.includes("measure:state.floorResize?'polygon':'bounds'"), 'wall dragging must bill from the resized room bounds, not a potentially stale floor-surface polygon');
 assert.ok(game.includes('wallDrag.lastTarget=target'), 'successful wall-edge moves must retain the actual committed edge coordinate for billing');
 assert.ok(game.includes('Number.isFinite(state.lastTarget)?{...state.startBounds,[edgeKey]:state.lastTarget}:actualAfterBounds'), 'wall expansion billing must use the successfully applied edge coordinate even if topology bounds lag');
