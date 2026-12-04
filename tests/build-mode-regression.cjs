@@ -17,8 +17,29 @@ test("build mode uses one direct interaction panel instead of four tool tabs", (
   assert.match(game, /wall extension is performed by dragging the wall itself/);
 });
 
-test("daylight beam intensity is reduced to avoid a blown-out floor patch", () => {
-  assert.match(game, /sunStrength\*\.055/);
+test("window daylight does not use an additive plane hovering over the floor", () => {
+  const start = game.indexOf("function addWindowSun(");
+  const end = game.indexOf("function updateDaylight(", start);
+  assert.ok(start >= 0 && end > start, "window daylight functions must exist");
+  const windowLighting = game.slice(start, end);
+  assert.doesNotMatch(windowLighting, /ShaderMaterial|AdditiveBlending|beam\.rotation\.x=-Math\.PI\/2/);
+  assert.match(windowLighting, /new T\.SpotLight/);
+  assert.doesNotMatch(game, /w\.beam\./);
+});
+
+test("floor finish is applied to slab child meshes, not the non-rendering group", () => {
+  assert.match(game, /floorMesh\.traverse\(object=>\{\s*if\(!object\.isMesh\|\|object\.userData\.architecturalRole!==['"]floor-slab['"]\)return;\s*object\.material=material;/);
+});
+
+test("floor slab child meshes receive static-room shadows", () => {
+  assert.match(game, /insideFloorSlab=false/);
+  assert.match(game, /room\.userData\.floorMesh===node/);
+  assert.match(game, /o\.receiveShadow=opaque&&insideFloorSlab/);
+});
+
+test("furniture shader and shadow setup excludes transparent and contact-shadow overlays", () => {
+  assert.match(game, /if\(!opaque\|\|object\.userData\.inkOutline\|\|object\.userData\.windowScenery\)\{object\.castShadow=false;object\.receiveShadow=false;return\}/);
+  assert.match(game, /object\.userData\.furnitureContactShadow/);
 });
 
 test("service worker parses and is explicitly cache-busted on registration", () => {
