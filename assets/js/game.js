@@ -2819,9 +2819,10 @@ function initArday3D(){
   }
   function buildRoomCeilingSurface(parent,floor,room,surfaces,material){
    const ceilingGroup=new T.Group();ceilingGroup.name='house-ceiling-surfaces';
-   const height=Math.max(1,Number(floor?.wallHeight)||4.8);
+   const height=Math.max(1,Number(floor?.wallHeight)||4.8),ceilingRecord=(floor?.ceilings||[]).find(item=>item.id===room.ceilingId||item.roomId===room.id),upperSlab=ceilingRecord?.sourceSlabId?s.house?.floors?.flatMap(item=>item.floorSlabs||[]).find(item=>item.id===ceilingRecord.sourceSlabId):null;
    for(const surface of (surfaces||[]).filter(item=>item&&!item.suppressedByUser)){
-    const ceilingSurface={...surface,id:'ceiling-'+surface.id,sourceSurfaceId:surface.id,center:undefined,elevation:height,thickness:.12,openings:surface.openings||[]};
+    const ceilingOpenings=upperSlab?.openings?.length?upperSlab.openings:(surface.openings||[]);
+    const ceilingSurface={...surface,id:'ceiling-'+surface.id,sourceSurfaceId:surface.id,center:undefined,elevation:height,thickness:.12,openings:ceilingOpenings};
     buildFloorSlab(ceilingGroup,ceilingSurface,material,'ceiling-surface');
    }
    if(!ceilingGroup.children.length){
