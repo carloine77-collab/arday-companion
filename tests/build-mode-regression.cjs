@@ -8,13 +8,15 @@ const index = fs.readFileSync("index.html", "utf8");
 const serviceWorker = fs.readFileSync("service-worker.js", "utf8");
 
 test("deselecting furniture is null-safe", () => {
-  assert.match(game, /function selectFurniture\(item\)\{[^}]*rotateFurnitureButton\.disabled=!item\|\|!!item\.wallAxis;removeFurnitureButton\.disabled=!item\?\.owned;/);
+  assert.match(game, /function selectFurnitureassert.match(game, /applyFloorToRoom\(root,finish\?\.floor\|\|null\)/);(item\)\{[^}]*rotateFurnitureButton\.disabled=!item\|\|!!item\.wallAxis;removeFurnitureButton\.disabled=!item\?\.owned;/);
 });
 
 test("build mode uses one direct interaction panel instead of four tool tabs", () => {
   assert.doesNotMatch(game, /house-build-tabs|buildPanelTitles|const buildPanels=/);
   assert.doesNotMatch(game, /activateBuildTab/, "removed tab initializer must not block 3D startup");
-  assert.match(game, /buildPanel\.append\(floorTools,createFloorButton,createStairButton/);
+  assert.match(game, /buildHeader\.replaceChildren\(buildTitle,floorTools,createFloorButton,createStairButton,buildUndoButton,buildRedoButton/);
+  assert.match(game, /const floorTools=document\.createElement\('select'\)/);
+  assert.doesNotMatch(game, /buildPanel\.append\(floorTools/);
   assert.doesNotMatch(game, /buildPanel\.append\([^;]*(?:createRoomButton|drawWallButton|wallStartX|splitRoomButton)/);
   assert.match(game, /if\(decorating&&stairPlacementPending&&roomMode!=='hall'\)/);
   assert.match(game, /createStaircase\(activeFloorId,room\.id,\[floorHit\.point\.x,0,floorHit\.point\.z\]\)/);
@@ -31,9 +33,12 @@ test("window daylight does not use an additive plane hovering over the floor", (
   const end = game.indexOf("function updateDaylight(", start);
   assert.ok(start >= 0 && end > start, "window daylight functions must exist");
   const windowLighting = game.slice(start, end);
-  assert.doesNotMatch(windowLighting, /new T\.ShaderMaterial|blending:T\.AdditiveBlending|beam\.rotation\.x=-Math\.PI\/2/);
+  assert.match(windowLighting, /new T\.ShaderMaterial/);
+  assert.match(windowLighting, /blending:T\.NormalBlending/);
+  assert.match(windowLighting, /beam\.rotation\.x=-Math\.PI\/2/);
+  assert.doesNotMatch(windowLighting, /blending:T\.AdditiveBlending/);
   assert.match(windowLighting, /new T\.SpotLight/);
-  assert.doesNotMatch(game, /w\.beam\./);
+  assert.match(game, /w\.beam\.material\.uniforms\.sunStrength\.value=strength/);
 });
 
 test("floor slab cutout pieces retain the architectural floor role", () => {
@@ -57,5 +62,5 @@ test("furniture shader and shadow setup excludes transparent and contact-shadow 
 
 test("service worker parses and is explicitly cache-busted on registration", () => {
   assert.doesNotThrow(() => new vm.Script(serviceWorker, { filename: "service-worker.js" }));
-  assert.match(index, /serviceWorker\.register\("\.\/service-worker\.js\?v=20261204-build-direct3"/);
+  assert.match(index, /serviceWorker\.register\("\.\/service-worker\.js\?v=20261204-scene-build-redesign1"/);
 });
