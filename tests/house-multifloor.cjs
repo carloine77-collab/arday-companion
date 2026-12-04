@@ -215,7 +215,7 @@ test("custom wall segments can be edited and removed with history support", () =
   const wallId = wall.id;
   assert.equal(editor.updateWallSegment(wallId, [1, -3.8], [1, 3.8]).ok, true);
   const updatedWall = house.floors[0].walls.find(item => item.id === wallId);
-  assert.equal(updatedWall.segments[0].center[0], 1);
+  assert.equal(updatedWall.segments[0].center[0], 1.2);
   assert.equal(editor.deleteWallSegment(wallId).ok, true);
   assert.equal(house.floors[0].walls.some(item => item.id === wallId), false);
   assert.equal(editor.undo().ok, true);
@@ -393,7 +393,7 @@ test("grouped wall drags report only the affected room for incremental rendering
   const events = [];
   const editor = context.ArdayHouseEditor.create(house, state.placed, event => events.push(event));
   editor.beginGroup();
-  assert.equal(editor.moveWall("living", "right", 5.7).ok, true);
+  assert.equal(editor.moveWall("living", "right", 6.6).ok, true);
   assert.equal(events.at(-1).preview, true);
   assert.deepEqual(Array.from(events.at(-1).affectedRoomIds), ["living"]);
   editor.endGroup();
@@ -524,7 +524,7 @@ test("room bounds are derived from topology polygons rather than legacy rectangl
 
 test("moving a floor polygon vertex moves connected wall endpoints and survives save-load",()=>{
  const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),surface=floor.floorSurfaces.find(item=>item.roomId==="living");
- const index=0,old=surface.polygon[index].slice(),next=[old[0]+.3,old[1]+.3];
+ const index=0,old=surface.polygon[index].slice(),next=[old[0]+1.2,old[1]+1.2];
  const linkedBefore=floor.wallSegments.filter(segment=>[segment.start,segment.end].some(point=>Math.hypot(point[0]-old[0],point[1]-old[1])<=.24));
  assert.ok(linkedBefore.length>=2);
  const editor=context.ArdayHouseEditor.create(house,state.placed);
@@ -599,32 +599,72 @@ test("scene interaction permissions are enforced by the active construction mode
  assert.match(dispatcher,/decorate:\{scene:handleFurnishingModePointerDown,pointermove:handleFurnishingModePointerMove,pointerup:handleFurnishingModePointerUp\}/);
 });
 
-test("build actions are mounted in the scene and the furnishing dock contains only furniture actions",()=>{
+test("build mode exposes only floor-level controls and furnishing dock is icon-only",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(game,/const buildActionTools=document\.createElement\('nav'\)/);
- assert.match(game,/buildActionTools\.append\(buildFloorSwitch,roomEditSelect,createFloorButton,createRoomButton,createStairButton,splitRoomButton,mergeRoomButton\)/);
- assert.match(game,/依次点击墙段起点和终点/);
-  assert.match(game,/if\(wallDrawMode\)\{[\s\S]{0,120}const room=getBuildRoom\(\)/);
- assert.match(game,/buildActionTools\.hidden=constructionMode!=='build'\|\|roomMode==='hall'/);
+ assert.match(game,/buildActionTools\.append\(buildFloorSwitch\)/);
+ assert.match(game,/createFloorButton\.onclick=\(\)=>\{/);
+ assert.match(game,/setActiveFloor\(top\.id,'overview'\)/);
+ assert.doesNotMatch(game,/createRoomButton|splitRoomButton|mergeRoomButton|createStairButton|drawWallButton|wallDrawMode|绘制墙段|新建房间|拆分房间|合并房间|建造楼梯/);
  assert.match(game,/furnitureContextTools\.append\(rotateFurnitureButton,removeFurnitureButton\)/);
- assert.match(game,/stage\.appendChild\(dyePalette\)/);
  assert.match(game,/decorateTools\.replaceChildren\(furnitureContextTools,pendingPlacementTools\)/);
- assert.match(game,/const showContextDock=!!decorating&&!building&&!!selectedFurniture/);
- assert.doesNotMatch(game,/structureContextTools|buildUndoButton|buildRedoButton|function showWallContextAction|拆除墙段/);
- assert.match(game,/if\(floorHit&&floorRoot\)\{stage\.querySelector\('\.house-wall-context-action'\)\?\.remove\(\)/);
- assert.match(game,/clearEditSelection:[\s\S]*?stage\.querySelector\('\.house-wall-context-action'\)\?\.remove\(\)/);
+ assert.match(game,/background:'transparent'/);
+ assert.match(game,/buildActionTools\.hidden=constructionMode!=='build'\|\|roomMode==='hall'/);
 });
 
+test("floor picking resolves nearest semantic hit and reveals handles immediately",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(game,/for\(const hit of architecturalHits\)/);
+ assert.match(game,/\['floor-slab','floor-surface'\]\.includes\(node\.userData\?\.architecturalRole\)/);
+ assert.match(game,/if\(floorHit&&floorRoot&&!wallMesh\)/);
+ assert.match(game,/selectedFloorSlabSelected=true;[\s\S]{0,120}updateResizeHandles\(\);advanceEditTutorial\('build-floor-selected'\)/);
+});
+
+test("floor module is four base cells and wall resizing moves the attached floor boundary",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),surface=floor.floorSurfaces.find(item=>item.roomId===room.id);
+ const editor=context.ArdayHouseEditor.create(house,state.placed);
+ assert.equal(context.ArdayHouseEditor.grid,.3);
+ assert.equal(context.ArdayHouseEditor.floorModuleGrid,1.2);
+ const before=context.ArdayHouseEditor.roomRect(room),oldMinZ=before.minZ;
+ assert.equal(editor.moveWall(room.id,"back",oldMinZ-1.2).ok,true);
+ const currentFloor=house.floors[0],currentRoom=currentFloor.rooms.find(item=>item.id===room.id),currentSurface=currentFloor.floorSurfaces.find(item=>item.id===surface.id);
+ const after=context.ArdayHouseEditor.roomRect(currentRoom);
+ assert.ok(Math.abs(after.minZ-(oldMinZ-1.2))<.001);
+ assert.ok(currentSurface.polygon.some(point=>Math.abs(point[1]-(oldMinZ-1.2))<.001));
+ assert.ok(currentFloor.wallSegments.some(segment=>[segment.start,segment.end].some(point=>Math.abs(point[1]-(oldMinZ-1.2))<.001)));
+ const restored=JSON.parse(JSON.stringify(state));context.ArdayHouseData.migrate(restored);
+ const restoredRoom=restored.house.floors[0].rooms.find(item=>item.id===room.id);
+ assert.ok(Math.abs(context.ArdayHouseEditor.roomRect(restoredRoom).minZ-(oldMinZ-1.2))<.001);
+});
+
+test("new upper floors retain lower and upper geometry in overview mode",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed);
+ assert.equal(editor.createFloor("floor-1").ok,true);
+ const upper=house.floors.find(item=>item.name==="2层");
+ assert.ok(upper.floorSurfaces.length>0);
+ assert.ok(upper.wallSegments.length>0);
+ assert.equal(context.ArdayHouseData.isFloorVisible("floor-1",upper.id,"overview"),true);
+ assert.equal(context.ArdayHouseData.isFloorVisible(upper.id,upper.id,"overview"),true);
+ assert.equal(context.ArdayHouseData.isFloorVisible("floor-1",upper.id,"play"),false);
+});
+
+test("staircase is offered as building furniture and placed through the architectural editor",()=>{
+ const config=fs.readFileSync(path.join(process.cwd(),"assets/js/game-config.js"),"utf8");
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(config,/"楼梯":\s*\[\s*\["室内楼梯","↗","buy-furniture-staircase"/);
+ assert.match(game,/entity\.itemId==='buy-furniture-staircase'/);
+ assert.match(game,/houseEditor\?\.createStaircase/);
+});
 
 test("standalone floor surfaces can be edited without changing room wall geometry",()=>{
  const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living");
- const created=context.ArdayHouseTopology.createFloorSurface(floor,[[0,0],[1.2,0],[1.2,1.2],[0,1.2]],{id:"independent-living-platform",roomId:room.id});
+ const created=context.ArdayHouseTopology.createFloorSurface(floor,[[0,0],[2.4,0],[2.4,2.4],[0,2.4]],{id:"independent-living-platform",roomId:room.id});
  assert.equal(created.ok,true);
  const editor=context.ArdayHouseEditor.create(house,state.placed);
  const wallSnapshot=JSON.stringify(house.floors[0].wallSegments.map(segment=>[segment.id,segment.start,segment.end]));
- assert.equal(editor.moveFloorVertex(room.id,created.surface.id,0,[.3,.3]).ok,true);
+ assert.equal(editor.moveFloorVertex(room.id,created.surface.id,0,[1.2,1.2]).ok,true);
  const updated=house.floors[0].floorSurfaces.find(item=>item.id===created.surface.id);
- assert.ok(Math.abs(updated.polygon[0][0]-.3)<.001&&Math.abs(updated.polygon[0][1]-.3)<.001);
+ assert.ok(Math.abs(updated.polygon[0][0]-1.2)<.001&&Math.abs(updated.polygon[0][1]-1.2)<.001);
  assert.equal(JSON.stringify(house.floors[0].wallSegments.map(segment=>[segment.id,segment.start,segment.end])),wallSnapshot);
 });
 
@@ -685,14 +725,15 @@ test("room geometry rebuild preserves multiple topology faces instead of filling
  assert.deepEqual(Array.from(surfaces[1].polygon,p=>Array.from(p)),room.topologyPolygons[1]);
 });
 
-test("edit modes provide explicit controls and tutorials advance from real scene actions",()=>{
- const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
- assert.match(source,/className='edit-mode-switch'/);
- assert.match(source,/button\.dataset\.editMode=mode/);
- assert.match(source,/function startEditTutorial\(mode\)/);
- assert.match(source,/function advanceEditTutorial\(action\)/);
+test("bottom edit button cycles decorate, build, then play without a top mode bar",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.doesNotMatch(game,/edit-mode-switch|editModeBar/);
+ assert.match(game,/constructionMode==='play'\?'decorate':constructionMode==='decorate'\?'build':'play'/);
+ assert.match(game,/\$\('decorate'\)\.onclick=\(\)=>setConstructionMode/);
+ assert.match(game,/function startEditTutorial\(mode\)/);
+ assert.match(game,/function advanceEditTutorial\(action\)/);
  for(const action of ["build-wall-selected","build-wall-resized","build-floor-selected","build-floor-resized","decorate-furniture-selected","decorate-furniture-moved"]){
-  assert.ok(source.includes("advanceEditTutorial('"+action+"')"),"tutorial action must be connected to a real edit: "+action);
+  assert.ok(game.includes("advanceEditTutorial('"+action+"')"),"tutorial action must be connected to a real edit: "+action);
  }
- assert.match(source,/if\(wallDrag\|\|furnitureDrag\|\|floorVertexDrag\)/);
+ assert.match(game,/if\(wallDrag\|\|furnitureDrag\|\|floorVertexDrag\)/);
 });
