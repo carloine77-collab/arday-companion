@@ -4361,7 +4361,7 @@ if(moving)phase+=dt*9;
   // toolbar exposes only contextual actions plus room/floor navigation;
   // wall extension is performed by dragging the wall itself, not by entering
   // coordinates into a separate construction tool.
-  buildPanel.append(roomEditSelect,createRoomButton,floorTools,createFloorButton,stairEditSelect,createStairButton,doorDestinationButton,dyePalette,rotateFurnitureButton,removeFurnitureButton);
+  buildPanel.append(roomEditSelect,createRoomButton,floorTools,createFloorButton,stairEditSelect,stairXRange,stairZRange,stairDirection,stairWidthRange,stairRunRange,applyStairChanges,createStairButton,doorDestinationButton,dyePalette,rotateFurnitureButton,removeFurnitureButton);
   buildPanel.querySelectorAll('button,select,input').forEach(control=>{control.style.pointerEvents='auto';if(control.tagName==='BUTTON'){control.style.minHeight='36px';control.style.padding='6px 9px';control.style.fontSize='11px';control.style.flex='0 0 auto'}});
   decorateTools.replaceChildren(buildHeader,buildPanel);
   Object.assign(decorateTools.style,{left:'8px',right:'8px',top:'8px',bottom:'auto',transform:'none',width:'auto',maxWidth:'none',maxHeight:'min(220px, calc(100% - 16px))',alignItems:'stretch',justifyContent:'flex-start',flexDirection:'column',flexWrap:'nowrap',gap:'6px',padding:'8px',background:'#fff9efed',border:'1px solid #dfcfb8',borderRadius:'14px',boxShadow:'var(--shadow)',boxSizing:'border-box'});
