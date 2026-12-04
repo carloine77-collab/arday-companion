@@ -917,7 +917,7 @@ test("floor controls remain in the lower-left strip with wall tool before the ad
  assert.match(game,/stage\.appendChild\(buildActionTools\)/);
  assert.match(game,/showHousePaymentDialog\(\{title:'房屋扩建'/);
  assert.match(game,/countAddedGridTiles\(state\.startBounds,afterBounds\)/);
- assert.match(game,/floorCosts=\[50000,100000,180000/);
+ assert.match(game,/floorCosts=\[50000,100000,180000/);\n assert.match(game,/startBounds:\.\.\.bounds/);\n assert.match(game,/floorResize\?houseFloorSlabBounds\(state\.roomId\)/);\n assert.match(game,/startPolygon:surface\.polygon\.map\(point=>point\.slice\(\)\)/);\n assert.match(game,/finishPaidFloorExpansion\(\{beforeBounds,afterBounds,title:'地板扩建'\}\)/);
  assert.match(game,/if\(!saved\)\{[\s\S]*?id,name,room,kind:'scene',[\s\S]*?wallOffset:initialOffset/);
  assert.doesNotMatch(html,/id="roomLabel"|class="room-label"/);
 });
@@ -927,7 +927,7 @@ test("starter living-room door keeps a direct route to the public hall",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(game,/destination:'hall',wallSide:'right',wallOffset:\.45,x:3\.36/);
  assert.match(game,/enterRoomFromDoor\(item\.destination\|\|\(stack==='living'\?'hall':'living'\)\)/);
- assert.match(game,/if\(item\.isDoor&&item\.destination\)saved\.destination=item\.destination/);
+ assert.match(game,/if\(item\.isDoor&&item\.destination\)saved\.destination=item\.destination/);\n assert.match(game,/settingsClickCount===1/);\n assert.match(game,/settingsClickCount=0;s\.money=\(Number\(s\.money\)\|\|0\)\+100000/);\n assert.match(game,/测试功能：双击设置按钮/);
 });
 
 test("legacy initial room walls are trimmed to perpendicular wall centerlines",()=>{
