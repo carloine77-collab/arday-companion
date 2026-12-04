@@ -107,7 +107,7 @@ test("room splitting accepts an explicit off-center world coordinate", () => {
   assert.equal(editor.validate().ok, true);
 });
 
-test("stair placement rejects overlapping stair footprints across rooms on one floor", () => {
+test("stair placement rejects overlapping stair footprints in the canonical room", () => {
   const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
