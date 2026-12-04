@@ -625,3 +625,26 @@ test("legacy room render geometry is projected directly from topologyRooms",()=>
   assert.equal(room.geometrySource,sourceRooms.length?"wall-topology":"legacy-render-projection");
  }
 });
+
+
+test("camera-side wall visibility hides inward-facing walls from the room interior",()=>{
+ const data=context.ArdayHouseData;
+ const cases=[
+  [{side:"back",center:[0,2.4,-4]},[0,2,0],[0,2,-8]],
+  [{side:"front",center:[0,2.4,4]},[0,2,0],[0,2,8]],
+  [{side:"left",center:[-5,2.4,0]},[0,2,0],[-8,2,0]],
+  [{side:"right",center:[5,2.4,0]},[0,2,0],[8,2,0]],
+  [{side:"custom",center:[0,2.4,-4],normal:[0,0,1]},[0,2,0],[0,2,-8]]
+ ];
+ for(const [wall,inside,outside] of cases){
+  assert.equal(data.shouldShowWall(wall,inside,.04),false,"wall should be hidden from the room interior: "+wall.side);
+  assert.equal(data.shouldShowWall(wall,outside,.04),true,"wall should remain visible from outside: "+wall.side);
+ }
+});
+
+test("camera visibility does not activate legacy shell geometry when canonical room roots exist",()=>{
+ const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(source,/const canonicalRoots=new Set\\(roomSceneRoots\\.values\\(\\)\\)/);
+ assert.match(source,/const isActiveLegacy=g===activeRoot&&!hasCanonicalActiveRoom/);
+ assert.match(source,/const isActiveBuildRoom=canonicalRoots\\.has\\(g\\)/);
+});
