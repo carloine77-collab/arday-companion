@@ -7,7 +7,7 @@ const path = require("node:path");
 const context = { console, Date, Math, JSON };
 context.window = context;
 vm.createContext(context);
-for (const file of ["assets/js/house-topology.js", "assets/js/house-data.js", "assets/js/house-editor.js"]) {
+for (const file of ["assets/js/house-topology.js", "assets/js/house-data.js", "assets/js/house-editor.js", "assets/js/inventory-system.js"]) {
   const source = fs.readFileSync(path.join(process.cwd(), file), "utf8");
   vm.runInContext(source, context, { filename: file });
 }
@@ -1060,4 +1060,59 @@ test("all room floor finishes use lower-density, matte material textures", () =>
   assert.match(source, /for\(let i=0;i<150;i\+\+\)/);
   assert.match(source, /arday-shell-v498-floor-material-density1/);
   assert.match(source, /game\.js\?v=20261205-floor-material-density1/);
+});
+
+
+test("floor finish textures use distinct large-scale material patterns", () => {
+  const game = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
+  for (const id of [
+    "buy-floor-oak-plank", "buy-floor-herringbone", "buy-floor-parquet",
+    "buy-floor-marble", "buy-floor-slate", "buy-floor-checker",
+    "buy-floor-concrete", "buy-floor-terrazzo"
+  ]) assert.ok(game.includes(id), "floor texture branch missing: " + id);
+  assert.match(game, /texture\.repeat\.set\(type==='floor'\?\.72:2\.5,type==='floor'\?\.72:1\)/);
+  assert.match(game, /bumpScale:type==='floor'\?\.0018:0/);
+  assert.match(game, /roughness:type==='floor'\?\.98:\.96/);
+  assert.match(game, /starter architectural floor uses broad, hand-finished oak boards/);
+});
+
+test("first floor purchase unlocks permanently and later room replacements are free", () => {
+  const state = { money: 10000, roomFinishes: {}, inventory: [] };
+  let activeRoom = "living";
+  const calls = [];
+  const system = context.ArdayInventorySystem.create({
+    state, recipes: {}, shopCatalog: { "食物食材": [], furnitureCategories: {} },
+    ingredientNames: {}, furnitureNameById: {}, getShopFurnitureGroup: () => "建筑类",
+    getScene: () => ({ applyRoomFinish(id) { state.roomFinishes[activeRoom] = { ...(state.roomFinishes[activeRoom] || {}), floor: id }; return activeRoom; } }),
+    pantryCount: () => 0, addEvent: (...args) => calls.push(["event", ...args]),
+    toast: message => calls.push(["toast", message]), save: () => true,
+    render: () => {}, openTab: () => {}, remember: () => {}, saySystem: () => {},
+    moneyRecord: () => {}, $: () => null, feedback: null
+  });
+  system.purchase("buy-floor-concrete", "浅灰水泥地", 1300);
+  assert.equal(state.money, 8700, "first acquisition is charged once");
+  assert.ok(state.unlockedFloorFinishes.includes("buy-floor-concrete"));
+  activeRoom = "bedroom";
+  system.purchase("buy-floor-concrete", "浅灰水泥地", 1300);
+  assert.equal(state.money, 8700, "same floor is free in another room");
+  assert.equal(state.roomFinishes.bedroom.floor, "buy-floor-concrete");
+  system.purchase("buy-floor-marble", "奶油石砖", 3250);
+  assert.equal(state.money, 5450, "a different floor is charged on its first purchase");
+  system.purchase("buy-floor-marble", "奶油石砖", 3250);
+  assert.equal(state.money, 5450, "the newly unlocked floor is free on subsequent changes");
+});
+
+test("floor finishes already present in legacy room saves are treated as unlocked", () => {
+  const state = { money: 5000, roomFinishes: { living: { floor: "buy-floor-oak-plank" } }, inventory: [] };
+  const system = context.ArdayInventorySystem.create({
+    state, recipes: {}, shopCatalog: { "食物食材": [], furnitureCategories: {} },
+    ingredientNames: {}, furnitureNameById: {}, getShopFurnitureGroup: () => "建筑类",
+    getScene: () => ({ applyRoomFinish: () => "living" }),
+    pantryCount: () => 0, addEvent: () => {}, toast: () => {}, save: () => true,
+    render: () => {}, openTab: () => {}, remember: () => {}, saySystem: () => {},
+    moneyRecord: () => {}, $: () => null, feedback: null
+  });
+  system.purchase("buy-floor-oak-plank", "白橡木地板", 2020);
+  assert.equal(state.money, 5000, "legacy-used floors must not be charged again");
+  assert.ok(state.unlockedFloorFinishes.includes("buy-floor-oak-plank"));
 });
