@@ -209,6 +209,21 @@ test("custom wall segments can be edited and removed with history support", () =
 });
 
 
+test("generated room walls can be removed, disappear from topology, and be restored by undo", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  const wall = house.floors[0].walls.find(item => item.roomId === "living" && item.side === "back");
+  assert.ok(wall);
+  assert.equal(editor.deleteWallSegment(wall.id).ok, true);
+  assert.equal(wall.suppressedByUser, true);
+  assert.equal(house.floors[0].topology.edges.some(edge => edge.wallIds.includes(wall.id)), false);
+  assert.equal(editor.undo().ok, true);
+  assert.equal(wall.suppressedByUser, undefined);
+  assert.equal(house.floors[0].topology.edges.some(edge => edge.wallIds.includes(wall.id)), true);
+});
+
+
 test("free wall placement rejects intersections with placed furniture", () => {
   const state = createLegacyState();
   const house = context.ArdayHouseData.migrate(state);
