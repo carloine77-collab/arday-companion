@@ -259,7 +259,7 @@ function create(house,placed=[],onCommit=()=>{}){
   const stair=(house.stairs||[]).find(item=>item.id===stairId);if(!stair)return {ok:false,reason:'找不到楼梯'};
   const up=direction!=='down',floor=findFloor(house,up?stair.upperFloorId:stair.lowerFloorId);
   if(!floor)return {ok:false,reason:'楼梯连接的楼层不存在'};
-  return {ok:true,floorId:floor.id,target:[stair.origin[0],finite(floor.elevation),stair.origin[2]+(up?1:-1)*stair.run/2],stair};
+  return {ok:true,floorId:floor.id,target:[stair.origin[0],finite(floor.elevation),stair.origin[2]+(up?-1:1)*stair.run/2],stair};
  }
  function validate(){
   const errors=[],ids=new Set();
