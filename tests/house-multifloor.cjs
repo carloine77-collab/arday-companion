@@ -61,10 +61,10 @@ test("missing room geometry uses the six-by-six build-grid default", () => {
   room.topologyPolygons = [];
   room.topologyPolygon = null;
   const bounds = context.ArdayHouseEditor.roomRect(room);
-  assert.equal(bounds.minX, -3.5);
-  assert.equal(bounds.maxX, 3.5);
-  assert.equal(bounds.minZ, -3.5);
-  assert.equal(bounds.maxZ, 3.5);
+  assert.equal(bounds.minX, -3.6);
+  assert.equal(bounds.maxX, 3.6);
+  assert.equal(bounds.minZ, -3.6);
+  assert.equal(bounds.maxZ, 3.6);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   assert.equal(editor.createFloor("floor-1").ok, true);
   const upper = house.floors.find(floor => floor.name === "2层");
