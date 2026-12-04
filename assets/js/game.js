@@ -3681,6 +3681,7 @@ function persistFurniture(item){
    const activeRoom=roomMode==='hall'?hall:roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living;
    // Arday is attached to the scene root, not to any room group. Include the character explicitly so its meshes can receive tap hits in every room.
    const hits=raycaster.intersectObjects(roomMode==='hall'?hallRaycastTargets:[...activeRoom.children,person],true);
+   const visibleRoomIds=new Set([...roomSceneRoots.values()].filter(root=>root.visible).map(root=>root.userData.houseRoomId));
    if(decorating&&roomMode!=='hall'){
     const buildRoots=[...roomSceneRoots.values()].filter(root=>root.visible),architecturalHits=raycaster.intersectObjects(buildRoots,true);
     let wallMesh=null,wallRecord=null;
