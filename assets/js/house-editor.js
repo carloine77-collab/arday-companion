@@ -164,7 +164,7 @@ function create(house,placed=[],onCommit=()=>{}){
    keep.openingIds=[];floor.openings.filter(o=>o.roomId===remove.id).forEach(o=>{o.roomId=keep.id;o.wallId=keep.id+'-wall-'+(openingSides.get(o.id)||'back')});
    p.filter(x=>x.room===remove.id).forEach(x=>{x.room=keep.id});
    p.filter(x=>x.room===keep.id&&x.wallSide).forEach(item=>{item.wallOffset=item.wallSide==='back'||item.wallSide==='front'?finite(item.x)-keep.origin[0]:finite(item.z)-keep.origin[2]});
-   floor.openings.filter(o=>o.roomId===keep.id).forEach(o=>{const item=p.find(x=>x.id===o.sourceObjectId),side=openingSides.get(o.id)||'back';if(item)o.offset=item.wallOffset??(side==='back'||side==='front'?item.x-keep.origin[0]:item.z-keep.origin[2]);if(!keep.openingIds.includes(o.id))keep.openingIds.push(o.id)});
+   floor.openings.filter(o=>o.roomId===keep.id).forEach(o=>{const item=p.find(x=>x.id===o.sourceObjectId),side=openingSides.get(o.id)||'back';o.wallId=keep.id+'-wall-'+side;if(item)o.offset=item.wallOffset??(side==='back'||side==='front'?item.x-keep.origin[0]:item.z-keep.origin[2]);if(!keep.openingIds.includes(o.id))keep.openingIds.push(o.id)});
    keep.objectIds=p.filter(x=>x.room===keep.id).map(x=>x.id);keep.wallIds=[];
    for(const side of sides){const wid=keep.id+'-wall-'+side;keep.wallIds.push(wid);floor.walls.push({id:wid,roomId:keep.id,side,center:[0,0,0],size:[1,1,1],segmentMode:'generated',segments:[]})}
    floor.floorSlabs.push({id:keep.floorSlabId,roomId:keep.id,center:[0,-.14,0],size:[1,.28,1]});floor.ceilings.push({id:keep.ceilingId,roomId:keep.id,center:[0,4.78,0],size:[1,.12,1]});rebuildRoomGeometry(floor,keep);
