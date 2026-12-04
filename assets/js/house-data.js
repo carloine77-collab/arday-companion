@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const VERSION=5;
+const VERSION=6;
 const ROOM_SPECS=[
  {id:'living',name:'客厅',wallColor:0xd5d1c9,floorColor:0xc4a783},
  {id:'bedroom',name:'卧室',wallColor:0xd0d1d0,floorColor:0xb99b83},
@@ -105,14 +105,19 @@ function normalizeEditableHouse(house,placed,previousVersion=VERSION){
    room.objectIds=roomItems.map(item=>item.id);
    for(const item of roomItems){
     if(!(item.isDoor||/门|窗/.test(String(item.name||''))))continue;
-    const side=inferWall(item);if(!side)continue;
-    const openingId='opening-'+item.id,wall=floor.walls.find(w=>w.roomId===room.id&&w.side===side);
+    const side=inferWall(item),openingId='opening-'+item.id;
     let opening=floor.openings.find(x=>x.id===openingId||x.sourceObjectId===item.id);
+    const boundWall=opening?.wallId?floor.walls.find(w=>w.id===opening.wallId):null;
+    const wall=boundWall||floor.walls.find(w=>w.roomId===room.id&&w.side===side);
+    if(!wall)continue;
     if(!opening){opening={id:openingId,sourceObjectId:item.id};floor.openings.push(opening)}
     opening.roomId=room.id;opening.wallId=wall.id;opening.kind=item.isDoor||/门/.test(String(item.name||''))?'door':'window';
     opening.width=Number(opening.width)||Number(item.width)||(opening.kind==='door'?1.24:2.1);opening.height=Number(opening.height)||(opening.kind==='door'?2.1:1.85);
-    opening.offset=Number.isFinite(Number(item.wallOffset))?Number(item.wallOffset):(side==='back'||side==='front'?Number(item.x||0)-ox:Number(item.z||0)-oz);
-    opening.sillHeight=Math.max(0,Number(item.y)||0);opening.cutsWall=opening.cutsWall===true;
+    if(!Number.isFinite(Number(opening.offset)))opening.offset=Number.isFinite(Number(item.wallOffset))?Number(item.wallOffset):(side==='back'||side==='front'?Number(item.x||0)-ox:Number(item.z||0)-oz);
+    if(Number.isFinite(Number(item.wallAnchorT)))opening.anchorT=Number(item.wallAnchorT);
+    if(wall.side==='custom')opening.segmentId=opening.segmentId||item.wallSegmentId||wall.segments?.[0]?.id||wall.id+'-segment-0';
+    else opening.segmentId=opening.segmentId||wall.id+'-segment-0';
+    opening.sillHeight=Math.max(0,Number(opening.sillHeight??item.y)||0);opening.cutsWall=opening.cutsWall===true;
     room.openingIds.push(opening.id);
    }
    for(const opening of floor.openings.filter(item=>item&&item.roomId===room.id))if(!room.openingIds.includes(opening.id))room.openingIds.push(opening.id);
@@ -196,7 +201,7 @@ function migrate(state){
  house.layoutMode=house.layoutMode||'legacy-overlaid';
  house.floors=existingFloors;
  linkCeilingSurfaces(house);
- window.ArdayHouseTopology?.syncHouse(house);
+ window.ArdayHouseTopology?.syncHouse(house,placed);
  for(const stair of house.stairs||[]){const upper=house.floors.find(f=>f.id===stair.upperFloorId),slab=upper?.floorSlabs.find(x=>x.roomId===stair.upperRoomId);if(slab){slab.openings=Array.isArray(slab.openings)?slab.openings:[];if(!slab.openings.some(x=>x.stairId===stair.id))slab.openings.push({stairId:stair.id,center:stair.opening?.center?.slice?.()||[stair.origin?.[0]||0,stair.origin?.[2]||0],size:[Number(stair.opening?.width)||Number(stair.width)||1.2,Number(stair.opening?.depth)||2.1]})}}
  house.migration={...(house.migration||{}),legacyRoomsImported:true,editableHouseGeometryV5:true,sourceSaveVersion:'arday-save-v2'};
  state.house=house;
