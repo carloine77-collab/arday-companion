@@ -2979,7 +2979,7 @@ function initArday3D(){
    const floor=s.house?.floors?.find(item=>item.id===floorId);if(!floor)return false;
    const matching=[...roomSceneRoots.values()].find(root=>root.userData.houseLegacySceneKey===roomMode&&root.userData.houseFloorId===floorId);
    if(!matching&&roomMode!=='hall')return false;
-   activeFloorId=floorId;floorDisplayMode=mode==='overview'?'overview':'play';
+   stairTraversal=null;activeFloorId=floorId;floorDisplayMode=mode==='overview'?'overview':'play';
    const elevation=Number(floor.elevation)||0;if(roomMode!=='hall'){person.position.y=elevation;target.y=elevation;activityTargetY=elevation;cameraTarget.y=elevation+1}
    [...roomSceneRoots.values()].forEach(root=>{root.visible=root.userData.houseLegacySceneKey===roomMode&&window.ArdayHouseData.isFloorVisible(root.userData.houseFloorId,activeFloorId,floorDisplayMode)});
    furnitureRegistry.forEach(item=>{const ownerFloor=s.house.floors.find(f=>(f.rooms||[]).some(r=>r.id===item.room));item.group.visible=!ownerFloor||window.ArdayHouseData.isFloorVisible(ownerFloor.id,activeFloorId,floorDisplayMode);if(item.button)item.button.style.visibility=item.group.visible?'visible':'hidden'});
