@@ -54,9 +54,8 @@ function linkCeilingSurfaces(house){
   ceiling.renderSource=slab?'upper-floor-slab':'standalone-ceiling';
  }
 }
-function normalizeEditableHouse(house,placed,previousVersion=VERSION){
+function normalizeEditableHouse(house,placed){
  const floors=Array.isArray(house.floors)?house.floors:[];
- const canonicalModel=Number(house.buildingModel?.version)>=1;
  for(const floor of floors){
   floor.wallHeight=Number.isFinite(Number(floor.wallHeight))?Number(floor.wallHeight):4.8;
   floor.rooms=Array.isArray(floor.rooms)?floor.rooms:[];
@@ -65,38 +64,26 @@ function normalizeEditableHouse(house,placed,previousVersion=VERSION){
   floor.ceilings=Array.isArray(floor.ceilings)?floor.ceilings:[];
   floor.openings=Array.isArray(floor.openings)?floor.openings:[];
   for(const room of floor.rooms){
-   room.floorId=room.floorId||floor.id;
+   room.floorId=floor.id;
    room.origin=Array.isArray(room.origin)?[Number(room.origin[0])||0,0,Number(room.origin[2])||0]:[0,0,0];
    room.footprint=room.footprint&&typeof room.footprint==='object'?room.footprint:{width:10.8,depth:8.4};
-   const width=Math.max(.6,Number(room.footprint.width)||10.8),depth=Math.max(.6,Number(room.footprint.depth)||8.4),ox=room.origin[0],oz=room.origin[2],minX=ox-width/2,maxX=ox+width/2,minZ=oz-depth/2,maxZ=oz+depth/2,h=floor.wallHeight;
+   const width=Math.max(.6,Number(room.footprint.width)||10.8),depth=Math.max(.6,Number(room.footprint.depth)||8.4),ox=room.origin[0],oz=room.origin[2];
    room.footprint={width,depth};room.bounds={minX:-width/2,maxX:width/2,minZ:-depth/2,maxZ:depth/2};
-   room.wallIds=Array.isArray(room.wallIds)?room.wallIds:[];
-   room.openingIds=[];room.objectIds=[];
-   if(!canonicalModel){
-     const specs={back:{center:[ox,h/2,minZ+.12],size:[width,h,.2]},front:{center:[ox,h/2,maxZ-.12],size:[width,h,.2]},left:{center:[minX+.1,h/2,oz],size:[.2,h,Math.max(.1,depth-.24)]},right:{center:[maxX-.1,h/2,oz],size:[.2,h,Math.max(.1,depth-.24)]}};
-     for(const side of ['back','front','left','right']){
-      let wall=floor.walls.find(item=>item.roomId===room.id&&item.side===side)||floor.walls.find(item=>item.id===room.id+'-wall-'+side);
-      if(!wall){wall={id:room.id+'-wall-'+side,roomId:room.id,side};floor.walls.push(wall)}
-      wall.roomId=room.id;wall.side=side;wall.center=specs[side].center;wall.size=specs[side].size;wall.segmentMode='generated';wall.segments=[];
-      if(!room.wallIds.includes(wall.id))room.wallIds.push(wall.id);
-     }
-   }else{for(const wall of floor.walls.filter(item=>item.roomId===room.id))if(!room.wallIds.includes(wall.id))room.wallIds.push(wall.id)}
-   room.wallIds=room.wallIds.filter(id=>floor.walls.some(w=>w.id===id&&w.roomId===room.id));
-   const slabId=room.floorSlabId||room.id+'-floor';room.floorSlabId=slabId;
-   let slab=floor.floorSlabs.find(item=>item.id===slabId||item.roomId===room.id);
-   if(!slab){slab={id:slabId,roomId:room.id};floor.floorSlabs.push(slab)}
-   slab.roomId=room.id;if(!canonicalModel){slab.center=[ox,-.14,oz];slab.size=[width,.28,depth];slab.structuralRole='inter-floor-slab';}
-   const ceilingId=room.ceilingId||room.id+'-ceiling';room.ceilingId=ceilingId;
-   let ceiling=floor.ceilings.find(item=>item.id===ceilingId||item.roomId===room.id);
-   if(!ceiling){ceiling={id:ceilingId,roomId:room.id};floor.ceilings.push(ceiling)}
-   ceiling.roomId=room.id;if(!canonicalModel){ceiling.center=[ox,h-.02,oz];ceiling.size=[width,.12,depth];ceiling.displayMode='controlled-by-active-floor';}
+   room.wallIds=(floor.walls||[]).filter(wall=>wall.roomId===room.id).map(wall=>wall.id);
+   room.floorSlabId=room.floorSlabId||room.id+'-floor';
+   room.ceilingId=room.ceilingId||room.id+'-ceiling';
+   const slab=floor.floorSlabs.find(item=>item.id===room.floorSlabId||item.roomId===room.id);
+   const ceiling=floor.ceilings.find(item=>item.id===room.ceilingId||item.roomId===room.id);
+   if(!slab)throw new Error('Canonical floor surface missing for room '+room.id);
+   if(!ceiling)throw new Error('Ceiling surface missing for room '+room.id);
+   slab.roomId=room.id;ceiling.roomId=room.id;
    const roomItems=placed.filter(item=>item&&item.room===room.id&&typeof item.id==='string');
-   if(previousVersion<3)for(const item of roomItems)if(item.wallSide&&Number.isFinite(Number(item.wallOffset)))item.wallOffset-=item.wallSide==='back'||item.wallSide==='front'?ox:oz;
-   room.objectIds=roomItems.map(item=>item.id);
+   room.objectIds=roomItems.map(item=>item.id);room.openingIds=[];
    for(const item of roomItems){
     if(!(item.isDoor||/门|窗/.test(String(item.name||''))))continue;
     const side=inferWall(item);if(!side)continue;
     const openingId='opening-'+item.id,wall=floor.walls.find(w=>w.roomId===room.id&&w.side===side);
+    if(!wall)continue;
     let opening=floor.openings.find(x=>x.id===openingId||x.sourceObjectId===item.id);
     if(!opening){opening={id:openingId,sourceObjectId:item.id};floor.openings.push(opening)}
     opening.roomId=room.id;opening.wallId=wall.id;opening.kind=item.isDoor||/门/.test(String(item.name||''))?'door':'window';
