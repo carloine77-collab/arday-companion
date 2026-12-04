@@ -3878,7 +3878,7 @@ function persistFurniture(item){
    lastPointerTime=e.timeStamp;e.preventDefault();
   });
   function endPointer(e){
-   if(wallDrag&&wallDrag.pointerId===e.pointerId){const state=wallDrag;wallDrag=null;wallDragRoomId=null;if(e.type==='pointercancel')arday3D?.houseEditor?.cancelGroup?.();else arday3D?.houseEditor?.endGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(state.moved)toast('墙体位置已更新');return}
+   if(wallDrag&&wallDrag.pointerId===e.pointerId){const state=wallDrag;wallDrag=null;wallDragRoomId=null;if(e.type==='pointercancel'||!state.moved)arday3D?.houseEditor?.cancelGroup?.();else arday3D?.houseEditor?.endGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;if(state.moved&&e.type==='pointerup')toast('墙体位置已更新');return}
    if(furnitureDrag&&furnitureDrag.pointerId===e.pointerId){
     const dragState=furnitureDrag,g=dragState.group,item=furnitureRegistry.find(x=>x.group===g);furnitureDrag=null;
     if(e.type==='pointercancel'&&!dragState.item?.pendingPlacement){arday3D?.houseEditor?.cancelGroup?.();pointers.delete(e.pointerId);drag=null;pinchCenter=null;return}
