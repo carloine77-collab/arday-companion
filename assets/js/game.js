@@ -2796,8 +2796,11 @@ function initArday3D(){
     root.userData.wallMeshes.push(...meshes);root.userData.wallVisibilityRecords.push({side,container:groups[side],record});
    }
    const customWalls=new T.Group();customWalls.name='build-wall-custom';root.add(customWalls);root.userData.customWallGroup=customWalls;
-   for(const record of floor.walls.filter(w=>w.roomId===room.id&&w.side==='custom'&&w.segmentMode==='custom'))for(const segment of window.ArdayHouseData.getWallSegments(record,openings)){
-    const customMaterial=base.clone();customMaterial.userData.houseOwnedMaterial=true;const mesh=buildArchitecturalBox(customWalls,segment,customMaterial,'custom-wall-segment');mesh.rotation.y=Number(segment.rotationY)||0;root.userData.wallMeshes.push(mesh);
+   for(const record of floor.walls.filter(w=>w.roomId===room.id&&w.side==='custom'&&w.segmentMode==='custom'))for(const sourceSegment of record.segments||[]){
+    const segmentGroup=new T.Group();segmentGroup.name='build-wall-segment-'+(sourceSegment.id||record.id);customWalls.add(segmentGroup);
+    const parts=window.ArdayHouseData.getWallSegments({...record,segments:[sourceSegment]},openings);
+    for(const segment of parts){const customMaterial=base.clone();customMaterial.userData.houseOwnedMaterial=true;const mesh=buildArchitecturalBox(segmentGroup,segment,customMaterial,'custom-wall-segment');mesh.rotation.y=Number(segment.rotationY)||0;root.userData.wallMeshes.push(mesh)}
+    root.userData.wallVisibilityRecords.push({side:'custom',container:segmentGroup,record:{side:'custom',segment:sourceSegment}});
    }
    // Recreate trim with the wall meshes so live previews cannot leave stale strips.
    const back=wallRecords.back,left=wallRecords.left,right=wallRecords.right;
