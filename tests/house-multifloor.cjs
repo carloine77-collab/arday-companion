@@ -972,7 +972,7 @@ assert.match(css,/\.house-payment-dialog:before/);
  assert.ok(game.includes('pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});wallDrag={pointerId:e.pointerId,roomId:room.id,side'), 'direct scene wall drags must register the pointer so window-level pointerup reaches billing');
  assert.ok(game.includes('floorResize?houseFloorSlabBounds(state.roomId)'));
  assert.ok(game.includes('startPolygon:surface.polygon.map(point=>point.slice())'));
- assert.ok(game.includes("finishPaidFloorExpansion({beforeBounds,afterBounds,title:'地板扩建'})"));
+ assert.ok(game.includes("finishPaidFloorExpansion({beforeBounds,afterBounds,beforePolygon:state.startPolygon,afterPolygon:surface?.polygon,title:'地板扩建'})"));
  assert.match(game,/floorCosts=\[50000,100000,180000/);
  assert.match(game,/if\(!saved\)\{[\s\S]*?id,name,room,kind:'scene',[\s\S]*?wallOffset:initialOffset/);
  assert.doesNotMatch(html,/id="roomLabel"|class="room-label"/);
