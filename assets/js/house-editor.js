@@ -8,6 +8,8 @@ const sides=['back','front','left','right'];
 const findFloor=(house,floorId)=>house?.floors?.find(f=>f.id===floorId);
 const findRoom=(house,roomId)=>{for(const floor of house?.floors||[]){const room=floor.rooms?.find(r=>r.id===roomId);if(room)return {floor,room}}return null};
 function roomRect(room){
+ const polygon=Array.isArray(room?.topologyPolygon)&&room.topologyPolygon.length>=3?room.topologyPolygon:null;
+ if(polygon){const xs=polygon.map(point=>finite(point[0])),zs=polygon.map(point=>finite(point[1]));return {minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}}
  const o=room.origin||[0,0,0],w=finite(room.footprint?.width,10.8),d=finite(room.footprint?.depth,8.4);
  return {minX:finite(o[0])-w/2,maxX:finite(o[0])+w/2,minZ:finite(o[2])-d/2,maxZ:finite(o[2])+d/2};
 }
@@ -229,6 +231,28 @@ function create(house,placed=[],onCommit=()=>{}){
    if(Math.abs(delta)<EPS)return '移动距离太小';const next=polygon.map(point=>{if(Math.abs(point[axis]-edge)<EPS)point[axis]+=delta;return point});
    const result=window.ArdayHouseTopology?.updateFloorSurface(found.floor,surface.id,next);return result?.ok?true:(result?.reason||'地板边界更新失败');
   });
+ }
+ function moveFloorVertex(roomId,surfaceId,vertexIndex,worldPoint){
+  return commit('move-floor-vertex',(h)=>{
+   const found=findRoom(h,roomId);if(!found)return '找不到地板所属房间';
+   const surface=found.floor.floorSurfaces?.find(item=>item.id===surfaceId&&!item.suppressedByUser);if(!surface)return '找不到地板区域';
+   const polygon=surface.polygon?.map(point=>point.slice());if(!polygon||!Number.isInteger(vertexIndex)||vertexIndex<0||vertexIndex>=polygon.length)return '地板顶点无效';
+   if(!Array.isArray(worldPoint)||!Number.isFinite(Number(worldPoint[0]))||!Number.isFinite(Number(worldPoint[1])))return '地板顶点坐标无效';
+   const step=GRID,old=polygon[vertexIndex],next=[Math.round(finite(worldPoint[0])/step)*step,Math.round(finite(worldPoint[1])/step)*step];
+   if(Math.hypot(next[0]-old[0],next[1]-old[1])<EPS)return '移动距离太小';
+   const previous=polygon[(vertexIndex+polygon.length-1)%polygon.length],following=polygon[(vertexIndex+1)%polygon.length];
+   if(Math.hypot(next[0]-previous[0],next[1]-previous[1])<MIN_SPAN||Math.hypot(next[0]-following[0],next[1]-following[1])<MIN_SPAN)return '地板边长不能小于 '+MIN_SPAN;
+   let linked=0;
+   for(const segment of found.floor.wallSegments||[]){
+    for(const key of ['start','end']){
+     const point=segment[key];if(Array.isArray(point)&&Math.hypot(finite(point[0])-old[0],finite(point[1])-old[1])<EPS){segment[key]=next.slice();linked++}
+    }
+   }
+   if(!linked)return '该地板顶点没有连接墙段，无法同步移动';
+   polygon[vertexIndex]=next;
+   const updated=window.ArdayHouseTopology?.updateFloorSurface(found.floor,surfaceId,polygon);
+   return updated?.ok?true:(updated?.reason||'地板边界更新失败');
+  },[roomId]);
  }
  function setCeilingEdge(roomId,side,worldCoordinate){
   if(!sides.includes(side))return {ok:false,reason:'未知天花板边界'};
@@ -480,7 +504,7 @@ function mergeRooms(roomAId,roomBId){
  function cancelGroup(){if(!groupStart)return {ok:false};const snapshot=groupStart;groupStart=null;restoring=true;applySnapshot(snapshot);restoring=false;return {ok:true}}
  function undo(){if(!history.length)return {ok:false,reason:'没有可撤销的操作'};const current={house:clone(house),placed:clone(placed)},previous=history.pop();future.push(current);restoring=true;applySnapshot(previous);restoring=false;return {ok:true}}
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
- return {resizeEdge,moveWall,moveOpening,moveObject,addWallSegment,updateWallSegment,deleteWallSegment,deleteFloorSlab,restoreFloorSlab,setFloorSlabEdge,setCeilingEdge,createRoom,createFloor,deleteFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
+ return {resizeEdge,moveWall,moveOpening,moveObject,addWallSegment,updateWallSegment,deleteWallSegment,deleteFloorSlab,restoreFloorSlab,setFloorSlabEdge,moveFloorVertex,setCeilingEdge,createRoom,createFloor,deleteFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
 }
 window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,grid:GRID};
 })();
