@@ -960,6 +960,8 @@ test("floor controls remain in the lower-left strip with wall tool before the ad
  assert.ok(game.includes('function finishPaidFloorExpansion'));
  assert.ok(game.includes('showHousePaymentDialog({title,detail:'));
  assert.ok(game.includes('finishPaidFloorExpansion({beforeBounds:state.startBounds,afterBounds'));
+ assert.ok(game.includes("measure:state.floorResize?'polygon':'bounds'"), 'wall dragging must bill from the resized room bounds, not a potentially stale floor-surface polygon');
+ assert.ok(game.includes("measure='polygon'"), 'floor-vertex edits retain polygon-area billing');
  assert.ok(game.includes('startBounds:{...bounds}'));
  assert.ok(game.includes('startPolygon:houseFloorSurfacePolygon(room.id)'), 'scene wall dragging must snapshot the actual floor polygon for billing');
  assert.ok(game.includes('floorResize?houseFloorSlabBounds(state.roomId)'));
