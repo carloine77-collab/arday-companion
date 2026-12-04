@@ -319,8 +319,7 @@ function create(house,placed=[],onCommit=()=>{}){
    const origin=Array.isArray(changes.origin)?[finite(changes.origin[0]),0,finite(changes.origin[2])]:stair.origin.slice();
    const rotated=direction===90||direction===270,halfX=(rotated?run:width)/2,halfZ=(rotated?width:run)/2,b=roomRect(room);
    if(origin[0]-halfX<b.minX+.3||origin[0]+halfX>b.maxX-.3||origin[2]-halfZ<b.minZ+.3||origin[2]+halfZ>b.maxZ-.3)return '调整后的楼梯超出下层房间边界';
-   const holeWidth=(rotated?Math.min(run*.58,2.25):width)+.28,holeDepth=(rotated?width:Math.min(run*.58,2.25)),holeCenter=[origin[0]+(direction===180?0:0),origin[2]+(direction===0?-run*.22:direction===180?run*.22:0)];
-   if(direction===90||direction===270)holeCenter[1]=origin[2];
+   const holeRun=Math.min(run*.58,2.25),holeWidth=rotated?holeRun:width+.28,holeDepth=rotated?width+.28:holeRun,angle=direction*Math.PI/180,holeCenter=[origin[0]-Math.sin(angle)*run*.22,origin[2]+Math.cos(angle)*run*.22];
    const ub=roomRect(upperRoom);
    if(holeCenter[0]-holeWidth/2<ub.minX+.02||holeCenter[0]+holeWidth/2>ub.maxX-.02||holeCenter[1]-holeDepth/2<ub.minZ+.02||holeCenter[1]+holeDepth/2>ub.maxZ-.02)return '调整后的楼梯洞口超出上层楼板范围';
    const slab=upper.floorSlabs.find(item=>item.roomId===upperRoom.id);if(!slab)return '上层楼板不存在';
