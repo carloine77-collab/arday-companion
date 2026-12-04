@@ -788,6 +788,8 @@ test("floor switch is shared by play/build and room divider is an explicit one-s
  assert.doesNotMatch(html,/id="roomLabel"|class="room-label"/);
  assert.match(game,/getFurnitureParent:roomId=>roomSceneRoots\.has\(roomId\)\?scene:null/);
  assert.match(game,/item\.group\.position\.y\+\(a\[2\]\|\|1\.05\)/);
+ assert.match(game,/sameRoomType&&owner\?\.id===activeFloorId/);
+ assert.match(game,/activeBuildRoomId=floorRoot\.userData\.houseRoomId/);
 });
 test("bottom edit button cycles decorate, build, then play without a top mode bar",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
