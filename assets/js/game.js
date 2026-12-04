@@ -2959,10 +2959,10 @@ function initArday3D(){
   window.ArdayGetFurnitureHotspot=(id)=>{const item=furnitureRegistry.find(entry=>String(entry.id)===String(id));if(!item?.button)return null;item.button.__furnitureItem=item;return item.button};
   // Use the actual inner faces of all four room walls; previous bounds left 20–33 cm unusable margins.
   const roomBounds={minX:-5.14,maxX:5.14,minZ:-3.92,maxZ:3.92};
-  function wallTransform(group,side,offset,y=0){
-   const item=furnitureRegistry.find(entry=>entry.group===group),room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===item?.room),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;
+  function wallTransform(group,side,offset,y=0,roomId=null){
+   const item=furnitureRegistry.find(entry=>entry.group===group),ownerRoom=item?.room||roomId||group.userData.roomKey,room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===ownerRoom),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;
    const alongX=side==='back'||side==='front',half=(alongX?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2;
-   const width=item?.isDoor?1.24:item?.id?.includes('window')?2.1:(Number(item?.width)||.35),limit=Math.max(0,half-width/2-.02),clamped=Math.max(-limit,Math.min(limit,Number(offset)||0));
+   const width=item?.isDoor?1.24:item?.id?.includes('window')?2.1:(Number(item?.width)||Number(group.userData.furnitureWidth)||.35),limit=Math.max(0,half-width/2-.02),clamped=Math.max(-limit,Math.min(limit,Number(offset)||0));
    if(side==='back'){group.position.set((room?.origin?.[0]||0)+clamped,y,bounds.minZ+.31);group.rotation.y=0}
    else if(side==='front'){group.position.set((room?.origin?.[0]||0)+clamped,y,bounds.maxZ-.31);group.rotation.y=Math.PI}
    else if(side==='left'){group.position.set(bounds.minX+.24,y,(room?.origin?.[2]||0)+clamped);group.rotation.y=Math.PI/2}
@@ -2987,12 +2987,13 @@ function initArday3D(){
    return true;
   }
   function registerFurniture({id,name,room,group,width,depth,anchor=[0,0],action,wallAxis=null,wallSide=null,wallRange=4.5,record=null}){
-   group.userData.furnitureKey=id;group.userData.roomKey=room;
+   group.userData.furnitureKey=id;group.userData.roomKey=room;group.userData.furnitureWidth=width;
    const saved=record||s.placed?.find(item=>item.id===id);
    if(wallAxis){
     const side=saved?.wallSide||wallSide||(wallAxis==='x'?'back':'right');
-    const offset=saved?.offset??saved?.position??(side==='back'||side==='front'?(saved?.x??group.position.x):(saved?.z??group.position.z));
-    wallTransform(group,side,offset,saved?.y??group.position.y);wallSide=side;wallAxis=side==='back'||side==='front'?'x':'z';
+    const roomRecord=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===room),origin=roomRecord?.origin||[0,0,0];
+    const offset=saved?.wallOffset??saved?.offset??saved?.position??(side==='back'||side==='front'?(Number(saved?.x??group.position.x)-origin[0]):(Number(saved?.z??group.position.z)-origin[2]));
+    wallTransform(group,side,offset,saved?.y??group.position.y,room);wallSide=side;wallAxis=side==='back'||side==='front'?'x':'z';
    }else if(saved){group.position.set(saved.x??0,saved.y??0,saved.z??0);group.rotation.y=saved.rotation||0}
    else{
     /* Position is restored from the canonical placed entity above. */
