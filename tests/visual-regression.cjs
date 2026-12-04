@@ -118,6 +118,39 @@ const viewports = [
         animations: "disabled"
       });
 
+      // Exercise the actual build-mode UI, not only the default gameplay viewport.
+      await page.locator("#decorate").click();
+      await page.locator(".decorate-tools").waitFor({ state: "visible", timeout: 5000 });
+      const buildUi = await page.evaluate(() => {
+        const root = document.querySelector(".decorate-tools");
+        const tabs = [...document.querySelectorAll(".house-build-tabs [data-build-tab]")];
+        const visiblePanel = [...document.querySelectorAll(".house-build-panel")].find(panel => getComputedStyle(panel).display !== "none");
+        const rect = root?.getBoundingClientRect();
+        return {
+          tabCount: tabs.length,
+          pointerEvents: root ? getComputedStyle(root).pointerEvents : "missing",
+          activeTab: tabs.find(tab => tab.getAttribute("aria-pressed") === "true")?.dataset.buildTab || null,
+          visiblePanel: !!visiblePanel,
+          panelWithinViewport: !!rect && rect.left >= -1 && rect.right <= window.innerWidth + 1 && rect.top >= -1 && rect.bottom <= window.innerHeight + 1
+        };
+      });
+      if (buildUi.tabCount !== 4) problems.push("build UI expected 4 categories, found " + buildUi.tabCount);
+      if (buildUi.pointerEvents !== "auto") problems.push("build UI is not touch-interactive: pointer-events=" + buildUi.pointerEvents);
+      if (!buildUi.visiblePanel || !buildUi.panelWithinViewport) problems.push("build tool panel is missing or outside the viewport");
+      for (const key of ["furniture", "structure", "floors", "space"]) {
+        await page.locator('[data-build-tab="' + key + '"]').click();
+        const selected = await page.locator('[data-build-tab="' + key + '"]').getAttribute("aria-pressed");
+        if (selected !== "true") problems.push("build category " + key + " did not activate");
+      }
+      await page.locator('[data-build-tab="floors"]').click();
+      const fitButton = page.getByRole("button", { name: "适应房屋" });
+      if (await fitButton.count()) await fitButton.click();
+      await page.screenshot({
+        path: path.join(outputDir, viewport.name + "-build-mode.png"),
+        fullPage: false,
+        animations: "disabled"
+      });
+
       if (problems.length) failures.push(`${viewport.name}: ${problems.join("; ")}`);
       console.log(`${viewport.name}: ${problems.length ? "FAIL" : "PASS"} ${JSON.stringify(metrics)}`);
       await page.close();
