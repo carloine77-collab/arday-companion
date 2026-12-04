@@ -2840,15 +2840,6 @@ function initArday3D(){
     const side=['back','front','left','right'].includes(segment.legacySide)?segment.legacySide:'custom',container=containers[side],meshes=buildCanonicalWallSegment(container,segment,wallMaterials[side],openings);group.userData.wallMeshes.push(...meshes);if(side==='back')group.userData.backWallSegments.push(...meshes);
     if(meshes.length){const record=createWallVisibilityRecord(segment,houseRoom);group.userData.wallVisibilityRecords.push({side,container,record,meshes})}
    }
-   const backRecord=wallRecords.back,leftRecord=wallRecords.left,rightRecord=wallRecords.right;
-   if(backRecord&&!backRecord.suppressedByUser&&!backRecord.suppressedBySharedBoundary){
-    const backInnerZ=backRecord.center[2]+backRecord.size[2]/2+.04;
-    const baseTrim=box(group,backRecord.center[0],.12,backInnerZ,Math.max(.1,backRecord.size[0]-.1),.16,.12,m.oak);baseTrim.userData.architecturalTrim=true;
-    const upperTrim=box(group,backRecord.center[0],.24,backInnerZ+.03,Math.max(.1,backRecord.size[0]-.15),.12,.12,M(0xd7b990));upperTrim.userData.architecturalTrim=true;
-   }
-   const trimMat=M(0xe7d4ba);trimMat.transparent=false;trimMat.depthWrite=true;
-   if(leftRecord&&!leftRecord.suppressedByUser&&!leftRecord.suppressedBySharedBoundary)box(leftWallGroup,leftRecord.center[0]+leftRecord.size[0]/2-.02,.13,leftRecord.center[2],.12,.18,leftRecord.size[2],trimMat);
-   if(rightRecord&&!rightRecord.suppressedByUser&&!rightRecord.suppressedBySharedBoundary)box(rightWallGroup,rightRecord.center[0]-rightRecord.size[0]/2+.02,.13,rightRecord.center[2],.12,.18,rightRecord.size[2],trimMat.clone());
    // The old raised plank strips caused high-contrast shimmering on iPad
    // displays. Keep the floor's subtle painter texture, not floating seams.
   }
@@ -2881,15 +2872,6 @@ function initArday3D(){
     if(meshes.length){const record=createWallVisibilityRecord(segment,room);root.userData.wallVisibilityRecords.push({side,container,record,meshes})}
    }
    // Recreate trim with the wall meshes so live previews cannot leave stale strips.
-   const back=wallRecords.back,left=wallRecords.left,right=wallRecords.right;
-   if(back){
-    const z=back.center[2]+back.size[2]/2+.04;
-    const lower=box(root,back.center[0],.12,z,Math.max(.1,back.size[0]-.1),.16,.12,m.oak);lower.userData.architecturalTrim=true;
-    const upperTrim=box(root,back.center[0],.24,z+.03,Math.max(.1,back.size[0]-.15),.12,.12,M(0xd7b990));upperTrim.userData.architecturalTrim=true;
-   }
-   const trimMaterial=M(0xe7d4ba);trimMaterial.userData.houseOwnedMaterial=true;trimMaterial.transparent=false;trimMaterial.depthWrite=true;
-   if(left&&!left.suppressedBySharedBoundary){const trim=box(groups.left,left.center[0]+left.size[0]/2-.02,.13,left.center[2],.12,.18,left.size[2],trimMaterial);trim.userData.architecturalTrim=true}
-   if(right&&!right.suppressedBySharedBoundary){const rightTrimMaterial=trimMaterial.clone();rightTrimMaterial.userData.houseOwnedMaterial=true;const trim=box(groups.right,right.center[0]-right.size[0]/2+.02,.13,right.center[2],.12,.18,right.size[2],rightTrimMaterial);trim.userData.architecturalTrim=true}
    return true;
   }
 
@@ -2904,6 +2886,20 @@ function initArday3D(){
    if(!material)return false;
    for(const surface of surfaces)buildFloorSlab(group,surface,material,'floor-surface');
    if(group.children.length){root.add(group);root.userData.floorMesh=group}else root.userData.floorMesh=null;
+   const removeGroup=key=>{const oldGroup=root.userData[key];if(!oldGroup)return;oldGroup.parent?.remove(oldGroup);oldGroup.traverse(node=>{node.geometry?.dispose?.();const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{if(mat?.userData?.houseOwnedMaterial)mat.dispose?.()})})};
+   ['backWall','frontWall','leftWall','rightWall','customWallGroup'].forEach(removeGroup);
+   root.children.filter(node=>node.userData?.architecturalTrim).forEach(node=>{root.remove(node);node.geometry?.dispose?.()});
+   const wallBase=root.userData.architecturalMaterials?.wallMaterial;if(!wallBase)return true;
+   const groups={back:new T.Group(),front:new T.Group(),left:new T.Group(),right:new T.Group(),custom:new T.Group()};
+   Object.entries(groups).forEach(([side,g])=>{g.name='build-wall-'+side;root.add(g);root.userData[side==='custom'?'customWallGroup':side+'Wall']=g});
+   const wallMaterials={back:wallBase,front:wallBase.clone(),left:wallBase.clone(),right:wallBase.clone(),custom:wallBase.clone()};
+   for(const mat of Object.values(wallMaterials))if(mat!==wallBase)mat.userData.houseOwnedMaterial=true;
+   root.userData.wallMeshes=[];root.userData.wallVisibilityRecords=[];root.userData.backWallSegments=[];
+   for(const segment of (floor.wallSegments||[]).filter(item=>item.roomId===roomId)){
+    const side=['back','front','left','right'].includes(segment.legacySide)?segment.legacySide:'custom',container=groups[side],meshes=buildCanonicalWallSegment(container,segment,wallMaterials[side],floor.openings||[]);
+    root.userData.wallMeshes.push(...meshes);if(side==='back')root.userData.backWallSegments.push(...meshes);
+    if(meshes.length){const record=createWallVisibilityRecord(segment,room);root.userData.wallVisibilityRecords.push({side,container,record,meshes})}
+   }
    return true;
   }
   function getActiveHouseRoomRecord(floorId=activeFloorId){
