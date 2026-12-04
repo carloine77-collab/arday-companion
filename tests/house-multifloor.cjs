@@ -585,7 +585,7 @@ test("editor deletes the selected floor surface by canonical surface ID",()=>{
 test("scene interaction permissions are enforced by the active construction mode",()=>{
  const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(source,/let constructionMode='play',decorating=false,building=false/);
- assert.match(source,/function setConstructionMode\(next\)\{\s*if\(next==='build'&&arday3D\?\.getRoom\?\.\(\)==='hall'\)\{toast\('请先进入房间'\);return\}\s*arday3D\?\.cancelGesture\?\.\(\);arday3D\?\.clearEditSelection\?\.\(\);\s*constructionMode=next==='build'/);
+ assert.match(source,/function setConstructionMode\(next\)\{\s*if\(next==='build'&&arday3D\?\.getSceneRoom\?\.\(\)==='hall'\)\{toast\('请先进入房间'\);return\}\s*arday3D\?\.cancelGesture\?\.\(\);arday3D\?\.clearEditSelection\?\.\(\);\s*constructionMode=next==='build'/);
  assert.match(source,/function handleBuildModePointerDown\(e\)\{if\(constructionMode!=='build'/);
  assert.match(source,/function handleFurnishingModePointerDown\(e\)\{if\(constructionMode!=='decorate'/);
  assert.match(source,/function handleNormalScenePointerDown\(e,hits,activeRoom\)\{if\(constructionMode!=='play'/);
