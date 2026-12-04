@@ -60,6 +60,11 @@ function floorStep(floor){
 }
 function isFloorVisible(floorId,activeFloorId,mode='play'){if(mode==='overview')return true;return floorId===activeFloorId}
 function shouldShowWall(wall,cameraLocal,margin=.04){
+ if(wall?.side==='custom'){
+  const segment=wall.segment||wall.segments?.[0],start=segment?.start,end=segment?.end;if(!start||!end)return false;
+  const dx=Number(end[0])-Number(start[0]),dz=Number(end[1])-Number(start[1]),length=Math.hypot(dx,dz)||1,mx=(Number(start[0])+Number(end[0]))/2,mz=(Number(start[1])+Number(end[1]))/2,nx=-dz/length,nz=dx/length;
+  return (Number(cameraLocal?.[0])-mx)*nx+(Number(cameraLocal?.[2])-mz)*nz>margin;
+ }
  const n=wallNormal(wall.side),d=[cameraLocal[0]-wall.center[0],cameraLocal[1]-wall.center[1],cameraLocal[2]-wall.center[2]];
  return d[0]*n[0]+d[1]*n[1]+d[2]*n[2]>margin;
 }
