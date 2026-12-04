@@ -2825,6 +2825,40 @@ function initArday3D(){
    if(right&&!right.suppressedBySharedBoundary){const rightTrimMaterial=trimMaterial.clone();rightTrimMaterial.userData.houseOwnedMaterial=true;const trim=box(groups.right,right.center[0]-right.size[0]/2+.02,.13,right.center[2],.12,.18,right.size[2],rightTrimMaterial);trim.userData.architecturalTrim=true}
    return true;
   }
+
+  function getActiveHouseRoomRecord(floorId=activeFloorId){
+   const floor=s.house?.floors?.find(item=>item.id===floorId);if(!floor)return null;
+   const selectedId=building&&activeBuildRoomId?activeBuildRoomId:null;
+   return (selectedId&&floor.rooms?.find(room=>room.id===selectedId))
+    ||floor.rooms?.find(room=>room.id===roomMode)
+    ||floor.rooms?.find(room=>(room.legacySceneKey||room.id)===roomMode)
+    ||null;
+  }
+  function getActiveHouseRoomRoot(floorId=activeFloorId){
+   const record=getActiveHouseRoomRecord(floorId);
+   if(record)return roomSceneRoots.get(record.id)||null;
+   return roomMode==='hall'?null:(roomSceneRoots.get(roomMode)||null);
+  }
+  function syncHouseRoomVisibility(){
+   const record=getActiveHouseRoomRecord(),root=getActiveHouseRoomRoot(),activeRoomId=record?.id||(root?.userData?.houseRoomId||null);
+   const activeElevation=Number(s.house?.floors?.find(floor=>floor.id===activeFloorId)?.elevation)||0;
+   for(const [id,itemRoot] of roomSceneRoots){
+    const owner=s.house?.floors?.find(floor=>floor.rooms?.some(room=>room.id===id));
+    const room=owner?.rooms?.find(entry=>entry.id===id);
+    const visible=!!root&&itemRoot===root&&!!room&&owner.id===activeFloorId&&roomMode!=='hall'&&window.ArdayHouseData.isFloorVisible(owner.id,activeFloorId,floorDisplayMode);
+    itemRoot.visible=visible;
+    const elevation=Number(owner?.elevation)||0;
+    if(itemRoot.userData.floorMesh)itemRoot.userData.floorMesh.visible=visible&&(floorDisplayMode!=='overview'||elevation<=activeElevation+.001);
+    if(itemRoot.userData.ceilingMesh)itemRoot.userData.ceilingMesh.visible=visible&&!!decorating&&floorDisplayMode==='play'&&ceilingDisplayMode==='show';
+   }
+   for(const item of furnitureRegistry||[]){
+    const saved=s.placed?.find(entry=>entry.id===item.id),roomId=saved?.room||item.room;
+    const owner=s.house?.floors?.find(floor=>floor.rooms?.some(room=>room.id===roomId));
+    const visible=!!activeRoomId&&roomId===activeRoomId&&!!owner&&window.ArdayHouseData.isFloorVisible(owner.id,activeFloorId,floorDisplayMode)&&roomMode!=='hall';
+    item.group.visible=visible;if(item.button)item.button.style.visibility=visible?'visible':'hidden';
+   }
+   return {record,root};
+  }
   const roomSceneRoots=new Map(),stairSceneRoots=new Map();
    function rebuildStairScene(){
     const stairs=s.house?.stairs||[],live=new Set(stairs.map(x=>x.id));
@@ -3003,7 +3037,8 @@ function initArday3D(){
   let roomMode='living',activeFloorId=s.house?.floors?.[0]?.id||'floor-1',floorDisplayMode='play',ceilingDisplayMode='hidden',theta=.68,phi=1.08,radius=13.4,targetTheta=.68,targetPhi=1.08,targetRadius=13.4,cameraTarget=new T.Vector3(0,1,0),hallCameraOffset=new T.Vector3();
   function houseCameraBounds(){
    const floors=floorDisplayMode==='overview'?(s.house?.floors||[]):(s.house?.floors||[]).filter(f=>f.id===activeFloorId),entries=[];
-   for(const floor of floors)for(const room of floor.rooms||[]){const bounds=window.ArdayHouseEditor?.roomRect?.(room);if(bounds)entries.push({bounds,minY:Number(floor.elevation)||0,maxY:(Number(floor.elevation)||0)+(Number(floor.wallHeight)||4.8)})}
+   const selected=building?getActiveHouseRoomRecord():null;
+   for(const floor of floors){const rooms=selected?[...(floor.id===selected.floorId?[selected]:[])]:floor.rooms||[];for(const room of rooms){const bounds=window.ArdayHouseEditor?.roomRect?.(room);if(bounds)entries.push({bounds,minY:Number(floor.elevation)||0,maxY:(Number(floor.elevation)||0)+(Number(floor.wallHeight)||4.8)})}}
    if(!entries.length)return null;
    return {minX:Math.min(...entries.map(x=>x.bounds.minX)),maxX:Math.max(...entries.map(x=>x.bounds.maxX)),minZ:Math.min(...entries.map(x=>x.bounds.minZ)),maxZ:Math.max(...entries.map(x=>x.bounds.maxZ)),minY:Math.min(...entries.map(x=>x.minY)),maxY:Math.max(...entries.map(x=>x.maxY))};
   }
@@ -3018,25 +3053,17 @@ function initArday3D(){
   function applyCamera(){targetPhi=Math.max(roomMode==='hall'?.78:.48,Math.min(roomMode==='hall'?1.48:1.42,targetPhi));targetRadius=roomMode==='hall'?Math.max(28,Math.min(175,targetRadius)):Math.max(7.2,Math.min(houseCameraMaxRadius(),targetRadius))}
   function syncCamera(dt=1){const ease=1-Math.exp(-dt*13);theta+=(targetTheta-theta)*ease;phi+=(targetPhi-phi)*ease;radius+=(targetRadius-radius)*ease;camera.position.set(cameraTarget.x+radius*Math.sin(phi)*Math.sin(theta),cameraTarget.y+radius*Math.cos(phi),cameraTarget.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(cameraTarget);
    if(roomMode!=='hall'){
-    const activeRoot=roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living;
-    const canonicalRoots=new Set(roomSceneRoots.values());
-    const hasCanonicalActiveRoom=[...canonicalRoots].some(root=>root.userData.houseLegacySceneKey===roomMode&&root.userData.houseFloorId===activeFloorId);
-    [...new Set([living,bedroom,kitchen,bathroom,...canonicalRoots])].forEach(g=>{
-     // Legacy room roots still own windows and decorative fixtures, but their shell
-     // geometry must stop rendering once the canonical room root exists.
-     const isActiveLegacy=g===activeRoot&&!hasCanonicalActiveRoom;
-     const isActiveBuildRoom=canonicalRoots.has(g)&&g.userData.houseLegacySceneKey===roomMode&&g.userData.houseFloorId===activeFloorId&&g.visible;
-     const active=(isActiveLegacy||isActiveBuildRoom)&&window.ArdayHouseData.isFloorVisible(g.userData.houseFloorId,activeFloorId,floorDisplayMode);
-     g.children.forEach(node=>{if(node.userData?.architecturalTrim)node.visible=active});
-     if(g.userData.floorMesh){const floorElevation=Number(s.house?.floors?.find(f=>f.id===g.userData.houseFloorId)?.elevation)||0,activeElevation=Number(s.house?.floors?.find(f=>f.id===activeFloorId)?.elevation)||0;g.userData.floorMesh.visible=active&&(floorDisplayMode!=='overview'||floorElevation<=activeElevation+.001);}
-      if(g.userData.ceilingMesh)g.userData.ceilingMesh.visible=active&&decorating&&floorDisplayMode==='play'&&ceilingDisplayMode==='show';
-     if(!g.userData.wallVisibilityRecords)return;
-     g.updateMatrixWorld(true);
-     const localCamera=g.worldToLocal(camera.position.clone());
-     const cameraPoint=[localCamera.x,localCamera.y,localCamera.z];
-     for(const entry of g.userData.wallVisibilityRecords){entry.container.visible=active;const visible=active&&window.ArdayHouseData.shouldShowWall(entry.record,cameraPoint,.04);for(const mesh of entry.meshes||[])mesh.visible=visible;}
-    });
-   }
+    const {root}=syncHouseRoomVisibility();
+    if(root?.userData.wallVisibilityRecords){
+     root.updateMatrixWorld(true);
+     const localCamera=root.worldToLocal(camera.position.clone()),cameraPoint=[localCamera.x,localCamera.y,localCamera.z];
+     for(const entry of root.userData.wallVisibilityRecords){
+      const visible=!!root.visible&&window.ArdayHouseData.shouldShowWall(entry.record,cameraPoint,.04);
+      entry.container.visible=!!root.visible;
+      for(const mesh of entry.meshes||[])mesh.visible=visible;
+     }
+    }
+   }else syncHouseRoomVisibility();
   }
   function setActiveFloor(floorId,mode='play'){
    const floor=s.house?.floors?.find(item=>item.id===floorId);if(!floor)return false;
@@ -3621,12 +3648,12 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
   function setRoom(mode){
    const requestedRoom=mode==='hall'?'hall':privateRoomKeys.includes(mode)?mode:'living';
    roomMode=privateRoomKeys.includes(requestedRoom)&&!s.roomUnlocks?.[requestedRoom]?'living':requestedRoom;
-   living.visible=roomMode==='living'&&window.ArdayHouseData.isFloorVisible(living.userData.houseFloorId,activeFloorId,floorDisplayMode);bedroom.visible=roomMode==='bedroom'&&window.ArdayHouseData.isFloorVisible(bedroom.userData.houseFloorId,activeFloorId,floorDisplayMode);kitchen.visible=roomMode==='kitchen'&&window.ArdayHouseData.isFloorVisible(kitchen.userData.houseFloorId,activeFloorId,floorDisplayMode);bathroom.visible=roomMode==='bathroom'&&window.ArdayHouseData.isFloorVisible(bathroom.userData.houseFloorId,activeFloorId,floorDisplayMode);roomSceneRoots.forEach(root=>{root.visible=root.userData.houseLegacySceneKey===roomMode&&window.ArdayHouseData.isFloorVisible(root.userData.houseFloorId,activeFloorId,floorDisplayMode)});hall.visible=roomMode==='hall';
+   syncHouseRoomVisibility();hall.visible=roomMode==='hall';
    if(roomMode==='hall'){
     furnitureRegistry.forEach(item=>{if(item.button)item.button.style.visibility='hidden'});
     scene.background.set(0x07111f);cameraTarget.set(person.position.x,6.2,person.position.z);hallCameraOffset.set(0,0,0);targetTheta=.72;targetPhi=1.22;targetRadius=92;applyCamera();updateDaylight(true);renderer.shadowMap.needsUpdate=true;scene.background.set(0x07111f);return;
    }
-   const root=roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living,finish=s.roomFinishes?.[roomMode]||{};
+   const root=getActiveHouseRoomRoot()||(roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living),finish=s.roomFinishes?.[roomMode]||{};
    applyWallpaperToRoom(root,finish.wallpaper||'buy-wallpaper-warm-white');
    applyFloorToRoom(root,finish.floor||'buy-floor-oak-plank');
    const colors={living:0x343b46,bedroom:0x3b4654,kitchen:0x343b46,bathroom:0x3b4546};scene.background.set(colors[roomMode]);
