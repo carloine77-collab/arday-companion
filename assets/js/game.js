@@ -4037,6 +4037,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    }
    person.position.y+=(target.y-person.position.y)*(1-Math.exp(-dt*5));
    if(pose==='walk'&&activeActivity!=='walk'&&distance<.42){pose=basePose;target.y=activityTargetY;}
+   if(activeActivity==='stairs'&&!moving&&Math.abs(target.y-person.position.y)<.06){person.position.y=target.y;activityTargetY=target.y;activeActivity='idle';basePose='idle';pose='idle';}
    if(pose!=='wake'){const desiredRigX=['sleep','bedRead','bedRest'].includes(pose)?-Math.PI/2:0;rig.rotation.x+=(desiredRigX-rig.rotation.x)*(1-Math.exp(-dt*(moving?4.5:6)));}
    rig.scale.y+=((pose==='walk'?1:activityScaleY)-rig.scale.y)*(1-Math.exp(-dt*5));
    if(pose==='walk'&&activeActivity==='walk'){if(moving)walkPauseUntil=0;else if(!walkPauseUntil)walkPauseUntil=t+650;else if(t>=walkPauseUntil){walkIndex=(walkIndex+1)%walkRoute.length;target.set(...walkRoute[walkIndex]);walkPauseUntil=0;}}
