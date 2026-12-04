@@ -14,7 +14,7 @@ test("deselecting furniture is null-safe and contextual controls are hidden", ()
 test("build mode uses a compact scene-first toolbar instead of four tool tabs", () => {
   assert.doesNotMatch(game, /house-build-tabs|buildPanelTitles|const buildPanels=/);
   assert.doesNotMatch(game, /activateBuildTab/, "removed tab initializer must not block 3D startup");
-  assert.match(game, /buildHeader\.replaceChildren\(buildTitle,floorTools,createFloorButton,createStairButton,buildUndoButton,buildRedoButton/);
+  assert.match(game, /buildHeader\.replaceChildren\(buildTitle,floorTools,createFloorButton,deleteFloorButton,createStairButton,buildUndoButton,buildRedoButton/);
   assert.match(game, /const floorTools=document\.createElement\('select'\)/);
   assert.doesNotMatch(game, /buildPanel\.append\(floorTools/);
   assert.doesNotMatch(game, /buildPanel\.append\([^;]*(?:createRoomButton|drawWallButton|wallStartX|splitRoomButton)/);
