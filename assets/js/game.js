@@ -621,7 +621,7 @@ function setConstructionMode(next){
  if(next==='build'&&arday3D?.getSceneRoom?.()==='hall'){toast('请先进入房间');return}
  arday3D?.cancelGesture?.();arday3D?.clearEditSelection?.();
  constructionMode=next==='build'?'build':next==='decorate'?'decorate':'play';
- if(constructionMode!=='build')pendingStairPlacement=null;
+ if(constructionMode!=='build'&&pendingStairPlacement?.entity){const pending=pendingStairPlacement.entity;if(!s.inventory.some(item=>item.id===pending.id))s.inventory.push({...pending});pendingStairPlacement=null;save()}
  decorating=constructionMode!=='play';building=constructionMode==='build';
  $('stage').classList.toggle('editing',decorating);$('stage').classList.toggle('building-mode',building);
  arday3D?.setFloorDisplayMode?.('overview');
