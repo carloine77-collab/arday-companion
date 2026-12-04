@@ -302,7 +302,7 @@ function create(house,placed=[],onCommit=()=>{}){
    if(length<width+EPS)return '墙段长度不足以容纳门窗';
    const t=Math.max(width/(2*length),Math.min(1-width/(2*length),finite(anchorT,.5))),sill=Math.max(0,finite(sillHeight,opening.sillHeight||0));
    if(sill+finite(opening.height,2)>finite(floor.wallHeight,4.8)+EPS)return '门窗高度超出墙体';
-   opening.wallId=wall.id;opening.segmentId=segment.id||wall.id+'-segment-0';opening.anchorT=t;opening.offset=(t-.5)*length;opening.sillHeight=sill;opening.cutsWall=true;opening.normalSide=finite(opening.normalSide,1);
+   opening.wallId=wall.id;opening.segmentId=custom?(segment.id||wall.id+'-segment-0'):wall.id+'-segment-0';opening.anchorT=t;opening.offset=(t-.5)*length;opening.sillHeight=sill;opening.cutsWall=true;opening.normalSide=finite(opening.normalSide,1);
    const room=floor.rooms.find(item=>item.id===opening.roomId);if(!room)return '门窗所属房间不存在';
    const item=p.find(entry=>entry.id===opening.sourceObjectId);
    if(item){item.wallId=wall.id;item.wallSegmentId=opening.segmentId;item.wallAnchorT=t;item.wallOffset=opening.offset;item.wallSide=custom?'custom':wall.side;item.y=sill;}
