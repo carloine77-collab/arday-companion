@@ -271,7 +271,7 @@ function create(house,placed=[],onCommit=()=>{}){
    floor.wallSegments=(floor.wallSegments||[]).filter(segment=>segment.roomId!==oldId);floor.floorSurfaces=(floor.floorSurfaces||[]).filter(surface=>surface.legacyRoomId!==oldId);floor.ceilings=(floor.ceilings||[]).filter(item=>item.roomId!==oldId);
    room.floorSlabId=oldId+'-floor';room.ceilingId=oldId+'-ceiling';floor.rooms.push(second);
    const firstBounds=axis==='x'?{...b,maxX:cut}:{...b,maxZ:cut},secondBounds=axis==='x'?{...b,minX:cut}:{...b,minZ:cut};seedCanonicalRoomGeometry(floor,room,firstBounds);seedCanonicalRoomGeometry(floor,second,secondBounds,axis==='x'?'left':'back');
-   for(const target of [room,second])floor.ceilings.push({id:target.ceilingId,roomId:target.id,center:[target.origin[0],finite(floor.wallHeight,4.8)-.02,target.origin[2]],size:[target.footprint.width,.12,target.footprint.depth],displayMode:'controlled-by-active-floor'});
+   for(const target of [room,second]){const targetBounds=target===room?firstBounds:secondBounds;floor.ceilings.push({id:target.ceilingId,roomId:target.id,center:[(targetBounds.minX+targetBounds.maxX)/2,finite(floor.wallHeight,4.8)-.02,(targetBounds.minZ+targetBounds.maxZ)/2],size:[targetBounds.maxX-targetBounds.minX,.12,targetBounds.maxZ-targetBounds.minZ],displayMode:'controlled-by-active-floor'})}
    floor.openings.filter(o=>o.roomId===oldId).forEach(o=>{const item=p.find(x=>x.id===o.sourceObjectId),coord=item?(axis==='x'?item.x:item.z):cut;o.roomId=coord<cut?oldId:second.id;o.wallId=o.roomId+'-wall-'+(openingSides.get(o.id)||'back');const target=o.roomId===oldId?room:second,side=openingSides.get(o.id)||'back';if(item)o.offset=(side==='back'||side==='front'?item.x-target.origin[0]:item.z-target.origin[2]);target.openingIds.push(o.id)});
    p.filter(x=>x.room===oldId).forEach(item=>{const coord=axis==='x'?item.x:item.z;if(coord>=cut)item.room=second.id;if(item.wallSide){const owner=item.room===oldId?room:second;item.wallOffset=item.wallSide==='back'||item.wallSide==='front'?finite(item.x)-owner.origin[0]:finite(item.z)-owner.origin[2]}});
    room.objectIds=p.filter(x=>x.room===oldId).map(x=>x.id);second.objectIds=p.filter(x=>x.room===second.id).map(x=>x.id);return true;
@@ -291,7 +291,7 @@ function mergeRooms(roomAId,roomBId){
    floor.openings.filter(o=>o.roomId===keep.id).forEach(o=>{const item=p.find(x=>x.id===o.sourceObjectId),side=openingSides.get(o.id)||'back';o.wallId=keep.id+'-wall-'+side;if(item)o.offset=item.wallOffset??(side==='back'||side==='front'?item.x-keep.origin[0]:item.z-keep.origin[2]);if(!keep.openingIds.includes(o.id))keep.openingIds.push(o.id)});
    keep.objectIds=p.filter(x=>x.room===keep.id).map(x=>x.id);seedCanonicalRoomGeometry(floor,keep,rect);
    for(const segment of customSegments){segment.roomId=keep.id;if(segment.sourceWallId&&!keep.wallIds.includes(segment.sourceWallId))keep.wallIds.push(segment.sourceWallId);floor.wallSegments.push(segment)}
-   floor.ceilings.push({id:keep.ceilingId,roomId:keep.id,center:[keep.origin[0],finite(floor.wallHeight,4.8)-.02,keep.origin[2]],size:[keep.footprint.width,.12,keep.footprint.depth],displayMode:'controlled-by-active-floor'});
+   floor.ceilings.push({id:keep.ceilingId,roomId:keep.id,center:[(rect.minX+rect.maxX)/2,finite(floor.wallHeight,4.8)-.02,(rect.minZ+rect.maxZ)/2],size:[rect.maxX-rect.minX,.12,rect.maxZ-rect.minZ],displayMode:'controlled-by-active-floor'});
    return true;
   });
  }
