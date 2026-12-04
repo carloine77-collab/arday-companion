@@ -69,7 +69,7 @@ function projectCanonicalWalls(floor){
  floor.walls=[...groups.entries()].map(([wallId,items])=>{
   const first=items[0],height=finite(first.height,floor.wallHeight||4.8),thickness=finite(first.thickness,.2),segments=items.map(segment=>{const a=segment.start,b=segment.end,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);return {id:segment.id,sourceSegmentId:segment.sourceSegmentId||segment.id,sourceT0:finite(segment.sourceT0,0),sourceT1:finite(segment.sourceT1,1),sourceWallId:wallId,start:a.slice(),end:b.slice(),center:[(a[0]+b[0])/2,height/2,(a[1]+b[1])/2],size:[length,height,finite(segment.thickness,thickness)],rotationY:Math.atan2(-dz,dx)}}),xs=items.flatMap(x=>[x.start[0],x.end[0]]),zs=items.flatMap(x=>[x.start[1],x.end[1]]),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs),side=first.legacySide||'custom',single=items.length===1,segmentMode=single?(first.segmentMode||'generated'):'custom';
   const center=single?segments[0].center:[(minX+maxX)/2,height/2,(minZ+maxZ)/2],size=single?(Math.abs(segments[0].end[0]-segments[0].start[0])>=Math.abs(segments[0].end[1]-segments[0].start[1])?[segments[0].size[0],height,thickness]:[thickness,height,segments[0].size[0]]):[Math.max(thickness,maxX-minX),height,Math.max(thickness,maxZ-minZ)];
-  return {id:wallId,roomId:first.roomId||null,side,center,size,segmentMode,segments:segmentMode==='custom'?segments:[],material:first.material||null};
+  return {id:wallId,roomId:first.roomId||null,side,center,size,segmentMode,segments:segmentMode==='custom'?segments:[],material:first.material||null,suppressedBySharedBoundary:items.every(item=>item.suppressedBySharedBoundary)};
  });
 }
 function projectCanonicalSurfaces(floor){
@@ -141,10 +141,23 @@ function syncHouse(house,options={}){
  house.verticalConnections=house.verticalConnections||{};house.verticalConnections.stairs=house.stairs||[];house.verticalConnections.floorOpenings=[];
  for(const floor of house?.floors||[]){const previous=options.previousHouse?.floors?.find(x=>x.id===floor.id);if(!Array.isArray(floor.wallSegments)||floor.wallSegmentsVersion!==1)importLegacyWalls(floor);repairLegacySegmentThickness(floor);
   if(!Array.isArray(floor.floorSurfaces)||floor.floorSurfacesVersion!==1)importLegacySurfaces(floor,previous);
+  // Shared-boundary suppression is derived state. Recompute it from the current
+  // geometry on every sync so an old flag cannot keep a retracted wall invisible.
+  for(const segment of floor.wallSegments||[]){segment.suppressedBySharedBoundary=false;delete segment.mergedIntoSegmentId}
   const nodeMap=new Map(),segmentIds=new Set();for(const segment of floor.wallSegments||[]){segment.floorId=floor.id;segmentIds.add(segment.id);for(const [key,point] of [['startNodeId',segment.start],['endNodeId',segment.end]]){const id=segment[key]||'node-'+cleanId(keyPoint(point||[0,0]));segment[key]=id;let node=nodeMap.get(id);if(!node){node={id,x:finite(point?.[0]),z:finite(point?.[1]),position:[finite(point?.[0]),finite(point?.[1])],wallSegmentIds:[]};nodeMap.set(id,node)}if(!node.wallSegmentIds.includes(segment.id))node.wallSegmentIds.push(segment.id)}}
   floor.nodes=[...nodeMap.values()];floor.topology=build(floor);const result=validate(floor.topology);if(!result.ok)throw new Error('House topology invalid: '+result.errors.join('; '));
   const sourceSegments=new Map((floor.wallSegments||[]).map(segment=>[segment.id,segment])),topologyNodes=new Map(floor.topology.nodes.map(node=>[node.id,node])),splitSegments=[];
   for(const edge of floor.topology.edges)for(const source of edge.sourceSegments||[]){const original=sourceSegments.get(source.segmentId);if(!original)continue;const a=topologyNodes.get(edge.a),b=topologyNodes.get(edge.b);if(!a||!b)continue;const rootId=original.sourceSegmentId||original.id,rootT0=finite(original.sourceT0,0),rootT1=finite(original.sourceT1,1),t0=rootT0+(rootT1-rootT0)*source.t0,t1=rootT0+(rootT1-rootT0)*source.t1,suffix=t0<=EPS&&t1>=1-EPS?'':'@'+t0.toFixed(4)+'-'+t1.toFixed(4);splitSegments.push({...original,id:rootId+suffix,sourceSegmentId:rootId,sourceT0:t0,sourceT1:t1,startNodeId:edge.a,endNodeId:edge.b,start:[a.x,a.z],end:[b.x,b.z]})}
+  // Coincident wall spans represent one physical wall, not two meshes. Keep the
+  // source record with openings (then a user-authored segment) and suppress the
+  // duplicate records while retaining their room/topology ownership metadata.
+  const coincidentEdges=new Map();
+  for(const segment of splitSegments){const key=[segment.startNodeId,segment.endNodeId].sort().join('|');if(!coincidentEdges.has(key))coincidentEdges.set(key,[]);coincidentEdges.get(key).push(segment)}
+  for(const duplicates of coincidentEdges.values())if(duplicates.length>1){
+   const score=segment=>(floor.openings||[]).filter(opening=>opening.wallId===(segment.sourceWallId||segment.id)).length*1000+(segment.kind==='custom'?100:0)+finite(segment.thickness)*.01;
+   duplicates.sort((a,b)=>score(b)-score(a)||String(a.sourceWallId||a.id).localeCompare(String(b.sourceWallId||b.id)));
+   const keeper=duplicates[0];for(const duplicate of duplicates.slice(1)){duplicate.suppressedBySharedBoundary=true;duplicate.mergedIntoSegmentId=keeper.id}
+  }
   floor.wallSegments=splitSegments;const connected=new Map();for(const segment of splitSegments)for(const nodeId of [segment.startNodeId,segment.endNodeId]){if(!connected.has(nodeId))connected.set(nodeId,[]);connected.get(nodeId).push(segment.id)}
   floor.nodes=floor.topology.nodes.map(node=>({...node,position:[node.x,node.z],wallSegmentIds:[...new Set(connected.get(node.id)||[])]}));
   floor.topologyRooms=floor.topology.faces.map((face,index)=>({id:'room-'+face.id,floorId:floor.id,name:'空间 '+(index+1),polygon:face.polygon.map(p=>p.slice()),area:face.area,nodeIds:face.nodeIds.slice(),wallEdgeIds:face.edgeIds.slice(),wallSegmentIds:[...new Set(face.edgeIds.flatMap(edgeId=>{const ids=(floor.topology.edges.find(edge=>edge.id===edgeId)?.sourceSegments||[]).map(source=>source.segmentId);return floor.wallSegments.filter(segment=>ids.some(id=>segment.id===id||segment.id.startsWith(id+'@'))).map(segment=>segment.id)}))],roomIds:face.roomIds.slice(),boundaryRoomIds:face.boundaryRoomIds.slice(),source:'wall-topology'}));
