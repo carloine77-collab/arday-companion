@@ -848,6 +848,14 @@ test("indoor staircase placement succeeds between matching lower and upper room 
  assert.ok(slab.openings.some(opening=>opening.stairId===house.stairs[0].id));
 });
 
+test("built-in wall windows have canonical placed records before the editor can move them",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ const registration=game.match(/function registerWallObject\([\s\S]*?\n   \}/)?.[0]||"";
+ assert.match(registration,/if\(!saved\)/);
+ assert.match(registration,/id,name,room,kind:'scene'/);
+ assert.match(registration,/wallOffset:initialOffset/);
+ assert.match(registration,/s\.placed\.push\(saved\)/);
+});
 test("stair placement closes the inventory drawer and can ray-pick a floor behind a wall hit",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(game,/if\(isStair\)\{save\(\);\$\('drawer'\)\.classList\.remove\('open'\);return\}/);
@@ -870,7 +878,9 @@ test("floor controls remain in the lower-left strip with wall tool before the ad
  const css=fs.readFileSync(path.join(process.cwd(),"assets/css/game-panels.css"),"utf8");
  const html=fs.readFileSync(path.join(process.cwd(),"index.html"),"utf8");
  assert.match(game,/buildFloorSwitch\.append\(floorDisplayButton,wallCreationButton,createFloorButton\)/);
- assert.match(css,/\.house-build-action-tools\{position:absolute;left:12px;right:auto;top:auto;bottom:12px;/);
+ assert.match(css,/\.house-build-action-tools\{position:fixed!important;left:12px!important;right:auto!important;top:auto!important;bottom:calc\(76px \+ env\(safe-area-inset-bottom\)\)!important;/);
+ assert.match(game,/document\.body\.appendChild\(buildActionTools\)/);
+ assert.match(game,/if\(!saved\)\{[\s\S]*?id,name,room,kind:'scene',[\s\S]*?wallOffset:initialOffset/);
  assert.doesNotMatch(html,/id="roomLabel"|class="room-label"/);
 });
 
