@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v497-payment-modal-fix1";
+const CACHE_NAME = "arday-shell-v498-floor-material-density1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -52,7 +52,7 @@ const APP_SHELL = [
   "./assets/js/house-data.js?v=20261205-house-v7-single-room2",
   "./assets/js/house-editor.js?v=20261205-canonical-room-links1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261205-build-cycle-floor-grid1",
+  "./assets/js/game.js?v=20261205-floor-material-density1",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
