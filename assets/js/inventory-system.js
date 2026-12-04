@@ -50,7 +50,7 @@
       }
       if(id.startsWith('buy-furniture-')||id.startsWith('buy-bedroom-')||id.startsWith('buy-kitchen-')||id.startsWith('buy-floor-lamp-')){
         const furnitureName=furnitureNameById[id];if(!furnitureName){toast('商品信息不存在');return}
-        state.money-=actualCost;if(starterFurnitureFree)state.starterFurnitureSelections[starterFurnitureGroup]=starterFurnitureCount+1;const acquired=addInventoryItem(furnitureName,'furniture');acquired.originalPrice=starterFurnitureFree?0:(Number(cost)||0);addEvent('你购入了一件家具',starterFurnitureFree?label+'使用新手福利免费获得，已放入物品栏。':label+'已放入物品栏。','player-action');
+        state.money-=actualCost;if(starterFurnitureFree)state.starterFurnitureSelections[starterFurnitureGroup]=starterFurnitureCount+1;const acquired=addInventoryItem(furnitureName,'furniture');if(id==='buy-furniture-staircase')acquired.itemId=id;acquired.originalPrice=starterFurnitureFree?0:(Number(cost)||0);addEvent('你购入了一件家具',starterFurnitureFree?label+'使用新手福利免费获得，已放入物品栏。':label+'已放入物品栏。','player-action');
         remember('purchase',label,2);const persisted=save();render();if(feedback&&feedbackBefore)feedback.success(starterFurnitureFree?'免费获得':'家具已购入',feedbackBefore,persisted);else toast(starterFurnitureFree?'新手福利：本分类首次购买免费':'购入：'+label);return;
       }
       state.money-=cost;
