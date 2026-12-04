@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const VERSION=3;
+const VERSION=4;
 const ROOM_SPECS=[
  {id:'living',name:'客厅',wallColor:0xd5d1c9,floorColor:0xc4a783},
  {id:'bedroom',name:'卧室',wallColor:0xd0d1d0,floorColor:0xb99b83},
@@ -189,7 +189,7 @@ function migrate(state){
   }
  }
  for(const room of floor.rooms)room.openingIds=floor.openings.filter(opening=>opening&&opening.roomId===room.id).map(opening=>opening.id);
- house.floors=existingFloors;
+ house.floors=existingFloors;house.stairs=Array.isArray(house.stairs)?house.stairs:[];
  normalizeEditableHouse(house,placed,previousSchemaVersion);
  house.schemaVersion=VERSION;
  house.coordinateSystem=house.coordinateSystem||'world-y-up';
@@ -197,7 +197,7 @@ function migrate(state){
  house.floors=existingFloors;
  linkCeilingSurfaces(house);
  for(const stair of house.stairs||[]){const upper=house.floors.find(f=>f.id===stair.upperFloorId),slab=upper?.floorSlabs.find(x=>x.roomId===stair.upperRoomId);if(slab){slab.openings=Array.isArray(slab.openings)?slab.openings:[];if(!slab.openings.some(x=>x.stairId===stair.id))slab.openings.push({stairId:stair.id,center:stair.opening?.center?.slice?.()||[stair.origin?.[0]||0,stair.origin?.[2]||0],size:[Number(stair.opening?.width)||Number(stair.width)||1.2,Number(stair.opening?.depth)||2.1]})}}
- house.migration={...(house.migration||{}),legacyRoomsImported:true,editableHouseGeometryV3:true,sourceSaveVersion:'arday-save-v2'};
+ house.migration={...(house.migration||{}),legacyRoomsImported:true,editableHouseGeometryV4:true,sourceSaveVersion:'arday-save-v2'};
  state.house=house;
  return house;
 }
