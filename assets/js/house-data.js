@@ -107,13 +107,13 @@ function migrate(state){
  let house=state.house&&typeof state.house==='object'?state.house:null;
  if(!house||Number(house.schemaVersion)!==VERSION||Number(house.buildingModel?.version)!==1){
   state.placed=placed.filter(item=>item&&item.room==='living');
-  const room={id:'living',name:'客厅',floorId:'floor-1',roomStackId:'living',origin:[0,0,0],footprint:{width:10.8,depth:8.4},bounds:{minX:-5.4,maxX:5.4,minZ:-4.2,maxZ:4.2},wallColor:0xd5d1c9,floorColor:0xc4a783,wallIds:[],openingIds:[],objectIds:[],floorSlabId:'living-floor',ceilingId:'living-ceiling'};
+  const room={id:'living',name:'客厅',floorId:'floor-1',roomStackId:'living',origin:[0,0,0],footprint:{width:7.2,depth:7.2},bounds:{minX:-3.6,maxX:3.6,minZ:-3.6,maxZ:3.6},wallColor:0xd5d1c9,floorColor:0xc4a783,wallIds:[],openingIds:[],objectIds:[],floorSlabId:'living-floor',ceilingId:'living-ceiling'};
   const floor={id:'floor-1',name:'一层',elevation:0,wallHeight:4.8,rooms:[room],walls:[
-   {id:'living-wall-back',roomId:'living',side:'back',center:[0,2.4,-4.1],size:[10.8,4.8,.2]},
-   {id:'living-wall-front',roomId:'living',side:'front',center:[0,2.4,4.1],size:[10.8,4.8,.2]},
-   {id:'living-wall-left',roomId:'living',side:'left',center:[-5.3,2.4,0],size:[.2,4.8,8.2]},
-   {id:'living-wall-right',roomId:'living',side:'right',center:[5.3,2.4,0],size:[.2,4.8,8.2]}
-  ],floorSlabs:[{id:'living-floor',roomId:'living',center:[0,-.14,0],size:[10.8,.28,8.4],structuralRole:'floor-surface'}],ceilings:[{id:'living-ceiling',roomId:'living',center:[0,4.78,0],size:[10.8,.12,8.4]}],openings:[],objects:[]};
+   {id:'living-wall-back',roomId:'living',side:'back',center:[0,2.4,-3.5],size:[7.2,4.8,.2]},
+   {id:'living-wall-front',roomId:'living',side:'front',center:[0,2.4,3.5],size:[7.2,4.8,.2]},
+   {id:'living-wall-left',roomId:'living',side:'left',center:[-3.5,2.4,0],size:[.2,4.8,7.0]},
+   {id:'living-wall-right',roomId:'living',side:'right',center:[3.5,2.4,0],size:[.2,4.8,7.0]}
+  ],floorSlabs:[{id:'living-floor',roomId:'living',center:[0,-.14,0],size:[7.2,.28,7.2],structuralRole:'floor-surface'}],ceilings:[{id:'living-ceiling',roomId:'living',center:[0,4.78,0],size:[7.2,.12,7.2]}],openings:[],objects:[]};
   house={id:'arday-house',name:'ARDAY',schemaVersion:VERSION,coordinateSystem:'world-y-up',floors:[floor],stairs:[],buildingSettings:{gridSize:.3,wallHeight:4.8,floorHeight:5}};
   window.ArdayHouseTopology.syncHouse(house);
  }else{
