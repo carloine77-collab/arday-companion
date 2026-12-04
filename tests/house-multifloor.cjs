@@ -721,6 +721,11 @@ test("camera-side wall visibility retains the far wall from the room interior",(
  }
 });
 
+test("floor switching resolves the matching room stack on every floor",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(game,/floor\.rooms\?\.find\(room=>\(room\.roomStackId\|\|room\.id\)===roomMode\)/);
+});
+
 test("room, furniture and build visibility are keyed to the selected room id",()=>{
  const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(source,/function getActiveHouseRoomRecord\(/);
