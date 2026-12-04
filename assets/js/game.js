@@ -2828,7 +2828,7 @@ function initArday3D(){
     const bounds=window.ArdayHouseEditor.roomRect(room);
     buildArchitecturalBox(ceilingGroup,{id:'ceiling-'+room.id,center:[(bounds.minX+bounds.maxX)/2,height-.06,(bounds.minZ+bounds.maxZ)/2],size:[bounds.maxX-bounds.minX,.12,bounds.maxZ-bounds.minZ]},material,'ceiling-surface');
    }
-   parent.add(ceilingGroup);ceilingGroup.visible=ceilingDisplayMode==='show';ceilingGroup.traverse(node=>{node.castShadow=false;node.renderOrder=8});
+   parent.add(ceilingGroup);ceilingGroup.visible=false;ceilingGroup.traverse(node=>{node.castShadow=false;node.renderOrder=8});
    return ceilingGroup;
   }
   function roomShell(group,wallColor,floorColor,roomId){
