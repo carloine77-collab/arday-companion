@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v449-build-system-review1";
+const CACHE_NAME = "arday-shell-v450-topology-core2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -48,7 +48,7 @@ const APP_SHELL = [
   "./assets/js/exchange-system.js?v=20261204-action-feedback4",
   "./assets/js/organization-system.js?v=20261204-action-feedback4",
   "./assets/js/goal-view.js?v=20261204-action-feedback4",
-  "./assets/js/house-data.js?v=20261204-house-schema4-multifloor2",
+  "./assets/js/house-topology.js?v=20261204-topology-core2",\n  "./assets/js/house-data.js?v=20261204-house-schema4-multifloor2",
   "./assets/js/house-editor.js?v=20261204-build-system-review1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
   "./assets/js/game.js?v=20261204-build-system-review1",

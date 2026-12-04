@@ -67,6 +67,7 @@ function create(house,placed=[],onCommit=()=>{}){
   const nextHouse=clone(house),nextPlaced=clone(placed);
   const result=mutator(nextHouse,nextPlaced);
   if(result!==true)return {ok:false,reason:typeof result==='string'?result:'操作无效'};
+  window.ArdayHouseTopology?.syncHouse(nextHouse);
   Object.keys(house).forEach(k=>delete house[k]);Object.assign(house,nextHouse);
   placed.splice(0,placed.length,...nextPlaced);
   if(!restoring){if(!groupStart)history.push(before);if(history.length>50)history.shift();future.length=0}

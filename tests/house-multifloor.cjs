@@ -7,7 +7,7 @@ const path = require("node:path");
 const context = { console, Date, Math, JSON };
 context.window = context;
 vm.createContext(context);
-for (const file of ["assets/js/house-data.js", "assets/js/house-editor.js"]) {
+for (const file of ["assets/js/house-topology.js", "assets/js/house-data.js", "assets/js/house-editor.js"]) {
   const source = fs.readFileSync(path.join(process.cwd(), file), "utf8");
   vm.runInContext(source, context, { filename: file });
 }
@@ -25,7 +25,7 @@ function createLegacyState() {
 test("legacy save migration preserves first-floor rooms and placed objects", () => {
   const state = createLegacyState();
   const house = context.ArdayHouseData.migrate(state);
-  assert.equal(house.schemaVersion, 4);
+  assert.equal(house.schemaVersion, 5);
   assert.equal(house.floors.length, 1);
   assert.deepEqual(
     Array.from(house.floors[0].rooms, room => room.legacySceneKey).sort(),
@@ -343,7 +343,7 @@ test("serialized multi-floor house round-trip preserves stair openings and custo
   assert.equal(editor.addWallSegment("living", [3, -2], [3, 2]).ok, true);
   const restoredState = JSON.parse(JSON.stringify(state));
   const restoredHouse = context.ArdayHouseData.migrate(restoredState);
-  assert.equal(restoredHouse.schemaVersion, 4);
+  assert.equal(restoredHouse.schemaVersion, 5);
   assert.equal(restoredHouse.stairs.length, 1);
   const upper = restoredHouse.floors.find(floor => floor.id === restoredHouse.stairs[0].upperFloorId);
   const slab = upper.floorSlabs.find(item => item.roomId === restoredHouse.stairs[0].upperRoomId);
@@ -395,3 +395,8 @@ test("moving furniture into a stair footprint is rejected", () => {
   assert.match(result.reason, /楼梯结构/);
   assert.equal(editor.validate().ok, true);
 });
+
+
+test("shared topology deduplicates coincident edges and maintains reciprocal adjacency",()=>{const graph=context.ArdayHouseTopology.build({walls:[{id:"a",roomId:"r1",side:"custom",segments:[{start:[0,0],end:[4,0]}]},{id:"b",roomId:"r2",side:"custom",segments:[{start:[4,0],end:[0,0]}]}]});assert.equal(graph.nodes.length,2);assert.equal(graph.edges.length,1);assert.deepEqual(Array.from(graph.edges[0].roomIds).sort(),["r1","r2"]);assert.equal(graph.adjacency.every(n=>n.neighbors.length===1),true);assert.equal(context.ArdayHouseTopology.validate(graph).ok,true)});
+test("polygon primitives calculate area and containment for non-rectangular rooms",()=>{const p=[[0,0],[4,0],[3,2],[1,3]];assert.equal(context.ArdayHouseTopology.polygonArea(p),7);assert.equal(context.ArdayHouseTopology.pointInPolygon([2,1],p),true);assert.equal(context.ArdayHouseTopology.pointInPolygon([5,1],p),false)});
+test("house migration and every editor transaction keep topology and navigation synchronized",()=>{const state=createLegacyState(),house=context.ArdayHouseData.migrate(state);assert.ok(house.floors[0].topology);assert.equal(house.navigation.nodes.length,4);const editor=context.ArdayHouseEditor.create(house,state.placed);assert.equal(editor.createFloor("floor-1").ok,true);assert.equal(house.floors.every(f=>context.ArdayHouseTopology.validate(f.topology).ok),true);assert.equal(house.navigation.nodes.length,8)});
