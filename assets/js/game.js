@@ -2979,6 +2979,7 @@ function initArday3D(){
    activeFloorId=floorId;floorDisplayMode=mode==='overview'?'overview':'play';
    const elevation=Number(floor.elevation)||0;if(roomMode!=='hall'){person.position.y=elevation;target.y=elevation;activityTargetY=elevation;cameraTarget.y=elevation+1}
    [...roomSceneRoots.values()].forEach(root=>{root.visible=root.userData.houseLegacySceneKey===roomMode&&root.userData.houseFloorId===floorId&&window.ArdayHouseData.isFloorVisible(root.userData.houseFloorId,activeFloorId,floorDisplayMode)});
+   furnitureRegistry.forEach(item=>{const ownerFloor=s.house.floors.find(f=>(f.rooms||[]).some(r=>r.id===item.room));item.group.visible=!ownerFloor||ownerFloor.id===floorId;if(item.button)item.button.style.visibility=item.group.visible?'visible':'hidden'});
    rebuildStairScene();syncCamera(1);return true;
   }
   function climbStair(stairId,direction='up'){
