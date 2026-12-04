@@ -89,7 +89,7 @@ function create(house,placed=[],onCommit=()=>{}){
    }
    p.filter(x=>x.room===roomId&&x.wallSide).forEach(item=>{
     const isX=item.wallSide==='back'||item.wallSide==='front',half=(isX?width:depth)/2;
-    const off=Math.max(-half+.15,Math.min(half-.15,finite(item.wallOffset,isX?item.x:item.z)));
+    const off=Math.max(-half+.15,Math.min(half-.15,finite(item.wallOffset,isX?item.x-room.origin[0]:item.z-room.origin[2])));
     item.wallOffset=off;if(isX)item.x=room.origin[0]+off;else item.z=room.origin[2]+off;
     if(item.wallSide==='back')item.z=b.minZ+.31;if(item.wallSide==='front')item.z=b.maxZ-.31;
     if(item.wallSide==='left')item.x=b.minX+.24;if(item.wallSide==='right')item.x=b.maxX-.24;
