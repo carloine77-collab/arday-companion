@@ -2738,11 +2738,23 @@ function initArday3D(){
    }
    const mesh=buildArchitecturalBox(parent,{id:segment.id,sourceWallId:sourceId,center,size:[length,height,thickness]},material,'wall-segment');mesh.rotation.y=Math.atan2(-dz,dx);mesh.userData.architecturalRoomId=segment.roomId||null;return [mesh];
   }
+  function roomInteriorPoint(room){
+   const polygons=Array.isArray(room?.topologyPolygons)&&room.topologyPolygons.length?room.topologyPolygons:[room?.topologyPolygon].filter(poly=>Array.isArray(poly)&&poly.length>=3);
+   let totalArea=0,totalX=0,totalZ=0;
+   for(const polygon of polygons){
+    let area2=0,cx=0,cz=0;
+    for(let i=0;i<polygon.length;i++){const a=polygon[i],b=polygon[(i+1)%polygon.length],cross=Number(a[0])*Number(b[1])-Number(b[0])*Number(a[1]);area2+=cross;cx+=(Number(a[0])+Number(b[0]))*cross;cz+=(Number(a[1])+Number(b[1]))*cross}
+    if(Math.abs(area2)<.0001)continue;
+    const area=Math.abs(area2)/2,centroid=[cx/(3*area2),cz/(3*area2)];totalX+=centroid[0]*area;totalZ+=centroid[1]*area;totalArea+=area;
+   }
+   if(totalArea>.0001)return [totalX/totalArea,totalZ/totalArea];
+   return [Number(room?.origin?.[0])||0,Number(room?.origin?.[2])||0];
+  }
   function createWallVisibilityRecord(segment,room){
    const a=segment.start||[0,0],b=segment.end||[0,0],dx=Number(b[0])-Number(a[0]),dz=Number(b[1])-Number(a[1]),center=[(Number(a[0])+Number(b[0]))/2,(Number(segment.height)||4.8)/2,(Number(a[1])+Number(b[1]))/2],side=['back','front','left','right'].includes(segment.legacySide)?segment.legacySide:'custom';
    let normal=null;
    if(side==='custom'){
-    const origin=room?.origin||[0,0,0];let nx=Number(origin[0])-center[0],nz=Number(origin[2])-center[2],length=Math.hypot(nx,nz);
+    const interior=roomInteriorPoint(room);let nx=interior[0]-center[0],nz=interior[1]-center[2],length=Math.hypot(nx,nz);
     if(length<.001){nx=-dz;nz=dx;length=Math.hypot(nx,nz)||1}
     normal=[nx/length,0,nz/length];
    }
