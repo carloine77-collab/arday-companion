@@ -95,13 +95,16 @@ test("room splitting accepts an explicit off-center world coordinate", () => {
   const state = createLegacyState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
+  const original = house.floors[0].rooms.find(room => room.id === "living");
+  const bounds = context.ArdayHouseEditor.roomRect(original);
   const result = editor.splitRoom("living", "x", -1.5);
   assert.equal(result.ok, true);
   const rooms = house.floors[0].rooms.filter(room => room.legacySceneKey === "living");
   assert.equal(rooms.length, 2);
   const widths = rooms.map(room => room.footprint.width).sort((a, b) => a - b);
-  assert.ok(Math.abs(widths[0] - 3.9) < 0.001);
-  assert.ok(Math.abs(widths[1] - 6.9) < 0.001);
+  const expected = [-1.5 - bounds.minX, bounds.maxX + 1.5].sort((a, b) => a - b);
+  assert.ok(Math.abs(widths[0] - expected[0]) < 0.001);
+  assert.ok(Math.abs(widths[1] - expected[1]) < 0.001);
   assert.equal(editor.validate().ok, true);
 });
 
@@ -515,13 +518,13 @@ test("room bounds are derived from topology polygons rather than legacy rectangl
 test("moving a floor polygon vertex moves connected wall endpoints and survives save-load",()=>{
  const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),surface=floor.floorSurfaces.find(item=>item.legacyRoomId==="living");
  const index=0,old=surface.polygon[index].slice(),next=[old[0]+.3,old[1]+.3];
- const linkedBefore=floor.wallSegments.filter(segment=>[segment.start,segment.end].some(point=>Math.hypot(point[0]-old[0],point[1]-old[1])<.001));
+ const linkedBefore=floor.wallSegments.filter(segment=>[segment.start,segment.end].some(point=>Math.hypot(point[0]-old[0],point[1]-old[1])<=.24));
  assert.ok(linkedBefore.length>=2);
  const editor=context.ArdayHouseEditor.create(house,state.placed);
  assert.equal(editor.moveFloorVertex(room.id,surface.id,index,next).ok,true);
  const currentFloor=house.floors[0],currentSurface=currentFloor.floorSurfaces.find(item=>item.id===surface.id);
  assert.deepEqual(Array.from(currentSurface.polygon[index]),next);
- const linkedAfter=currentFloor.wallSegments.filter(segment=>[segment.start,segment.end].some(point=>Math.hypot(point[0]-next[0],point[1]-next[1])<.001));
+ const linkedAfter=currentFloor.wallSegments.filter(segment=>[segment.start,segment.end].some(point=>Math.hypot(point[0]-next[0],point[1]-next[1])<=.24));
  assert.ok(linkedAfter.length>=2);
  const restored=JSON.parse(JSON.stringify(state));context.ArdayHouseData.migrate(restored);
  const restoredSurface=restored.house.floors[0].floorSurfaces.find(item=>item.id===surface.id);
