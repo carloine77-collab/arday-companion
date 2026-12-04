@@ -94,12 +94,12 @@ function create(house,placed=[],onCommit=()=>{}){
   onCommit({house,placed,label,preview:!!groupStart,affectedRoomIds,operationLabel:label});
   return {ok:true};
  };
- function updateCanonicalRoomBoundary(floor,room,oldBounds,nextBounds,side){
+ function updateCanonicalRoomBoundary(house,floor,room,oldBounds,nextBounds,side){
   const axis=side==='left'||side==='right'?0:1,oldValue=side==='back'?oldBounds.minZ:side==='front'?oldBounds.maxZ:side==='left'?oldBounds.minX:oldBounds.maxX,newValue=side==='back'?nextBounds.minZ:side==='front'?nextBounds.maxZ:side==='left'?nextBounds.minX:nextBounds.maxX;
-  const attached=new Set((floor.wallSegments||[]).filter(segment=>segment.roomId===room.id).flatMap(segment=>[segment.startNodeId,segment.endNodeId]).filter(Boolean));
+  const attached=new Set((floor.wallSegments||[]).filter(segment=>segment.roomId===room.id).flatMap(segment=>[segment.startNodeId,segment.endNodeId]).filter(Boolean)),updates=[];
   const nodes=new Map((floor.nodes||[]).map(node=>[node.id,node]));
-  for(const nodeId of attached){const node=nodes.get(nodeId);if(node&&Math.abs(finite(node[axis===0?'x':'z'])-oldValue)<EPS){if(axis===0)node.x=newValue;else node.z=newValue;node.position=[finite(node.x),finite(node.z)]}}
-  for(const segment of floor.wallSegments||[]){const a=nodes.get(segment.startNodeId),b=nodes.get(segment.endNodeId);if(a)segment.start=[finite(a.x),finite(a.z)];if(b)segment.end=[finite(b.x),finite(b.z)]}
+  for(const nodeId of attached){const node=nodes.get(nodeId);if(node&&Math.abs(finite(node[axis===0?'x':'z'])-oldValue)<EPS){const position=[finite(node.x),finite(node.z)];position[axis]=newValue;updates.push({id:nodeId,position})}}
+  const moved=window.ArdayHouseTopology?.moveNodes(house,floor.id,updates,{sync:false});if(updates.length&&!moved?.ok)throw new Error(moved?.reason||'墙角节点移动失败');
   const movePoint=point=>{if(Math.abs(finite(point[axis])-oldValue)<EPS)point[axis]=newValue};
   for(const surface of floor.floorSurfaces||[])if(surface.legacyRoomId===room.id)for(const point of surface.polygon||[])movePoint(point);
  }
@@ -132,7 +132,7 @@ function create(house,placed=[],onCommit=()=>{}){
     if(!a||!d||[a[0],d[0]].some(x=>x<b.minX-EPS||x>b.maxX+EPS)||[a[1],d[1]].some(z=>z<b.minZ-EPS||z>b.maxZ+EPS))return '墙体移动会使自定义墙段超出房间范围，请先调整墙段';
    }
    const previousBounds=roomGeometryBounds(floor,room);room.origin=[(b.minX+b.maxX)/2,0,(b.minZ+b.maxZ)/2];room.footprint={width,depth};
-   if(width<MIN_SPAN||depth<MIN_SPAN||width>60||depth>60)return '房间几何尺寸无效';updateCanonicalRoomBoundary(floor,room,previousBounds,b,side);
+   if(width<MIN_SPAN||depth<MIN_SPAN||width>60||depth>60)return '房间几何尺寸无效';updateCanonicalRoomBoundary(h,floor,room,previousBounds,b,side);
    const wall=canonicalWallSpan(floor,roomId,side);
    for(const opening of floor.openings.filter(o=>o.wallId===wall?.id)){
     const half=(side==='back'||side==='front'?width:depth)/2;
@@ -178,7 +178,7 @@ function create(house,placed=[],onCommit=()=>{}){
     if(!sharesEndpoint&&intersects([x1,z1],[x2,z2],a,d))return '墙段不能交叉；请让墙角端点准确连接';
    }
    const wallId=id('wall');
-   const result=window.ArdayHouseTopology?.addWallSegment(h,floor.id,[x1,z1],[x2,z2],{id:wallId+'-segment-0',sourceWallId:wallId,roomId,kind:'custom',legacySide:'custom',height:wallHeight,thickness:wallThickness});
+   const result=window.ArdayHouseTopology?.addWallSegment(h,floor.id,[x1,z1],[x2,z2],{id:wallId+'-segment-0',sourceWallId:wallId,roomId,kind:'custom',legacySide:'custom',height:wallHeight,thickness:wallThickness},{sync:false});
    if(!result?.ok)return result?.reason||'墙段创建失败';
    room.wallIds=Array.isArray(room.wallIds)?room.wallIds:[];room.wallIds.push(wallId);return true;
   });
@@ -205,15 +205,15 @@ function create(house,placed=[],onCommit=()=>{}){
     const a=other.start,d=other.end;if(!a||!d)continue;const shares=[[x1,z1],[x2,z2]].some(point=>[a,d].some(q=>Math.hypot(point[0]-q[0],point[1]-q[1])<.08));
     if(!shares&&intersects([x1,z1],[x2,z2],a,d))return '墙段不能交叉；请让墙角端点准确连接';
    }
-   const first=members[0],rootId=first.sourceSegmentId||first.id;floor.wallSegments=floor.wallSegments.filter(item=>!(item.sourceWallId===wallId||item.sourceSegmentId===rootId||item.id===rootId));
-   floor.wallSegments.push({...first,id:rootId,sourceSegmentId:rootId,sourceT0:0,sourceT1:1,start:[x1,z1],end:[x2,z2],startNodeId:null,endNodeId:null,sourceWallId:first.sourceWallId||wallId});return true;
+   const replaced=window.ArdayHouseTopology?.replaceWallSegment(h,floor.id,wallId,[x1,z1],[x2,z2],{sync:false});
+   return replaced?.ok===true?true:(replaced?.reason||'墙段更新失败');
   });
  }
  function deleteWallSegment(wallId){
   return commit('delete-wall-segment',(h,p)=>{
    for(const floor of h.floors||[]){const members=(floor.wallSegments||[]).filter(item=>item.sourceWallId===wallId||item.id===wallId||item.sourceSegmentId===wallId||item.id.startsWith(wallId+'@'));if(!members.length)continue;
     const sourceWallIds=new Set(members.map(item=>item.sourceWallId).filter(Boolean)),roomIds=new Set(members.map(item=>item.roomId).filter(Boolean));
-    floor.wallSegments=floor.wallSegments.filter(item=>!members.includes(item));
+    const removed=window.ArdayHouseTopology?.removeWallSegment(h,floor.id,wallId,{sync:false});if(!removed?.ok)return removed?.reason||'墙段删除失败';
     for(const room of floor.rooms||[])room.wallIds=(room.wallIds||[]).filter(id=>id!==wallId&&!sourceWallIds.has(id));
     const attached=(floor.openings||[]).filter(item=>sourceWallIds.has(item.wallId)||item.wallId===wallId),objectIds=new Set(attached.map(item=>item.sourceObjectId).filter(Boolean));floor.openings=(floor.openings||[]).filter(item=>!attached.includes(item));
     for(let i=p.length-1;i>=0;i--)if(roomIds.has(p[i]?.room)&&(objectIds.has(p[i].id)||p[i].wallSide&&members.some(segment=>segment.legacySide===p[i].wallSide&&segment.roomId===p[i].room)))p.splice(i,1);return true;
