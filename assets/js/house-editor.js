@@ -232,7 +232,7 @@ function create(house,placed=[],onCommit=()=>{}){
   return {ok:errors.length===0,errors};
  }
  function beginGroup(){if(!groupStart)groupStart={house:clone(house),placed:clone(placed)};return true}
- function endGroup(){if(groupStart){history.push(groupStart);if(history.length>50)history.shift();groupStart=null;onCommit({house,placed,label:'group-commit',preview:false})}return true}
+ function endGroup(){if(groupStart){const snapshot=groupStart;groupStart=null;const changed=JSON.stringify(snapshot.house)!==JSON.stringify(house)||JSON.stringify(snapshot.placed)!==JSON.stringify(placed);if(changed){history.push(snapshot);if(history.length>50)history.shift();onCommit({house,placed,label:'group-commit',preview:false})}}return true}
  function cancelGroup(){if(!groupStart)return {ok:false};const snapshot=groupStart;groupStart=null;restoring=true;applySnapshot(snapshot);restoring=false;return {ok:true}}
  function undo(){if(!history.length)return {ok:false,reason:'没有可撤销的操作'};const current={house:clone(house),placed:clone(placed)},previous=history.pop();future.push(current);restoring=true;applySnapshot(previous);restoring=false;return {ok:true}}
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
