@@ -35,7 +35,7 @@ test("legacy save migration preserves first-floor rooms and placed objects", () 
   assert.equal(state.placed.length, 2);
 });
 
-test("second and third floors are generated with linked rooms and valid elevations", () => {
+test("second, third and additional floors are generated with linked rooms and valid elevations", () => {
   const state = createLegacyState();
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
@@ -50,7 +50,11 @@ test("second and third floors are generated with linked rooms and valid elevatio
   assert.ok(third);
   assert.equal(third.rooms.length, 4);
   assert.ok(third.elevation > second.elevation);
-  assert.equal(editor.createFloor(third.id).ok, false);
+  assert.equal(editor.createFloor(third.id).ok, true);
+  const fourth = house.floors.find(floor => floor.name === "4层");
+  assert.ok(fourth);
+  assert.equal(fourth.rooms.length, 4);
+  assert.ok(fourth.elevation > third.elevation);
   assert.equal(editor.validate().ok, true);
 });
 
