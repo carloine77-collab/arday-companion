@@ -37,9 +37,13 @@
       const starterFurnitureGroup=getShopFurnitureGroup();
       const starterFurnitureCount=Math.max(0,Number(state.starterFurnitureSelections?.[starterFurnitureGroup])||0);
       const starterFurnitureFree=!!(isStarterFurniture&&state.starterFurnitureSelections&&starterFurnitureCount<2);
-      const actualCost=starterFurnitureFree?0:(Number(cost)||0);
+      const isFloorFinish=id.startsWith('buy-floor-');
+      state.unlockedFloorFinishes=Array.isArray(state.unlockedFloorFinishes)?state.unlockedFloorFinishes:[];
+      Object.values(state.roomFinishes||{}).forEach(finish=>{const used=finish?.floor;if(typeof used==='string'&&used.startsWith('buy-floor-')&&!state.unlockedFloorFinishes.includes(used))state.unlockedFloorFinishes.push(used)});
+      const floorAlreadyOwned=isFloorFinish&&state.unlockedFloorFinishes.includes(id);
+      const actualCost=isFloorFinish&&floorAlreadyOwned?0:starterFurnitureFree?0:(Number(cost)||0);
       if(state.money<actualCost){toast('¥不足');return}
-      if(id.startsWith('buy-wallpaper-')||id.startsWith('buy-floor-')){const scene=getScene();if(!scene?.applyRoomFinish){toast('房间装修系统尚未就绪');return}const room=scene.applyRoomFinish(id);if(!room){toast('请先进入需要装修的房间');return}state.money-=actualCost;const roomLabel={living:'客厅',bedroom:'卧室',kitchen:'厨房',bathroom:'浴室'}[room]||'当前房间';const surface=id.startsWith('buy-wallpaper-')?'墙面':'地面';addEvent('你更换了房间饰面',roomLabel+'的'+surface+'已更换为'+label+'，其他房间保持原样。','player-action');remember('purchase','房间装修：'+roomLabel+' / '+label,2);saySystem('已经把'+roomLabel+'的'+surface+'换好了。');const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('装修完成',feedbackBefore,persisted,roomLabel+surface);else toast(roomLabel+surface+'装修完成：'+label);openTab('商店',true);return}
+      if(id.startsWith('buy-wallpaper-')||isFloorFinish){const scene=getScene();if(!scene?.applyRoomFinish){toast('房间装修系统尚未就绪');return}const room=scene.applyRoomFinish(id);if(!room){toast('请先进入需要装修的房间');return}state.money-=actualCost;if(isFloorFinish&&!state.unlockedFloorFinishes.includes(id))state.unlockedFloorFinishes.push(id);const roomLabel={living:'客厅',bedroom:'卧室',kitchen:'厨房',bathroom:'浴室'}[room]||'当前房间';const surface=isFloorFinish?'地板':'墙面';const firstUnlock=isFloorFinish&&!floorAlreadyOwned;addEvent(firstUnlock?'你解锁了一款地板':'你更换了房间饰面',firstUnlock?label+'已永久解锁。之后可以在商场免费更换，并用于其他房间。':roomLabel+'的'+surface+'已更换为'+label+'，其他房间保持原样。','player-action');remember('purchase',(firstUnlock?'解锁地板：':'房间装修：')+roomLabel+' / '+label,2);saySystem(firstUnlock?'这款地板已经记入收藏。以后想换就换，不用再付钱。':'已经把'+roomLabel+'的'+surface+'换好了。');const persisted=save();render();if(feedback&&feedbackBefore)feedback.success(firstUnlock?'地板已永久解锁':floorAlreadyOwned?'免费更换完成':'装修完成',feedbackBefore,persisted,roomLabel+surface);else toast(firstUnlock?'地板已永久解锁：'+label:floorAlreadyOwned?'免费更换完成：'+label:roomLabel+surface+'装修完成：'+label);openTab('商店',true);return}
       if(id.startsWith('buy-recipe-')){
         const recipeId=id.slice('buy-recipe-'.length);
         if(!recipes[recipeId]){toast('菜谱信息不存在');return}
