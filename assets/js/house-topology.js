@@ -121,7 +121,7 @@ function moveNodes(house,floorId,updates,options={}){
  if(options.sync!==false)syncHouse(house);
  return {ok:true,nodes:floor.nodes.filter(node=>changes.has(node.id))};
 }
-function moveNode(house,floorId,nodeId,position,options={}){return moveNodes(house,floorId,[{id:nodeId,position}],options)}
+function moveNode(house,floorId,nodeId,position,options={}){const result=moveNodes(house,floorId,[{id:nodeId,position}],options);if(!result.ok)return result;const floor=house?.floors?.find(item=>item.id===floorId);return {ok:true,node:floor?.nodes?.find(item=>item.id===nodeId)||null}}
 function replaceWallSegment(house,floorId,wallId,start,end,options={}){
  const floor=house?.floors?.find(item=>item.id===floorId);if(!floor)return {ok:false,reason:'找不到楼层'};
  const values=[start?.[0],start?.[1],end?.[0],end?.[1]];if(values.some(value=>value==null||String(value).trim()===''||!Number.isFinite(Number(value))))return {ok:false,reason:'墙段端点必须是有效数字'};
