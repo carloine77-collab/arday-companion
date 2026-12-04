@@ -2422,15 +2422,10 @@ function initArday3D(){
    spot.position.set(0,centerY,.16);spot.target.position.set(0,centerY-2.33,3.75);
    spot.castShadow=false;spot.shadow.mapSize.set(256,256);spot.shadow.camera.near=.1;spot.shadow.camera.far=10;spot.shadow.bias=-.00012;spot.shadow.normalBias=.025;spot.shadow.radius=5;
    windowGroup.add(spot,spot.target);
-   const beam=new T.Mesh(new T.PlaneGeometry(2.75,3.8),new T.ShaderMaterial({
-    transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false,
-    uniforms:{sunColor:{value:new T.Color(0xffdfaa)},sunStrength:{value:0}},
-    vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-    fragmentShader:`uniform vec3 sunColor;uniform float sunStrength;varying vec2 vUv;
-     void main(){vec2 p=vUv*2.0-1.0;float edgeX=1.0-smoothstep(.72,1.0,abs(p.x));float edgeY=1.0-smoothstep(.72,1.0,abs(p.y));float broad=pow(max(0.0,1.0-dot(p*vec2(.78,1.0),p*vec2(.78,1.0))),1.35);float streak=.94+.06*sin((p.x*8.0+p.y*2.0)*3.14159);float alpha=edgeX*edgeY*broad*streak*sunStrength*.055;gl_FragColor=vec4(sunColor,alpha);}`
-   }));
-   beam.rotation.x=-Math.PI/2;beam.position.set(0,centerY-2.574,1.42);beam.renderOrder=2;beam.frustumCulled=false;windowGroup.add(beam);
-   daylightWindows.push({root,windowGroup,spot,beam});
+   // The physical spotlight illuminates the floor. Do not add a horizontal
+   // additive ShaderMaterial plane here: it floats just above the floor and
+   // paints a rectangular, over-bright patch unrelated to surface lighting.
+   daylightWindows.push({root,windowGroup,spot});
   }
   function updateDaylight(force=false){
    const now=Date.now();if(!force&&now-lastDaylightUpdate<1000)return;lastDaylightUpdate=now;
@@ -2442,7 +2437,7 @@ function initArday3D(){
    sun.position.set(-Math.cos((h-6)/12*Math.PI)*7,8,Math.sin((h-6)/12*Math.PI)*5+1);sun.target.position.set(0,0,0);sun.target.updateMatrixWorld();
    fill.color.copy(col).lerp(new T.Color(0xa8c4e2),.48);fill.intensity=mix(a.e,b.e);renderer.toneMappingExposure=mix(.70,.78,Math.min(1,hemi.intensity));scene.background.copy(col).lerp(new T.Color(0xd9d7d1),.58);
    const daylight=Math.max(0,Math.min(1,(h-5.8)/1.7,(20-h)/2.2)),night=h>=20||h<5?1:h>=18?(h-18)/2:h<7?(7-h)/2:0;
-   daylightWindows.forEach(w=>{const active=w.root===(roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living)&&w.windowGroup.visible!==false,strength=mix(a.s,b.s)*.92*daylight*(active?1:.12),sunDrift=Math.sin((h-8)/12*Math.PI)*1.05;w.spot.intensity=strength;w.spot.target.position.set(sunDrift,.32,3.75);w.spot.target.updateMatrixWorld();w.spot.castShadow=false;w.beam.position.x=sunDrift*.46;w.beam.material.uniforms.sunStrength.value=daylight*(active?1:.12)*Math.max(.12,mix(a.s,b.s));w.beam.material.uniforms.sunColor.value.copy(col).lerp(new T.Color(0xffdca5),.62)});
+   daylightWindows.forEach(w=>{const active=w.root===(roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living)&&w.windowGroup.visible!==false,strength=mix(a.s,b.s)*.92*daylight*(active?1:.12),sunDrift=Math.sin((h-8)/12*Math.PI)*1.05;w.spot.intensity=strength;w.spot.target.position.set(sunDrift,.32,3.75);w.spot.target.updateMatrixWorld();w.spot.castShadow=false});
    practicalLights.forEach(item=>{item.light.intensity=item.enabled?item.base*(item.light.distance>9?.48+.52*night:.5+.5*night):0;if(item.bulb){item.bulb.material.color.setHex(item.enabled?0xffe4b5:0x786f63);item.bulb.material.emissive?.setHex(item.enabled?0x8d5422:0x000000);item.bulb.material.emissiveIntensity=item.enabled?.55:0}if(item.glow)item.glow.visible=item.enabled});
    // Only one light owns real-time shadow casting at a time: daylight sun first,
    // otherwise the enabled practical light nearest to Arday in the active room.
@@ -3600,9 +3595,19 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    finishMaterialCache.set(key,material);return material;
   }
   function applyFloorToRoom(root,id){
-   if(!root?.userData?.floorMesh)return;
-   root.userData.floorMesh.material=finishMaterial(id||'buy-floor-oak-plank','floor');root.userData.floorMesh.material.needsUpdate=true;
-   root.userData.floorMesh.userData.floorFinish=id||'buy-floor-oak-plank';
+   const floorMesh=root?.userData?.floorMesh;
+   if(!floorMesh)return;
+   const material=finishMaterial(id||'buy-floor-oak-plank','floor');
+   // buildFloorSlab always returns a Group, including the no-opening case.
+   // Assigning .material to that Group silently leaves its child slab meshes
+   // unchanged; apply the selected finish to every actual slab surface.
+   floorMesh.traverse(object=>{
+    if(!object.isMesh||object.userData.architecturalRole!=='floor-slab')return;
+    object.material=material;
+    object.material.needsUpdate=true;
+    object.userData.floorFinish=id||'buy-floor-oak-plank';
+   });
+   floorMesh.userData.floorFinish=id||'buy-floor-oak-plank';
   }
   function applyWallpaperToRoom(root,id){
    const wallpaper=id||'buy-wallpaper-warm-white';
@@ -4283,15 +4288,16 @@ if(moving)phase+=dt*9;
    if(!opaque||excluded){o.castShadow=false;o.receiveShadow=false}
    // Room architecture is static: retain floor reception, but avoid re-rendering
    // fixed walls, tiles and built-in scenery into the dynamic shadow map.
-   let node=o.parent,insideStaticRoom=false,insideFurniture=false;
+   let node=o.parent,insideStaticRoom=false,insideFurniture=false,insideFloorSlab=false;
    while(node){
     if(node.userData?.furnitureKey){insideFurniture=true;break}
+    if([living,bedroom,kitchen,bathroom].some(room=>room.userData.floorMesh===node))insideFloorSlab=true;
     if([living,bedroom,kitchen,bathroom].includes(node)){insideStaticRoom=true;break}
     node=node.parent;
    }
    if(insideStaticRoom&&!insideFurniture){
     o.castShadow=false;
-    o.receiveShadow=opaque&&[living,bedroom,kitchen,bathroom].some(room=>room.userData.floorMesh===o);
+    o.receiveShadow=opaque&&insideFloorSlab;
    }
   });
   updateDaylight(true);applyInkOutlines(scene);
