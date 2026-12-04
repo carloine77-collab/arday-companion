@@ -580,3 +580,24 @@ test("deleting a connected wall node requires explicit cascade and removes orpha
  assert.equal(result.ok,true);assert.equal(result.removedSegments,1);
  assert.equal(floor.wallSegments.length,0);assert.equal(floor.nodes.length,0);
 });
+
+
+test("arbitrary line splits convex floor polygons into valid non-overlapping faces",()=>{
+ const polygon=[[0,0],[6,0],[6,4],[0,4]];
+ const result=context.ArdayHouseTopology.splitPolygonByLine(polygon,[1,-1],[5,5]);
+ assert.equal(result.ok,true,result.reason);
+ assert.equal(result.polygons.length,2);
+ for(const face of result.polygons)assert.deepEqual(Array.from(context.ArdayHouseTopology.validatePolygon(face)),[]);
+ const total=result.polygons.reduce((sum,face)=>sum+Math.abs(context.ArdayHouseTopology.polygonArea(face)),0);
+ assert.ok(Math.abs(total-24)<.01);
+});
+
+test("arbitrary line splits a concave floor polygon without rectangular bounds",()=>{
+ const polygon=[[0,0],[5,0],[5,1],[1,1],[1,5],[0,5]];
+ const result=context.ArdayHouseTopology.splitPolygonByLine(polygon,[-1,2],[6,2]);
+ assert.equal(result.ok,true,result.reason);
+ assert.ok(result.polygons.length>=2);
+ for(const face of result.polygons)assert.deepEqual(Array.from(context.ArdayHouseTopology.validatePolygon(face)),[]);
+ const total=result.polygons.reduce((sum,face)=>sum+Math.abs(context.ArdayHouseTopology.polygonArea(face)),0);
+ assert.ok(Math.abs(total-Math.abs(context.ArdayHouseTopology.polygonArea(polygon)))<.01);
+});
