@@ -215,12 +215,13 @@ test("generated room walls can be removed, disappear from topology, and be resto
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   const wall = house.floors[0].walls.find(item => item.roomId === "living" && item.side === "back");
   assert.ok(wall);
-  assert.equal(editor.deleteWallSegment(wall.id).ok, true);
-  assert.equal(wall.suppressedByUser, true);
-  assert.equal(house.floors[0].topology.edges.some(edge => edge.wallIds.includes(wall.id)), false);
+  const wallId = wall.id;
+  assert.equal(editor.deleteWallSegment(wallId).ok, true);
+  assert.equal(house.floors[0].walls.find(item => item.id === wallId).suppressedByUser, true);
+  assert.equal(house.floors[0].topology.edges.some(edge => edge.wallIds.includes(wallId)), false);
   assert.equal(editor.undo().ok, true);
-  assert.equal(wall.suppressedByUser, undefined);
-  assert.equal(house.floors[0].topology.edges.some(edge => edge.wallIds.includes(wall.id)), true);
+  assert.equal(house.floors[0].walls.find(item => item.id === wallId).suppressedByUser, undefined);
+  assert.equal(house.floors[0].topology.edges.some(edge => edge.wallIds.includes(wallId)), true);
 });
 
 
