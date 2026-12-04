@@ -473,7 +473,7 @@ body.standalone .app{padding-top:calc(12px + env(safe-area-inset-top))}
 /* Build controls are a floor-level strip, not a build menu. */
 /* Build controls belong to the 3D scene, never to the furnishing action dock. */
 .stage.editing.building-mode .decorate-tools{display:none!important;visibility:hidden!important;pointer-events:none!important}
- .house-build-action-tools{position:absolute;left:12px;right:auto;top:auto;bottom:12px;z-index:97;display:flex;align-items:center;gap:5px;max-width:calc(100% - 24px);padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:auto;}
+ .house-build-action-tools{position:absolute;left:12px;right:auto;top:auto;bottom:12px;z-index:120;display:flex;align-items:center;gap:5px;max-width:calc(100% - 24px);padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:auto;}
  .house-build-action-tools[hidden]{display:none!important}
  .house-build-floor-switch{display:flex;align-items:center;gap:4px;flex:0 0 auto;}
  .house-build-floor-chip{min-width:38px;height:32px;padding:0 8px;border:1px solid #dfcfb8;border-radius:8px;background:#f3e8d8;color:#745a40;font-size:11px;font-weight:700;touch-action:manipulation;} .house-build-floor-add{min-width:32px;width:32px;padding:0;font-size:18px;background:transparent;border:1px solid #bca98f;}
