@@ -32,6 +32,44 @@ function repairLegacySegmentThickness(floor){
   segment.thickness=legacyThickness({...wall,side},{size:wall.size||segment.size,legacySide:side});
  }
 }
+// Trim legacy box-wall overlap to the perpendicular wall centerlines. This also
+// repairs existing canonical saves whose initial walls retained short end caps.
+function normalizeLegacyWallJunctions(floor){
+ const roomIds=new Set((floor.wallSegments||[]).filter(segment=>segment?.roomId).map(segment=>segment.roomId));
+ const median=(segments,axis)=>{
+  const values=segments.flatMap(segment=>[segment.start?.[axis],segment.end?.[axis]]).filter(Number.isFinite).sort((a,b)=>a-b);
+  return values.length?values[Math.floor(values.length/2)]:null;
+ };
+ const clip=(segment,axis,min,max)=>{
+  const a=segment.start,b=segment.end;if(!Array.isArray(a)||!Array.isArray(b))return true;
+  const delta=finite(b[axis])-finite(a[axis]);if(Math.abs(delta)<SNAP)return true;
+  const ta=(min-finite(a[axis]))/delta,tb=(max-finite(a[axis]))/delta;
+  const t0=Math.max(0,Math.min(ta,tb)),t1=Math.min(1,Math.max(ta,tb));
+  if(t1<=t0+EPS)return false;
+  if(t0>EPS||t1<1-EPS){
+   const oldT0=finite(segment.sourceT0,0),oldT1=finite(segment.sourceT1,1);
+   const at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+   segment.start=at(t0);segment.end=at(t1);
+   segment.sourceT0=oldT0+(oldT1-oldT0)*t0;segment.sourceT1=oldT0+(oldT1-oldT0)*t1;
+   segment.startNodeId=null;segment.endNodeId=null;
+  }
+  return true;
+ };
+ const removed=new Set();
+ for(const roomId of roomIds){
+  const own=(floor.wallSegments||[]).filter(segment=>segment.roomId===roomId&&!segment.suppressedByUser&&segment.kind!=='custom');
+  const left=own.filter(segment=>segment.legacySide==='left'),right=own.filter(segment=>segment.legacySide==='right');
+  const back=own.filter(segment=>segment.legacySide==='back'),front=own.filter(segment=>segment.legacySide==='front');
+  const minX=median(left,0),maxX=median(right,0),minZ=median(back,1),maxZ=median(front,1);
+  for(const segment of own){
+   let keep=true;
+   if((segment.legacySide==='back'||segment.legacySide==='front')&&Number.isFinite(minX)&&Number.isFinite(maxX)&&maxX-minX>SNAP)keep=clip(segment,0,minX,maxX);
+   else if((segment.legacySide==='left'||segment.legacySide==='right')&&Number.isFinite(minZ)&&Number.isFinite(maxZ)&&maxZ-minZ>SNAP)keep=clip(segment,1,minZ,maxZ);
+   if(!keep)removed.add(segment);
+  }
+ }
+ if(removed.size)floor.wallSegments=(floor.wallSegments||[]).filter(segment=>!removed.has(segment));
+}
 function importLegacyWalls(floor){
  const nodeMap=new Map(),segments=[];
  const nodeFor=point=>{const x=Number((Math.round(point[0]/SNAP)*SNAP).toFixed(3)),z=Number((Math.round(point[1]/SNAP)*SNAP).toFixed(3)),key=keyPoint([x,z]);let node=nodeMap.get(key);if(!node){node={id:'node-'+cleanId(key),x,z,position:[x,z],wallSegmentIds:[]};nodeMap.set(key,node)}return node};
@@ -144,6 +182,7 @@ function syncHouse(house,options={}){
   // Shared-boundary suppression is derived state. Recompute it from the current
   // geometry on every sync so an old flag cannot keep a retracted wall invisible.
   for(const segment of floor.wallSegments||[]){segment.suppressedBySharedBoundary=false;delete segment.mergedIntoSegmentId}
+  normalizeLegacyWallJunctions(floor);
   const nodeMap=new Map(),segmentIds=new Set();for(const segment of floor.wallSegments||[]){segment.floorId=floor.id;segmentIds.add(segment.id);for(const [key,point] of [['startNodeId',segment.start],['endNodeId',segment.end]]){const id=segment[key]||'node-'+cleanId(keyPoint(point||[0,0]));segment[key]=id;let node=nodeMap.get(id);if(!node){node={id,x:finite(point?.[0]),z:finite(point?.[1]),position:[finite(point?.[0]),finite(point?.[1])],wallSegmentIds:[]};nodeMap.set(id,node)}if(!node.wallSegmentIds.includes(segment.id))node.wallSegmentIds.push(segment.id)}}
   floor.nodes=[...nodeMap.values()];floor.topology=build(floor);const result=validate(floor.topology);if(!result.ok)throw new Error('House topology invalid: '+result.errors.join('; '));
   const sourceSegments=new Map((floor.wallSegments||[]).map(segment=>[segment.id,segment])),topologyNodes=new Map(floor.topology.nodes.map(node=>[node.id,node])),splitSegments=[];
