@@ -2811,7 +2811,7 @@ function initArday3D(){
     const stairs=s.house?.stairs||[],live=new Set(stairs.map(x=>x.id));
     for(const [key,root] of stairSceneRoots)if(!live.has(key)){root.parent?.remove(root);root.traverse(node=>node.geometry?.dispose?.());stairSceneRoots.delete(key)}
     for(const stair of stairs){
-     let root=stairSceneRoots.get(stair.id);if(!root){root=new T.Group();root.name='house-stair-'+stair.id;scene.add(root);stairSceneRoots.set(stair.id,root)}
+     let root=stairSceneRoots.get(stair.id);if(!root){root=new T.Group();root.name='house-stair-'+stair.id;root.userData.stairId=stair.id;scene.add(root);stairSceneRoots.set(stair.id,root)}
      while(root.children.length){const child=root.children.pop();child.parent=null;child.geometry?.dispose?.()}
      const lower=s.house.floors.find(x=>x.id===stair.lowerFloorId),upper=s.house.floors.find(x=>x.id===stair.upperFloorId),n=Math.max(6,Math.min(20,Number(stair.steps)||12)),rise=Number(stair.rise)||((Number(upper?.elevation)||0)-(Number(lower?.elevation)||0)),run=Number(stair.run)||3.6,w=Number(stair.width)||1.2;
      root.position.set(Number(stair.origin?.[0])||0,Number(lower?.elevation)||0,Number(stair.origin?.[2])||0);
@@ -3734,6 +3734,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    sceneDismissTap=$('drawer').classList.contains('furniture-drawer')&&$('drawer').classList.contains('open')?{pointerId:e.pointerId,x:e.clientX,y:e.clientY}:null;
    const rect=stage.getBoundingClientRect();pointerNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
    raycaster.setFromCamera(pointerNdc,camera);
+   if(!decorating&&roomMode!=='hall'){const stairHits=raycaster.intersectObjects([...stairSceneRoots.values()].filter(root=>root.visible),true);let stairNode=stairHits[0]?.object;while(stairNode&&!stairNode.userData?.stairId)stairNode=stairNode.parent;if(stairNode?.userData?.stairId){const stair=s.house.stairs.find(x=>x.id===stairNode.userData.stairId),direction=stair?.lowerFloorId===activeFloorId?'up':'down';if(stair)climbStair(stair.id,direction);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return}}
    const activeRoom=roomMode==='hall'?hall:roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living;
    // Arday is attached to the scene root, not to any room group. Include the character explicitly so its meshes can receive tap hits in every room.
    const hits=raycaster.intersectObjects(roomMode==='hall'?hallRaycastTargets:[...activeRoom.children,person],true);
