@@ -139,7 +139,29 @@ const viewports = [
       if (viewport.name.startsWith("ipad-mini-")) {
       // Build tools are contextual now: the room exposes resize handles in edit mode,
       // while the action dock stays hidden until a scene object is selected.
-      await page.locator("#decorate").click({ timeout: 5000 });
+      const decorateButton = page.locator("#decorate");
+      await decorateButton.scrollIntoViewIfNeeded();
+      try {
+        await decorateButton.click({ timeout: 8000 });
+      } catch (error) {
+        const diagnostics = await page.evaluate(() => {
+          const button = document.querySelector("#decorate");
+          if (!button) return { missing: true, viewport: { width: innerWidth, height: innerHeight } };
+          const rect = button.getBoundingClientRect(), style = getComputedStyle(button);
+          const x = Math.max(0, Math.min(innerWidth - 1, rect.left + rect.width / 2));
+          const y = Math.max(0, Math.min(innerHeight - 1, rect.top + rect.height / 2));
+          const hit = document.elementFromPoint(x, y);
+          const ancestors = [];
+          for (let node = button; node && ancestors.length < 6; node = node.parentElement) {
+            const s = getComputedStyle(node), r = node.getBoundingClientRect();
+            ancestors.push({ tag: node.tagName, id: node.id, className: String(node.className || ""), rect: { left:r.left, top:r.top, right:r.right, bottom:r.bottom, width:r.width, height:r.height }, display:s.display, visibility:s.visibility, pointerEvents:s.pointerEvents, zIndex:s.zIndex, position:s.position });
+          }
+          return { viewport:{width:innerWidth,height:innerHeight}, button:{rect:{left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom,width:rect.width,height:rect.height},disabled:button.disabled,display:style.display,visibility:style.visibility,pointerEvents:style.pointerEvents,position:style.position,zIndex:style.zIndex,mode:button.dataset.mode}, hit:{tag:hit?.tagName,id:hit?.id,className:String(hit?.className||"")}, ancestors, bodyClass:document.body.className, stageClass:document.querySelector(".stage")?.className };
+        });
+        console.error(`${viewport.name}: #decorate click failed; pageErrors=${pageErrors.join(" | ")}; consoleErrors=${consoleErrors.join(" | ")}; diagnostics=${JSON.stringify(diagnostics)}`);
+        await page.screenshot({ path:path.join(outputDir, viewport.name + "-decorate-click-failure.png"), fullPage:true }).catch(()=>{});
+        throw error;
+      }
       await page.locator(".house-resize-handle").first().waitFor({ state: "visible", timeout: 5000 });
       const buildUi = await page.evaluate(() => {
         const handles = [...document.querySelectorAll(".house-resize-handle")];
