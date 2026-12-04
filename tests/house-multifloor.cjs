@@ -35,6 +35,22 @@ test("legacy save migration preserves first-floor rooms and placed objects", () 
   assert.equal(state.placed.length, 2);
 });
 
+test("dragging a room wall expands the room and its floor slab together", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  const floor = house.floors[0];
+  const room = floor.rooms.find(item => item.legacySceneKey === "kitchen");
+  const slab = floor.floorSlabs.find(item => item.roomId === room.id);
+  const before = context.ArdayHouseEditor.roomRect(room);
+  const oldWidth = room.footprint.width;
+  const result = editor.moveWall(room.id, "right", before.maxX + 1.2);
+  assert.equal(result.ok, true);
+  assert.ok(Math.abs(room.footprint.width - (oldWidth + 1.2)) < .001);
+  assert.ok(Math.abs(slab.size[0] - room.footprint.width) < .001);
+  assert.ok(Math.abs(slab.center[0] - room.origin[0]) < .001);
+});
+
 test("second, third and additional floors are generated with linked rooms and valid elevations", () => {
   const state = createLegacyState();
   const house = context.ArdayHouseData.migrate(state);
