@@ -151,3 +151,25 @@ test("deleting a stair restores its upper floor slab and is undoable", () => {
   assert.equal(house.stairs.length, 0);
   assert.equal(editor.validate().ok, true);
 });
+
+
+test("free wall segments preserve chosen endpoints and reject crossing walls", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  const room = house.floors[0].rooms.find(item => item.id === "living");
+  const added = editor.addWallSegment(room.id, [0, -3.8], [0, 3.8]);
+  assert.equal(added.ok, true);
+  const custom = house.floors[0].walls.find(wall => wall.roomId === room.id && wall.side === "custom");
+  assert.ok(custom);
+  assert.deepEqual(Array.from(custom.segments[0].start), [0, -3.8]);
+  assert.deepEqual(Array.from(custom.segments[0].end), [0, 3.8]);
+  const crossing = editor.addWallSegment(room.id, [-2, 0], [2, 0]);
+  assert.equal(crossing.ok, false);
+  assert.match(crossing.reason, /交叉/);
+  assert.equal(house.floors[0].walls.filter(wall => wall.roomId === room.id && wall.side === "custom").length, 1);
+  assert.equal(editor.undo().ok, true);
+  assert.equal(house.floors[0].walls.some(wall => wall.roomId === room.id && wall.side === "custom"), false);
+  assert.equal(editor.redo().ok, true);
+  assert.equal(house.floors[0].walls.some(wall => wall.roomId === room.id && wall.side === "custom"), true);
+});
