@@ -266,7 +266,8 @@ test("room merge preserves custom walls from both adjacent rooms", () => {
   assert.equal(editor.createRoom("floor-1", "乙室", [6, 0, 0], 6, 6).ok, true);
   const second = house.floors[0].rooms.find(room => room.name === "乙室");
   assert.equal(editor.addWallSegment(second.id, [6, -2], [6, 2]).ok, true);
-  assert.equal(editor.mergeRooms(first.id, second.id).ok, true);
+  const merged = editor.mergeRooms(first.id, second.id);
+  assert.equal(merged.ok, true, merged.reason);
   const preserved = house.floors[0].walls.find(wall => wall.side === "custom" && wall.roomId === first.id);
   assert.ok(preserved);
   assert.deepEqual(Array.from(preserved.segments[0].start), [6, -2]);
