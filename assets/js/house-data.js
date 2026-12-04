@@ -67,7 +67,7 @@ function linkCeilingSurfaces(house){
   ceiling.renderSource=slab?'upper-floor-slab':'standalone-ceiling';
  }
 }
-function normalizeEditableHouse(house,placed){
+function normalizeEditableHouse(house,placed,previousVersion=VERSION){
  const floors=Array.isArray(house.floors)?house.floors:[];
  for(const floor of floors){
   floor.wallHeight=Number.isFinite(Number(floor.wallHeight))?Number(floor.wallHeight):4.8;
@@ -101,6 +101,7 @@ function normalizeEditableHouse(house,placed){
    if(!ceiling){ceiling={id:ceilingId,roomId:room.id};floor.ceilings.push(ceiling)}
    ceiling.roomId=room.id;ceiling.center=[ox,h-.02,oz];ceiling.size=[width,.12,depth];ceiling.displayMode='controlled-by-active-floor';
    const roomItems=placed.filter(item=>item&&item.room===room.id&&typeof item.id==='string');
+   if(previousVersion<3)for(const item of roomItems)if(item.wallSide&&Number.isFinite(Number(item.wallOffset)))item.wallOffset-=item.wallSide==='back'||item.wallSide==='front'?ox:oz;
    room.objectIds=roomItems.map(item=>item.id);
    for(const item of roomItems){
     if(!(item.isDoor||/门|窗/.test(String(item.name||''))))continue;
@@ -126,6 +127,7 @@ function migrate(state){
  if(!state||typeof state!=='object')throw new TypeError('Arday house migration requires a save-state object');
  const placed=Array.isArray(state.placed)?state.placed:[];
  const house=state.house&&typeof state.house==='object'?state.house:{};
+ const previousSchemaVersion=Number(house.schemaVersion)||1;
  const existingFloors=Array.isArray(house.floors)?house.floors:[];
  let floor=existingFloors.find(item=>item&&item.id==='floor-1');
  if(!floor){
@@ -187,7 +189,7 @@ function migrate(state){
  }
  for(const room of floor.rooms)room.openingIds=floor.openings.filter(opening=>opening&&opening.roomId===room.id).map(opening=>opening.id);
  house.floors=existingFloors;
- normalizeEditableHouse(house,placed);
+ normalizeEditableHouse(house,placed,previousSchemaVersion);
  house.schemaVersion=VERSION;
  house.coordinateSystem=house.coordinateSystem||'world-y-up';
  house.layoutMode=house.layoutMode||'legacy-overlaid';
