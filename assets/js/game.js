@@ -3020,13 +3020,14 @@ function initArday3D(){
    if(roomMode!=='hall'){
     const activeRoot=roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living;
     const canonicalRoots=new Set(roomSceneRoots.values());
-    const hasCanonicalActiveRoom=[...canonicalRoots].some(root=>root.userData.houseLegacySceneKey===roomMode&&root.userData.houseFloorId===activeFloorId&&root.visible);
+    const hasCanonicalActiveRoom=[...canonicalRoots].some(root=>root.userData.houseLegacySceneKey===roomMode&&root.userData.houseFloorId===activeFloorId);
     [...new Set([living,bedroom,kitchen,bathroom,...canonicalRoots])].forEach(g=>{
      // Legacy room roots still own windows and decorative fixtures, but their shell
      // geometry must stop rendering once the canonical room root exists.
      const isActiveLegacy=g===activeRoot&&!hasCanonicalActiveRoom;
      const isActiveBuildRoom=canonicalRoots.has(g)&&g.userData.houseLegacySceneKey===roomMode&&g.userData.houseFloorId===activeFloorId&&g.visible;
      const active=(isActiveLegacy||isActiveBuildRoom)&&window.ArdayHouseData.isFloorVisible(g.userData.houseFloorId,activeFloorId,floorDisplayMode);
+     g.children.forEach(node=>{if(node.userData?.architecturalTrim)node.visible=active});
      if(g.userData.floorMesh){const floorElevation=Number(s.house?.floors?.find(f=>f.id===g.userData.houseFloorId)?.elevation)||0,activeElevation=Number(s.house?.floors?.find(f=>f.id===activeFloorId)?.elevation)||0;g.userData.floorMesh.visible=active&&(floorDisplayMode!=='overview'||floorElevation<=activeElevation+.001);}
       if(g.userData.ceilingMesh)g.userData.ceilingMesh.visible=active&&decorating&&floorDisplayMode==='play'&&ceilingDisplayMode==='show';
      if(!g.userData.wallVisibilityRecords)return;
