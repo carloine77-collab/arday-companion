@@ -2698,7 +2698,7 @@ function initArday3D(){
    for(const hole of cutouts){
     const hx=Number(hole.center[0]),hz=Number(hole.center[1]),hw=Number(hole.size[0])/2,hd=Number(hole.size[1])/2,x0=Math.max(slab.minX,hx-hw),x1=Math.min(slab.maxX,hx+hw),z0=Math.max(slab.minZ,hz-hd),z1=Math.min(slab.maxZ,hz+hd);
     if(x1<=x0||z1<=z0)continue;
-    const add=(x,z,w,d)=>{if(w>.02&&d>.02)box(group,x,cy,z,w,thick,d,material)};
+    const add=(x,z,w,d)=>{if(w>.02&&d>.02)buildArchitecturalBox(group,{id:record.id,center:[x,cy,z],size:[w,thick,d]},material,role)};
     add(cx,(slab.minZ+z0)/2,sx,z0-slab.minZ);add(cx,(z1+slab.maxZ)/2,sx,slab.maxZ-z1);add((slab.minX+x0)/2,(z0+z1)/2,x0-slab.minX,z1-z0);add((x1+slab.maxX)/2,(z0+z1)/2,slab.maxX-x1,z1-z0);
    }
    group.userData.architecturalRole=role;group.userData.architecturalId=record.id||null;return group;
