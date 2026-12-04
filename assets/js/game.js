@@ -2694,7 +2694,7 @@ function initArday3D(){
     const mats=Array.isArray(object.material)?object.material:[object.material];
     const opaque=mats.every(material=>material&&!material.transparent&&(material.opacity??1)>=.98);
     object.castShadow=false;
-    object.receiveShadow=opaque&&object===room.userData.floorMesh;
+    let floorNode=object;while(floorNode&&floorNode!==room.userData.floorMesh)floorNode=floorNode.parent;object.receiveShadow=opaque&&floorNode===room.userData.floorMesh;
     if(object.userData.furnitureContactShadow){object.castShadow=false;object.receiveShadow=false}
    });
   }
@@ -3593,7 +3593,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
   }
   function applyFloorToRoom(root,id){
    if(!root?.userData?.floorMesh)return;
-   root.userData.floorMesh.material=finishMaterial(id||'buy-floor-oak-plank','floor');root.userData.floorMesh.material.needsUpdate=true;
+   const material=finishMaterial(id||'buy-floor-oak-plank','floor');root.userData.floorMesh.traverse(node=>{if(node.isMesh){node.material=material;node.material.needsUpdate=true}});
    root.userData.floorMesh.userData.floorFinish=id||'buy-floor-oak-plank';
   }
   function applyWallpaperToRoom(root,id){
