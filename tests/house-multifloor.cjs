@@ -599,7 +599,7 @@ test("scene interaction permissions are enforced by the active construction mode
  assert.match(dispatcher,/decorate:\{scene:handleFurnishingModePointerDown,pointermove:handleFurnishingModePointerMove,pointerup:handleFurnishingModePointerUp\}/);
 });
 
-test("build mode exposes only floor-level controls and furnishing dock is icon-only",()=>{
+test("build mode exposes floor-level controls, a persistent floor selector and an explicit room divider",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(game,/const buildActionTools=document\.createElement\('nav'\)/);
  assert.match(game,/buildActionTools\.append\(buildFloorSwitch\)/);
@@ -611,13 +611,15 @@ test("build mode exposes only floor-level controls and furnishing dock is icon-o
  assert.match(game,/decorateTools\.replaceChildren\(furnitureContextTools\)/);
  assert.match(game,/stage\.appendChild\(pendingPlacementTools\)/);
  assert.match(game,/background:'transparent'/);
- assert.match(game,/buildActionTools\.hidden=roomMode==='hall'\|\|\(constructionMode!=='build'&&\(s\.house\?\.floors\|\|\[\]\)\.length<2\)/);
+ assert.match(game,/buildActionTools\.hidden=!visible/);
+ assert.match(game,/floorDisplayButton\.hidden=false/);
  assert.match(game,/createFloorButton\.hidden=constructionMode!=='build'/);
- assert.match(game,/floorDisplayButton\.hidden=constructionMode!=='build'/);
+ assert.match(game,/wallCreationButton/);
+ assert.match(game,/houseEditor\?\.splitRoom\?\.\(state\.roomId,line\.axis,line\.coordinate\)/);
  assert.match(game,/refreshHouseFloorSurface\(affectedRoomIds\?\.\[0\]\|\|selectedFloorRoomId\)/);
  assert.match(game,/wallCreationDrag/);
  assert.match(game,/drawWallCreationPreview/);
- assert.match(game,/addWallSegment\?\.\(state\.roomId,start,end\)/);
+ assert.doesNotMatch(game,/addWallSegment\?\.\(state\.roomId,start,end\)/);
  assert.match(game,/roomFloorPolygons=\(floor\?\.floorSurfaces\|\|\[\]\)/);
 });
 
@@ -765,11 +767,11 @@ test("split-room operation creates two independently editable room footprints an
  const bounds=context.ArdayHouseEditor.roomRect(room),cut=(bounds.minX+bounds.maxX)/2,editor=context.ArdayHouseEditor.create(house,state.placed);
  const result=editor.splitRoom(room.id,"x",cut);
  assert.equal(result.ok,true,result.reason);
- const splitRooms=floor.rooms.filter(item=>item.roomStackId===room.roomStackId);
+ const updatedFloor=house.floors.find(item=>item.id===floor.id),splitRooms=updatedFloor.rooms.filter(item=>item.roomStackId===room.roomStackId);
  assert.equal(splitRooms.length,2);
  for(const item of splitRooms){
-  assert.ok((floor.floorSurfaces||[]).some(surface=>surface.roomId===item.id&&surface.polygon?.length>=3));
-  assert.ok((floor.ceilings||[]).some(ceiling=>ceiling.roomId===item.id));
+  assert.ok((updatedFloor.floorSurfaces||[]).some(surface=>surface.roomId===item.id&&surface.polygon?.length>=3));
+  assert.ok((updatedFloor.ceilings||[]).some(ceiling=>ceiling.roomId===item.id));
   const b=context.ArdayHouseEditor.roomRect(item);
   assert.ok(Math.abs((b.maxX-b.minX)-item.footprint.width)<.001);
  }
