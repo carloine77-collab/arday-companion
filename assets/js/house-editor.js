@@ -242,13 +242,13 @@ function create(house,placed=[],onCommit=()=>{}){
    if(Math.hypot(next[0]-old[0],next[1]-old[1])<EPS)return '移动距离太小';
    const previous=polygon[(vertexIndex+polygon.length-1)%polygon.length],following=polygon[(vertexIndex+1)%polygon.length];
    if(Math.hypot(next[0]-previous[0],next[1]-previous[1])<MIN_SPAN||Math.hypot(next[0]-following[0],next[1]-following[1])<MIN_SPAN)return '地板边长不能小于 '+MIN_SPAN;
-   let linked=0;
+   let linked=0;const delta=[next[0]-old[0],next[1]-old[1]],linkTolerance=.24;
    for(const segment of found.floor.wallSegments||[]){
     for(const key of ['start','end']){
-     const point=segment[key];if(Array.isArray(point)&&Math.hypot(finite(point[0])-old[0],finite(point[1])-old[1])<EPS){segment[key]=next.slice();linked++}
+     const point=segment[key];if(Array.isArray(point)&&Math.hypot(finite(point[0])-old[0],finite(point[1])-old[1])<=linkTolerance){segment[key]=[finite(point[0])+delta[0],finite(point[1])+delta[1]];linked++}
     }
    }
-   if(!linked)return '该地板顶点没有连接墙段，无法同步移动';
+   if(!linked)return '该地板顶点附近没有连接墙段，无法同步移动';
    polygon[vertexIndex]=next;
    const updated=window.ArdayHouseTopology?.updateFloorSurface(found.floor,surfaceId,polygon);
    return updated?.ok?true:(updated?.reason||'地板边界更新失败');
@@ -285,7 +285,7 @@ function create(house,placed=[],onCommit=()=>{}){
    const oldId=room.id,openingSides=new Map(floor.openings.filter(o=>o.roomId===oldId).map(o=>[o.id,openingWallSide(floor,o)])),second=clone(room);second.id=id('room');second.name=room.name+' 2';second.wallIds=[];second.openingIds=[];second.objectIds=[];second.floorSlabId=second.id+'-floor';second.ceilingId=second.id+'-ceiling';
    if(axis==='x'){room.footprint.width=cut-b.minX;room.origin[0]=(b.minX+cut)/2;second.footprint.width=b.maxX-cut;second.origin[0]=(cut+b.maxX)/2}
    else{room.footprint.depth=cut-b.minZ;room.origin[2]=(b.minZ+cut)/2;second.footprint.depth=b.maxZ-cut;second.origin[2]=(cut+b.maxZ)/2}
-   room.layoutMode='rectilinear';second.layoutMode='rectilinear';
+   room.layoutMode='rectilinear';second.layoutMode='rectilinear';delete room.topologyPolygon;delete room.topologyPolygons;delete second.topologyPolygon;delete second.topologyPolygons;
    floor.wallSegments=(floor.wallSegments||[]).filter(segment=>segment.roomId!==oldId);floor.floorSurfaces=(floor.floorSurfaces||[]).filter(surface=>surface.legacyRoomId!==oldId);floor.ceilings=(floor.ceilings||[]).filter(item=>item.roomId!==oldId);
    room.floorSlabId=oldId+'-floor';room.ceilingId=oldId+'-ceiling';floor.rooms.push(second);
    seedCanonicalRoomGeometry(floor,room,roomRect(room));seedCanonicalRoomGeometry(floor,second,roomRect(second),axis==='x'?'left':'back');
