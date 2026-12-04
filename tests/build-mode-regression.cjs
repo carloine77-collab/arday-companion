@@ -28,7 +28,7 @@ test("window daylight does not use an additive plane hovering over the floor", (
 });
 
 test("floor slab cutout pieces retain the architectural floor role", () => {
-  assert.match(game, /const add=\\(x,z,w,d\\)=>\\{if\\(w>\\.02&&d>\\.02\\)buildArchitecturalBox\\(group,\\{id:record\\.id,center:\\[x,cy,z\\],size:\\[w,thick,d\\]\\},material,role\\)\\}/);
+  assert.match(game, /const add=\(x,z,w,d\)=>\{if\(w>\.02&&d>\.02\)buildArchitecturalBox\(group,\{id:record\.id,center:\[x,cy,z\],size:\[w,thick,d\]\},material,role\)\}/);
 });
  
 test("floor finish is applied to slab child meshes, not the non-rendering group", () => {
