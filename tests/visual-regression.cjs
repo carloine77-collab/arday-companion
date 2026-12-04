@@ -157,6 +157,11 @@ const viewports = [
         await page.getByRole("button", { name: "绘制墙段" }).click();
       }
       await page.locator('[data-build-tab="floors"]').click();
+      const addFloorButton = page.getByRole("button", { name: "增建楼层" });
+      if (await addFloorButton.count()) await addFloorButton.click();
+      const deleteFloorButton = page.locator("#deleteActiveFloorButton");
+      if (await deleteFloorButton.count()) await deleteFloorButton.click();
+      if (await page.getByRole("button", { name: "2层" }).count()) problems.push("newly created floor was not removed by the floor deletion control");
       const fitButton = page.getByRole("button", { name: "适应房屋" });
       if (await fitButton.count()) await fitButton.click();
       await page.screenshot({

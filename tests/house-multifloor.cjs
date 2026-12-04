@@ -263,3 +263,54 @@ test("wall endpoint inputs reject blank numeric values instead of coercing them 
   assert.match(result.reason, /有效数字/);
   assert.equal(house.floors[0].walls.some(wall => wall.side === "custom"), false);
 });
+
+
+test("floor deletion is top-down, guarded, and undoable", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  assert.equal(editor.createFloor("floor-1").ok, true);
+  const second = house.floors.find(floor => floor.name === "2层");
+  assert.equal(editor.createFloor(second.id).ok, true);
+  const third = house.floors.find(floor => floor.name === "3层");
+  assert.equal(editor.deleteFloor(second.id).ok, false);
+  assert.equal(editor.deleteFloor(third.id).ok, true);
+  assert.equal(house.floors.some(floor => floor.id === third.id), false);
+  assert.equal(editor.undo().ok, true);
+  assert.equal(house.floors.some(floor => floor.id === third.id), true);
+  assert.equal(editor.redo().ok, true);
+  assert.equal(house.floors.some(floor => floor.id === third.id), false);
+  assert.equal(editor.validate().ok, true);
+});
+
+test("floor deletion refuses to orphan placed furniture or connected stairs", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  assert.equal(editor.createFloor("floor-1").ok, true);
+  const second = house.floors.find(floor => floor.name === "2层");
+  state.placed.push({ id: "upper-sofa", name: "沙发", room: second.rooms[0].id, x: 7, y: 0, z: 0 });
+  assert.equal(editor.deleteFloor(second.id).ok, false);
+  state.placed.pop();
+  assert.equal(editor.createStaircase("floor-1", "living", [0, 0, 0], 1.2, 3.6).ok, true);
+  assert.equal(editor.deleteFloor(second.id).ok, false);
+  const stairId = house.stairs[0].id;
+  assert.equal(editor.deleteStaircase(stairId).ok, true);
+  assert.equal(editor.deleteFloor(second.id).ok, true);
+  assert.equal(house.floors.length, 1);
+  assert.equal(editor.validate().ok, true);
+});
+
+test("house supports up to eight floors and rejects a ninth", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  let topId = "floor-1";
+  for (let count = 2; count <= 8; count++) {
+    assert.equal(editor.createFloor(topId).ok, true);
+    topId = house.floors.find(floor => floor.name === count + "层").id;
+  }
+  assert.equal(house.floors.length, 8);
+  assert.equal(editor.createFloor(topId).ok, false);
+  assert.equal(editor.validate().ok, true);
+});

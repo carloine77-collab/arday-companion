@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const EPS=1e-4, MIN_SPAN=.6, GRID=.3;
+const EPS=1e-4, MIN_SPAN=.6, GRID=.3, MAX_FLOORS=8;
 const clone=value=>JSON.parse(JSON.stringify(value));
 const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
 const id=(prefix)=>prefix+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
@@ -305,7 +305,7 @@ function create(house,placed=[],onCommit=()=>{}){
  function createFloor(sourceFloorId=null,name=null){
   return commit('create-floor',(h)=>{
    const floors=Array.isArray(h.floors)?h.floors:[];
-   if(floors.length>=3)return '当前最多支持三层';
+   if(floors.length>=MAX_FLOORS)return '当前最多支持八层';
    const source=findFloor(h,sourceFloorId)||floors.slice().sort((a,b)=>finite(b.elevation)-finite(a.elevation))[0];
    if(!source)return '找不到可复制的楼层';
    const top=floors.slice().sort((a,b)=>finite(b.elevation)-finite(a.elevation))[0],height=finite(top.wallHeight,4.8);
@@ -316,6 +316,22 @@ function create(house,placed=[],onCommit=()=>{}){
     room.layoutMode=old.layoutMode==='isolated-overlay'?'isolated-overlay':'rectilinear';
    });
    h.floors=floors;window.ArdayHouseData?.linkCeilingSurfaces?.(h);return true;
+  });
+ }
+ function deleteFloor(floorId){
+  return commit('delete-floor',(h,p)=>{
+   const floors=Array.isArray(h.floors)?h.floors:[],target=findFloor(h,floorId);
+   if(floors.length<=1)return '住宅至少保留一层';
+   if(!target)return '找不到要拆除的楼层';
+   const top=floors.slice().sort((a,b)=>finite(b.elevation)-finite(a.elevation))[0];
+   if(top?.id!==floorId)return '请从最高楼层开始拆除，避免改变其他楼层的高度关系';
+   const roomIds=new Set((target.rooms||[]).map(room=>room.id));
+   if(p.some(item=>roomIds.has(item.room)))return '请先移走或回收本层家具';
+   if((h.stairs||[]).some(stair=>stair.lowerFloorId===floorId||stair.upperFloorId===floorId))return '请先拆除连接本层的楼梯';
+   h.floors=floors.filter(floor=>floor.id!==floorId);
+   h.objects=(h.objects||[]).filter(item=>!roomIds.has(item.roomId));
+   window.ArdayHouseData?.linkCeilingSurfaces?.(h);
+   return true;
   });
  }
  function createStaircase(lowerFloorId,lowerRoomId,origin,width=1.2,run=3.6,direction=0){
@@ -424,7 +440,7 @@ function create(house,placed=[],onCommit=()=>{}){
  function cancelGroup(){if(!groupStart)return {ok:false};const snapshot=groupStart;groupStart=null;restoring=true;applySnapshot(snapshot);restoring=false;return {ok:true}}
  function undo(){if(!history.length)return {ok:false,reason:'没有可撤销的操作'};const current={house:clone(house),placed:clone(placed)},previous=history.pop();future.push(current);restoring=true;applySnapshot(previous);restoring=false;return {ok:true}}
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
- return {resizeEdge,moveWall,moveOpening,moveObject,addWallSegment,updateWallSegment,deleteWallSegment,createRoom,createFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
+ return {resizeEdge,moveWall,moveOpening,moveObject,addWallSegment,updateWallSegment,deleteWallSegment,createRoom,createFloor,deleteFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
 }
 window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,grid:GRID};
 })();
