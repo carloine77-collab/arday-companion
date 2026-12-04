@@ -409,7 +409,7 @@ function openTab(name,force=false){
     s.inventory.splice(index,1);
     const placeHandler=arday3D?.placeOwnedFurniture;
     if(!placeHandler||!placeHandler(entity)){s.inventory.splice(index,0,entity);save();if(!isStair)toast('当前场景无法放置这件家具');else if(!placeHandler)toast('3D 场景尚未就绪，楼梯仍在背包中');return}
-    addEvent('你摆放了一件家具',item+'已放进当前房间。','player-action');save();saySystem('把'+item+'放进房间吧。');if(isStair){$('drawer').classList.remove('open');return}openTab('物品',true);return;
+    if(isStair){save();$('drawer').classList.remove('open');return}addEvent('你摆放了一件家具',item+'已放进当前房间。','player-action');save();saySystem('把'+item+'放进房间吧。');openTab('物品',true);return;
    }
    if(id==='kitchen'){openKitchenPanel(false);return}
    if(id.startsWith('exchange-dungeon-')){toast('战斗物资不再通过商店兑换');return}
@@ -2972,6 +2972,7 @@ function initArday3D(){
      const materials=root.userData.stairMaterials||(root.userData.stairMaterials={tread:M(0x9b7857),riser:M(0x73563f),rail:M(0x5d5147)}),{tread,riser,rail}=materials;
      for(let i=0;i<n;i++){const y=rise*(i+.5)/n,z=run/2-run*(i+.5)/n,d=run/n*1.18;box(root,0,y,z,w,.11,d,tread);box(root,0,y-.075,z-d*.43,w,.15,.08,riser)}
      for(const side of [-1,1]){const x=side*(w/2+.055);box(root,x,rise/2+.48,0,.07,rise+.96,.07,rail);for(let i=0;i<=n;i++){const y=rise*i/n,z=run/2-run*i/n;box(root,x,y+.42,z,.055,.84,.055,rail)}}
+     root.traverse(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false}});
      const a=lower?.rooms?.find(x=>x.id===stair.lowerRoomId),b=upper?.rooms?.find(x=>x.id===stair.upperRoomId),activeRoom=getActiveHouseRoomRecord(),activeKey=activeRoom?.roomStackId||activeRoom?.id,related=floorDisplayMode==='overview'?((a?.roomStackId||a?.id)===activeKey||(b?.roomStackId||b?.id)===activeKey):(a?.id===activeRoom?.id||b?.id===activeRoom?.id);
      root.visible=!!related&&(floorDisplayMode==='overview'||activeFloorId===stair.lowerFloorId||activeFloorId===stair.upperFloorId);
     }
@@ -3283,7 +3284,7 @@ function initArday3D(){
    openFurnitureActions,openKitchenPanel,document,addWindowSun,addWindowView,addOpenCasementWindow,addWindowDressing,toast
   });
   function disposeFurnitureResources(root){
-   if(!root)return;
+   if(!root)return;invalidateShadowMap();
    const geometries=new Set(),materials=new Set();
    root.traverse(object=>{
     if(object.geometry&&!geometries.has(object.geometry)){geometries.add(object.geometry);object.geometry.dispose?.()}
@@ -3911,7 +3912,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
     if(floorHit&&floorRoot&&(!wallMesh||pendingStairPlacement)){
      if(!wallCreationToolActive)buildSelectionMode='floor';
      selectedCustomWall=null;activeBuildRoomId=floorRoot.userData.houseRoomId;selectedFloorRoomId=floorRoot.userData.houseRoomId;selectedFloorSurfaceId=floorSurfaceId;selectedFloorSlabSelected=true;
-     selectFurniture(null);updateResizeHandles();advanceEditTutorial('build-floor-selected');if(pendingStairPlacement){const floor=s.house.floors.find(item=>item.rooms?.some(room=>room.id===floorRoot.userData.houseRoomId)),room=floor?.rooms?.find(item=>item.id===floorRoot.userData.houseRoomId);if(!floor||!room){toast('当前楼层没有可放置楼梯的房间');e.preventDefault();return true}const point=constructionGridCenterPoint(floorRoot.userData.houseRoomId,[floorHit.point.x,floorHit.point.z]),result=arday3D?.houseEditor?.createStaircase?.(floor.id,room.id,[point[0],0,point[1]],1.2,3.6,0);if(!result?.ok){toast(result?.reason||'楼梯放置失败');e.preventDefault();return true}const entity=pendingStairPlacement.entity;s.inventory=s.inventory.filter(item=>item.id!==entity.id);pendingStairPlacement=null;save();renderFloorButtons();updateResizeHandles();toast('楼梯已放置');e.preventDefault();return true}if(wallCreationToolActive){const floor=s.house.floors.find(item=>item.rooms?.some(room=>room.id===floorRoot.userData.houseRoomId)),plane=new T.Plane(new T.Vector3(0,1,0),-Number(floorRoot.position.y||0));wallCreationDrag={pointerId:e.pointerId,roomId:floorRoot.userData.houseRoomId,root:floorRoot,plane,startPoint:floorHit.point.clone(),lastPoint:floorHit.point.clone(),startX:e.clientX,startY:e.clientY,moved:false};gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return true}e.preventDefault();return true;
+     selectFurniture(null);updateResizeHandles();advanceEditTutorial('build-floor-selected');if(pendingStairPlacement){const floor=s.house.floors.find(item=>item.rooms?.some(room=>room.id===floorRoot.userData.houseRoomId)),room=floor?.rooms?.find(item=>item.id===floorRoot.userData.houseRoomId);if(!floor||!room){toast('当前楼层没有可放置楼梯的房间');e.preventDefault();return true}const point=constructionGridCenterPoint(floorRoot.userData.houseRoomId,[floorHit.point.x,floorHit.point.z]),result=arday3D?.houseEditor?.createStaircase?.(floor.id,room.id,[point[0],0,point[1]],1.2,3.6,0);if(!result?.ok){toast(result?.reason||'楼梯放置失败');e.preventDefault();return true}const entity=pendingStairPlacement.entity;s.inventory=s.inventory.filter(item=>item.id!==entity.id);pendingStairPlacement=null;addEvent('你安装了一架室内楼梯','楼梯已连接当前楼层与上层。','player-action');save();renderFloorButtons();updateResizeHandles();toast('楼梯已放置');e.preventDefault();return true}if(wallCreationToolActive){const floor=s.house.floors.find(item=>item.rooms?.some(room=>room.id===floorRoot.userData.houseRoomId)),plane=new T.Plane(new T.Vector3(0,1,0),-Number(floorRoot.position.y||0));wallCreationDrag={pointerId:e.pointerId,roomId:floorRoot.userData.houseRoomId,root:floorRoot,plane,startPoint:floorHit.point.clone(),lastPoint:floorHit.point.clone(),startX:e.clientX,startY:e.clientY,moved:false};gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return true}e.preventDefault();return true;
     }
 if(wallMesh&&wallRecord){
      buildSelectionMode='wall';wallCreationToolActive=false;wallCreationButton?.setAttribute('aria-pressed','false');
