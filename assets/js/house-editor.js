@@ -180,7 +180,7 @@ function create(house,placed=[],onCommit=()=>{}){
    const found=findRoom(h,roomId);if(!found)return '找不到墙体所属房间';
    const {floor,room}=found,b=roomRect(room),raw=[start?.[0],start?.[1],end?.[0],end?.[1]];
    if(raw.some(value=>value==null||String(value).trim()===''||!Number.isFinite(Number(value))))return '墙段起止点必须是有效数字';
-   const [x1,z1,x2,z2]=[snapToModule(raw[0],b.minX),snapToModule(raw[1],b.minZ),snapToModule(raw[2],b.minX),snapToModule(raw[3],b.minZ)],dx=x2-x1,dz=z2-z1,length=Math.hypot(dx,dz),wallHeight=Math.max(1,Math.min(finite(floor.wallHeight,4.8),finite(height,4.8))),wallThickness=Math.max(.08,Math.min(.4,finite(thickness,.2)));
+   const gridSurface=floor.floorSurfaces?.find(item=>item.roomId===roomId&&!item.suppressedByUser),gridPolygon=gridSurface?.polygon||[],gridOrigin=gridPolygon.length?{minX:Math.min(...gridPolygon.map(point=>finite(point[0]))),minZ:Math.min(...gridPolygon.map(point=>finite(point[1])))}:{minX:b.minX,minZ:b.minZ},[x1,z1,x2,z2]=[snapToModule(raw[0],gridOrigin.minX),snapToModule(raw[1],gridOrigin.minZ),snapToModule(raw[2],gridOrigin.minX),snapToModule(raw[3],gridOrigin.minZ)],dx=x2-x1,dz=z2-z1,length=Math.hypot(dx,dz),wallHeight=Math.max(1,Math.min(finite(floor.wallHeight,4.8),finite(height,4.8))),wallThickness=Math.max(.08,Math.min(.4,finite(thickness,.2)));
    if(length<.3)return '墙段长度至少为 0.3';
    if([x1,z1,x2,z2].some(v=>!Number.isFinite(v))||[x1,x2].some(x=>x<b.minX-EPS||x>b.maxX+EPS)||[z1,z2].some(z=>z<b.minZ-EPS||z>b.maxZ+EPS))return '墙段起止点必须位于当前房间范围内';
    for(const item of p.filter(item=>item.room===roomId)){
@@ -209,7 +209,7 @@ function create(house,placed=[],onCommit=()=>{}){
   return commit('update-wall-segment',(h,p)=>{
    let floor=null,room=null;for(const candidate of h.floors||[]){const segment=(candidate.wallSegments||[]).find(item=>item.sourceWallId===wallId||item.id===wallId||item.sourceSegmentId===wallId);if(segment){floor=candidate;room=candidate.rooms?.find(item=>item.id===segment.roomId)||null;break}}
    if(!floor)return '找不到自定义墙段';const values=[start?.[0],start?.[1],end?.[0],end?.[1]];if(values.some(value=>value==null||String(value).trim()===''||!Number.isFinite(Number(value))))return '墙段起止点必须是有效数字';
-   const bounds=room?roomRect(room):{minX:0,minZ:0},[x1,z1,x2,z2]=[snapToModule(values[0],bounds.minX),snapToModule(values[1],bounds.minZ),snapToModule(values[2],bounds.minX),snapToModule(values[3],bounds.minZ)];if(Math.hypot(x2-x1,z2-z1)<.3)return '墙段长度至少为 0.3';
+   const bounds=room?roomRect(room):{minX:0,minZ:0},gridSurface=floor.floorSurfaces?.find(item=>item.roomId===room?.id&&!item.suppressedByUser),gridPolygon=gridSurface?.polygon||[],gridOrigin=gridPolygon.length?{minX:Math.min(...gridPolygon.map(point=>finite(point[0]))),minZ:Math.min(...gridPolygon.map(point=>finite(point[1])))}:bounds,[x1,z1,x2,z2]=[snapToModule(values[0],gridOrigin.minX),snapToModule(values[1],gridOrigin.minZ),snapToModule(values[2],gridOrigin.minX),snapToModule(values[3],gridOrigin.minZ)];if(Math.hypot(x2-x1,z2-z1)<.3)return '墙段长度至少为 0.3';
    if(room){const bounds=roomRect(room);if([x1,x2].some(x=>x<bounds.minX-EPS||x>bounds.maxX+EPS)||[z1,z2].some(z=>z<bounds.minZ-EPS||z>bounds.maxZ+EPS))return '墙段起止点必须位于房间范围内'}
    const members=(floor.wallSegments||[]).filter(item=>item.sourceWallId===wallId||item.sourceSegmentId===wallId||item.id===wallId);if(!members.length)return '墙段几何数据不存在';
    const original=members[0],thickness=finite(original.thickness,.2),halfThickness=thickness/2;
@@ -264,7 +264,7 @@ function create(house,placed=[],onCommit=()=>{}){
    const surface=found.floor.floorSurfaces?.find(item=>item.id===surfaceId&&!item.suppressedByUser);if(!surface)return '找不到地板区域';
    const polygon=surface.polygon?.map(point=>point.slice());if(!polygon||!Number.isInteger(vertexIndex)||vertexIndex<0||vertexIndex>=polygon.length)return '地板顶点无效';
    if(!Array.isArray(worldPoint)||!Number.isFinite(Number(worldPoint[0]))||!Number.isFinite(Number(worldPoint[1])))return '地板顶点坐标无效';
-   const step=FLOOR_MODULE_GRID,bounds=roomRect(found.room),old=polygon[vertexIndex],next=[snapToModule(worldPoint[0],bounds.minX),snapToModule(worldPoint[1],bounds.minZ)];
+   const step=FLOOR_MODULE_GRID,origin={minX:Math.min(...polygon.map(point=>finite(point[0]))),minZ:Math.min(...polygon.map(point=>finite(point[1])))},old=polygon[vertexIndex],next=[snapToModule(worldPoint[0],origin.minX),snapToModule(worldPoint[1],origin.minZ)];
    if(Math.hypot(next[0]-old[0],next[1]-old[1])<EPS)return '移动距离太小';
    const previous=polygon[(vertexIndex+polygon.length-1)%polygon.length],following=polygon[(vertexIndex+1)%polygon.length];
    if(Math.hypot(next[0]-previous[0],next[1]-previous[1])<MIN_SPAN||Math.hypot(next[0]-following[0],next[1]-following[1])<MIN_SPAN)return '地板边长不能小于 '+MIN_SPAN;
