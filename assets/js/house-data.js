@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const VERSION=2;
+const VERSION=3;
 const ROOM_SPECS=[
  {id:'living',name:'客厅',wallColor:0xd5d1c9,floorColor:0xc4a783},
  {id:'bedroom',name:'卧室',wallColor:0xd0d1d0,floorColor:0xb99b83},
@@ -67,6 +67,61 @@ function linkCeilingSurfaces(house){
   ceiling.renderSource=slab?'upper-floor-slab':'standalone-ceiling';
  }
 }
+function normalizeEditableHouse(house,placed){
+ const floors=Array.isArray(house.floors)?house.floors:[];
+ for(const floor of floors){
+  floor.wallHeight=Number.isFinite(Number(floor.wallHeight))?Number(floor.wallHeight):4.8;
+  floor.rooms=Array.isArray(floor.rooms)?floor.rooms:[];
+  floor.walls=Array.isArray(floor.walls)?floor.walls:[];
+  floor.floorSlabs=Array.isArray(floor.floorSlabs)?floor.floorSlabs:[];
+  floor.ceilings=Array.isArray(floor.ceilings)?floor.ceilings:[];
+  floor.openings=Array.isArray(floor.openings)?floor.openings:[];
+  for(const room of floor.rooms){
+   room.floorId=room.floorId||floor.id;
+   room.origin=Array.isArray(room.origin)?[Number(room.origin[0])||0,0,Number(room.origin[2])||0]:[0,0,0];
+   room.footprint=room.footprint&&typeof room.footprint==='object'?room.footprint:{width:10.8,depth:8.4};
+   const width=Math.max(.6,Number(room.footprint.width)||10.8),depth=Math.max(.6,Number(room.footprint.depth)||8.4),ox=room.origin[0],oz=room.origin[2],minX=ox-width/2,maxX=ox+width/2,minZ=oz-depth/2,maxZ=oz+depth/2,h=floor.wallHeight;
+   room.footprint={width,depth};room.bounds={minX:-width/2,maxX:width/2,minZ:-depth/2,maxZ:depth/2};
+   room.wallIds=Array.isArray(room.wallIds)?room.wallIds:[];
+   room.openingIds=[];room.objectIds=[];
+   const specs={back:{center:[ox,h/2,minZ+.12],size:[width,h,.2]},front:{center:[ox,h/2,maxZ-.12],size:[width,h,.2]},left:{center:[minX+.1,h/2,oz],size:[.2,h,Math.max(.1,depth-.24)]},right:{center:[maxX-.1,h/2,oz],size:[.2,h,Math.max(.1,depth-.24)]}};
+   for(const side of ['back','front','left','right']){
+    let wall=floor.walls.find(item=>item.roomId===room.id&&item.side===side)||floor.walls.find(item=>item.id===room.id+'-wall-'+side);
+    if(!wall){wall={id:room.id+'-wall-'+side,roomId:room.id,side};floor.walls.push(wall)}
+    wall.roomId=room.id;wall.side=side;wall.center=specs[side].center;wall.size=specs[side].size;wall.segmentMode='generated';wall.segments=[];
+    if(!room.wallIds.includes(wall.id))room.wallIds.push(wall.id);
+   }
+   room.wallIds=room.wallIds.filter(id=>floor.walls.some(w=>w.id===id&&w.roomId===room.id));
+   const slabId=room.floorSlabId||room.id+'-floor';room.floorSlabId=slabId;
+   let slab=floor.floorSlabs.find(item=>item.id===slabId||item.roomId===room.id);
+   if(!slab){slab={id:slabId,roomId:room.id};floor.floorSlabs.push(slab)}
+   slab.roomId=room.id;slab.center=[ox,-.14,oz];slab.size=[width,.28,depth];slab.structuralRole='inter-floor-slab';
+   const ceilingId=room.ceilingId||room.id+'-ceiling';room.ceilingId=ceilingId;
+   let ceiling=floor.ceilings.find(item=>item.id===ceilingId||item.roomId===room.id);
+   if(!ceiling){ceiling={id:ceilingId,roomId:room.id};floor.ceilings.push(ceiling)}
+   ceiling.roomId=room.id;ceiling.center=[ox,h-.02,oz];ceiling.size=[width,.12,depth];ceiling.displayMode='controlled-by-active-floor';
+   const roomItems=placed.filter(item=>item&&item.room===room.id&&typeof item.id==='string');
+   room.objectIds=roomItems.map(item=>item.id);
+   for(const item of roomItems){
+    if(!(item.isDoor||/门|窗/.test(String(item.name||''))))continue;
+    const side=inferWall(item);if(!side)continue;
+    const openingId='opening-'+item.id,wall=floor.walls.find(w=>w.roomId===room.id&&w.side===side);
+    let opening=floor.openings.find(x=>x.id===openingId||x.sourceObjectId===item.id);
+    if(!opening){opening={id:openingId,sourceObjectId:item.id};floor.openings.push(opening)}
+    opening.roomId=room.id;opening.wallId=wall.id;opening.kind=item.isDoor||/门/.test(String(item.name||''))?'door':'window';
+    opening.width=Number(opening.width)||Number(item.width)||(opening.kind==='door'?1.24:2.1);opening.height=Number(opening.height)||(opening.kind==='door'?2.1:1.85);
+    opening.offset=Number.isFinite(Number(item.wallOffset))?Number(item.wallOffset):(side==='back'||side==='front'?Number(item.x||0)-ox:Number(item.z||0)-oz);
+    opening.sillHeight=Math.max(0,Number(item.y)||0);opening.cutsWall=opening.cutsWall===true;
+    room.openingIds.push(opening.id);
+   }
+   for(const opening of floor.openings.filter(item=>item&&item.roomId===room.id))if(!room.openingIds.includes(opening.id))room.openingIds.push(opening.id);
+  }
+  const ids=new Set(floor.rooms.map(room=>room.id));
+  floor.openings=floor.openings.filter(opening=>opening&&ids.has(opening.roomId));
+  floor.objects=placed.filter(item=>item&&ids.has(item.room)&&typeof item.id==='string').map(item=>({id:item.id,roomId:item.room,kind:item.kind||'furniture'}));
+ }
+ house.objects=placed.filter(item=>item&&typeof item.id==='string'&&floors.some(f=>f.rooms.some(room=>room.id===item.room))).map(item=>({id:item.id,roomId:item.room,kind:item.kind||'furniture'}));
+}
 function migrate(state){
  if(!state||typeof state!=='object')throw new TypeError('Arday house migration requires a save-state object');
  const placed=Array.isArray(state.placed)?state.placed:[];
@@ -131,13 +186,13 @@ function migrate(state){
   }
  }
  for(const room of floor.rooms)room.openingIds=floor.openings.filter(opening=>opening&&opening.roomId===room.id).map(opening=>opening.id);
- floor.objects=placed.filter(item=>item&&typeof item.id==='string'&&validRoom(item.room)).map(item=>({id:item.id,roomId:item.room,kind:item.kind||'furniture'}));
+ normalizeEditableHouse(house,placed);
  house.schemaVersion=VERSION;
  house.coordinateSystem=house.coordinateSystem||'world-y-up';
  house.layoutMode=house.layoutMode||'legacy-overlaid';
  house.floors=existingFloors;
  linkCeilingSurfaces(house);
- house.migration={...(house.migration||{}),legacyRoomsImported:true,sourceSaveVersion:'arday-save-v2'};
+ house.migration={...(house.migration||{}),legacyRoomsImported:true,editableHouseGeometryV3:true,sourceSaveVersion:'arday-save-v2'};
  state.house=house;
  return house;
 }
