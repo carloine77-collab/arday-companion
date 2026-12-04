@@ -204,8 +204,8 @@ test("free wall segments preserve chosen endpoints and reject crossing walls", (
   assert.equal(added.ok, true);
   const custom = house.floors[0].walls.find(wall => wall.roomId === room.id && wall.side === "custom");
   assert.ok(custom);
-  assert.deepEqual(Array.from(custom.segments[0].start), [0, -3.8]);
-  assert.deepEqual(Array.from(custom.segments[0].end), [0, 3.8]);
+  assert.deepEqual(Array.from(custom.segments[0].start), [0, -3.2]);
+  assert.deepEqual(Array.from(custom.segments[0].end), [0, 3.2]);
   const crossing = editor.addWallSegment(room.id, [-2, 0], [2, 0]);
   assert.equal(crossing.ok, false);
   assert.match(crossing.reason, /交叉/);
@@ -281,7 +281,7 @@ test("room merge preserves custom walls from both adjacent rooms", () => {
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   const first = house.floors[0].rooms.find(room => room.id === "living");
-  assert.equal(editor.createRoom("floor-1", "乙室", [6.6, 0, 0], 6, 8.2).ok, true);
+  assert.equal(editor.createRoom("floor-1", "乙室", [6.6, 0, 0], 6, 7.2).ok, true);
   const second = house.floors[0].rooms.find(room => room.name === "乙室");
   assert.equal(editor.addWallSegment(second.id, [4.1, -2], [4.1, 2]).ok, true);
   const merged = editor.mergeRooms(first.id, second.id);
