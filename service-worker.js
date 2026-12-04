@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v453-wall-topology1";
+const CACHE_NAME = "arday-shell-v454-wall-culling1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -52,7 +52,7 @@ const APP_SHELL = [
   "./assets/js/house-data.js?v=20261204-wall-openings1",
   "./assets/js/house-editor.js?v=20261204-wall-bind1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261204-wall-openings1",
+  "./assets/js/game.js?v=20261204-wall-culling1",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
