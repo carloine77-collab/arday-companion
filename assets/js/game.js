@@ -4348,38 +4348,22 @@ if(moving)phase+=dt*9;
   [buildUndoButton,buildRedoButton].forEach((button,index)=>{button.type='button';button.textContent=index?'重做':'撤销';button.setAttribute('aria-label',index?'重做上一步建造操作':'撤销上一步建造操作');Object.assign(button.style,{border:'0',borderRadius:'10px',padding:'8px 11px',fontFamily:'inherit',fontSize:'12px',fontWeight:'600',background:'#e4d8c7',color:'#554839',cursor:'pointer',touchAction:'manipulation'})});
   buildUndoButton.onclick=()=>{const result=arday3D.houseEditor.undo();if(!result.ok)toast(result.reason)};
   buildRedoButton.onclick=()=>{const result=arday3D.houseEditor.redo();if(!result.ok)toast(result.reason)};
-  const floorTools=document.createElement('div');floorTools.className='house-floor-tools';Object.assign(floorTools.style,{display:'flex',gap:'4px',alignItems:'center',flexWrap:'wrap'});
+  const floorTools=document.createElement('select');floorTools.className='house-floor-tools';
+  floorTools.setAttribute('aria-label','当前楼层');
+  Object.assign(floorTools.style,{height:'34px',minWidth:'84px',maxWidth:'112px',border:'1px solid #d8c5ad',borderRadius:'9px',padding:'0 8px',fontFamily:'inherit',fontSize:'12px',background:'#f5ead9',color:'#554839'});
   let activeBuildRoomId=null;
   const renderFloorButtons=()=>{
    floorTools.replaceChildren();
    const orderedFloors=(s.house?.floors||[]).slice().sort((a,b)=>Number(a.elevation)-Number(b.elevation));
    orderedFloors.forEach((floor,index)=>{
-    const button=document.createElement('button');button.type='button';button.textContent=floor.name||((index+1)+'层');
-    Object.assign(button.style,{border:'0',borderRadius:'9px',padding:'7px 10px',fontFamily:'inherit',fontSize:'11px',background:floor.id===activeFloorId?'#8d6d52':'#e4d8c7',color:floor.id===activeFloorId?'#fff':'#554839',touchAction:'manipulation'});
-    button.onclick=()=>{if(setActiveFloor(floor.id)){activeBuildRoomId=s.house.floors.find(item=>item.id===floor.id)?.rooms?.find(room=>room.legacySceneKey===roomMode||room.id===roomMode)?.id||s.house.floors.find(item=>item.id===floor.id)?.rooms?.[0]?.id||null;renderFloorButtons()}};
-    floorTools.append(button);
+    const option=document.createElement('option');option.value=floor.id;option.textContent=floor.name||((index+1)+'层');floorTools.append(option);
    });
-   const topFloor=orderedFloors[orderedFloors.length-1];
-   if(orderedFloors.length>1){
-    const remove=document.createElement('button');remove.id='deleteActiveFloorButton';remove.type='button';remove.textContent='拆除本层';
-    remove.disabled=topFloor?.id!==activeFloorId;remove.title=remove.disabled?'请先切换到最高楼层':'拆除最高楼层；本层家具和楼梯必须先处理';
-    remove.onclick=()=>{const result=arday3D.houseEditor.deleteFloor(activeFloorId);if(!result.ok){toast(result.reason);return}const next=s.house.floors.slice().sort((a,b)=>Number(a.elevation)-Number(b.elevation)).at(-1);if(next)setActiveFloor(next.id);renderFloorButtons();toast('最高楼层已拆除')};
-    floorTools.append(remove);
-   }
+   floorTools.value=activeFloorId;
    const currentFloor=s.house?.floors?.find(floor=>floor.id===activeFloorId),rooms=currentFloor?.rooms||[];
    const preferred=rooms.find(room=>room.id===activeBuildRoomId)||rooms.find(room=>room.legacySceneKey===roomMode||room.id===roomMode)||rooms[0];
    activeBuildRoomId=preferred?.id||null;
-   (s.house?.stairs||[]).forEach(stair=>{
-    if(stair.lowerFloorId===activeFloorId){const button=document.createElement('button');button.type='button';button.textContent='上楼 ↑';button.onclick=()=>{if(arday3D.climbStair(stair.id,'up'))renderFloorButtons()};floorTools.append(button)}
-    if(stair.upperFloorId===activeFloorId){const button=document.createElement('button');button.type='button';button.textContent='下楼 ↓';button.onclick=()=>{if(arday3D.climbStair(stair.id,'down'))renderFloorButtons()};floorTools.append(button)}
-    if(stair.lowerFloorId===activeFloorId||stair.upperFloorId===activeFloorId){const remove=document.createElement('button');remove.type='button';remove.textContent='拆除楼梯';remove.title='拆除楼梯并恢复上层楼板';remove.onclick=()=>{const result=arday3D.houseEditor.deleteStaircase(stair.id);if(!result.ok)toast(result.reason);else{renderFloorButtons();toast('楼梯已拆除，楼板洞口已恢复')}};floorTools.append(remove)}
-   });
-   const cutaway=document.createElement('button');cutaway.type='button';cutaway.textContent=floorDisplayMode==='overview'?'恢复单层':'全楼剖切';
-   cutaway.onclick=()=>{arday3D.setFloorDisplayMode(floorDisplayMode==='overview'?'play':'overview');renderFloorButtons()};
-   Object.assign(cutaway.style,{border:'0',borderRadius:'9px',padding:'7px 10px',fontFamily:'inherit',fontSize:'11px',background:'#e4d8c7',color:'#554839',touchAction:'manipulation'});floorTools.append(cutaway);
-   const fit=document.createElement('button');fit.type='button';fit.textContent='适应房屋';fit.title='调整镜头以显示当前房屋';
-   fit.onclick=()=>{if(!arday3D.fitCameraToHouse())toast('当前没有可适应的房屋结构')};floorTools.append(fit);
   };
+  floorTools.onchange=()=>{if(setActiveFloor(floorTools.value)){activeBuildRoomId=s.house.floors.find(item=>item.id===floorTools.value)?.rooms?.find(room=>room.legacySceneKey===roomMode||room.id===roomMode)?.id||s.house.floors.find(item=>item.id===floorTools.value)?.rooms?.[0]?.id||null;renderFloorButtons()}};
   const createFloorButton=document.createElement('button'),createStairButton=document.createElement('button');
   [[createFloorButton,'增建楼层'],[createStairButton,'建造楼梯']].forEach(([button,label])=>{button.type='button';button.textContent=label;Object.assign(button.style,{border:'0',borderRadius:'10px',padding:'8px 10px',fontFamily:'inherit',fontSize:'12px',background:'#e4d8c7',color:'#554839',touchAction:'manipulation'})});
   createFloorButton.onclick=()=>{const result=arday3D.houseEditor.createFloor(activeFloorId);if(!result.ok){toast(result.reason);return}const top=s.house.floors.slice().sort((a,b)=>Number(b.elevation)-Number(a.elevation))[0];renderFloorButtons();if(top)setActiveFloor(top.id);renderFloorButtons();toast('已增建'+(top?.name||'楼层'))};
@@ -4396,17 +4380,18 @@ if(moving)phase+=dt*9;
   Object.assign(buildHeader.style,{display:'flex',alignItems:'center',gap:'6px',minHeight:'34px',flexShrink:'0'});
   Object.assign(buildTitle.style,{fontSize:'12px',fontWeight:'700',color:'#594936',marginRight:'auto',whiteSpace:'nowrap'});
   [buildUndoButton,buildRedoButton].forEach(button=>Object.assign(button.style,{minWidth:'48px',minHeight:'34px',padding:'5px 9px',fontSize:'11px'}));
-  buildHeader.append(buildTitle,buildUndoButton,buildRedoButton,pendingPlacementTools);
-  Object.assign(buildPanel.style,{display:'flex',alignItems:'center',alignContent:'flex-start',flexWrap:'wrap',gap:'5px',minWidth:'0',maxHeight:'none',overflowY:'visible',overflowX:'visible',overscrollBehavior:'contain',scrollbarWidth:'none',touchAction:'pan-y'});
-  // Furniture remains directly selectable and draggable in the scene. The
-  // toolbar exposes only contextual actions plus room/floor navigation;
-  // wall extension is performed by dragging the wall itself, not by entering
-  // coordinates into a separate construction tool.
-  buildPanel.append(floorTools,createFloorButton,createStairButton,doorDestinationButton,dyePalette,rotateFurnitureButton,removeFurnitureButton);
-  buildPanel.querySelectorAll('button,select,input').forEach(control=>{control.style.pointerEvents='auto';if(control.tagName==='BUTTON'){control.style.minHeight='36px';control.style.padding='6px 9px';control.style.fontSize='11px';control.style.flex='0 0 auto'}});
-  decorateTools.replaceChildren(buildHeader,buildPanel);
-  Object.assign(decorateTools.style,{left:'8px',right:'8px',top:'8px',bottom:'auto',transform:'none',width:'auto',maxWidth:'none',maxHeight:'min(118px, calc(100% - 16px))',alignItems:'stretch',justifyContent:'flex-start',flexDirection:'column',flexWrap:'nowrap',gap:'6px',padding:'8px',background:'#fff9efed',border:'1px solid #dfcfb8',borderRadius:'14px',boxShadow:'var(--shadow)',boxSizing:'border-box'});
-  ['pointer-events','background','border','box-shadow','padding','left','right','top','bottom','transform','z-index'].forEach((property)=>{const values={'pointer-events':'auto','background':'#fff9efed','border':'1px solid #dfcfb8','box-shadow':'var(--shadow)','padding':'8px','left':'8px','right':'8px','top':'8px','bottom':'auto','transform':'none','z-index':'96'};decorateTools.style.setProperty(property,values[property],'important')});
+  buildTitle.textContent='建造';
+  Object.assign(buildTitle.style,{fontSize:'11px',fontWeight:'700',color:'#594936',marginRight:'2px',whiteSpace:'nowrap'});
+  [buildUndoButton,buildRedoButton].forEach(button=>Object.assign(button.style,{minWidth:'34px',minHeight:'34px',width:'34px',padding:'0',fontSize:'14px',borderRadius:'9px'}));
+  createFloorButton.textContent='+ 楼层';createStairButton.textContent='+ 楼梯';
+  Object.assign(buildHeader.style,{gap:'5px',minHeight:'34px'});
+  buildHeader.replaceChildren(buildTitle,floorTools,createFloorButton,createStairButton,buildUndoButton,buildRedoButton,pendingPlacementTools);
+  Object.assign(buildPanel.style,{display:'none',alignItems:'center',gap:'4px',minWidth:'0'});
+  // Furniture remains manipulated in-place. Object-specific actions are not
+  // part of the permanent construction toolbar.
+  decorateTools.replaceChildren(buildHeader);
+  Object.assign(decorateTools.style,{left:'10px',right:'auto',top:'10px',bottom:'auto',transform:'none',width:'auto',maxWidth:'min(430px, calc(100% - 20px))',maxHeight:'48px',alignItems:'center',justifyContent:'flex-start',flexDirection:'row',flexWrap:'nowrap',gap:'4px',padding:'5px 7px',background:'#fff9efed',border:'1px solid #dfcfb8',borderRadius:'12px',boxShadow:'var(--shadow)',boxSizing:'border-box'});
+  ['pointer-events','background','border','box-shadow','padding','left','right','top','bottom','transform','z-index'].forEach((property)=>{const values={'pointer-events':'auto','background':'#fff9efed','border':'1px solid #dfcfb8','box-shadow':'var(--shadow)','padding':'5px 7px','left':'10px','right':'auto','top':'10px','bottom':'auto','transform':'none','z-index':'96'};decorateTools.style.setProperty(property,values[property],'important')});
   stage.appendChild(decorateTools);renderFloorButtons();
   stage.classList.add('three-ready');resize();setRoom('living');updateActivity(s.currentActivity||'idle');
   if(window.ResizeObserver){arday3D.ro=new ResizeObserver(resize);arday3D.ro.observe(stage)}window.addEventListener('resize',resize);
