@@ -48,10 +48,10 @@ const APP_SHELL = [
   "./assets/js/exchange-system.js?v=20261204-action-feedback4",
   "./assets/js/organization-system.js?v=20261204-action-feedback4",
   "./assets/js/goal-view.js?v=20261204-action-feedback4",
-  "./assets/js/house-data.js?v=20261204-house-schema3-offset1",
-  "./assets/js/house-editor.js?v=20261204-build-editor7",
+  "./assets/js/house-data.js?v=20261204-house-schema3-offset1-offset1",
+  "./assets/js/house-editor.js?v=20261204-multifloor1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261204-build-interaction6",
+  "./assets/js/game.js?v=20261204-multifloor1",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
