@@ -2747,8 +2747,8 @@ function initArday3D(){
     const upperTrim=box(group,backRecord.center[0],.24,backInnerZ+.03,Math.max(.1,backRecord.size[0]-.15),.12,.12,M(0xd7b990));upperTrim.userData.architecturalTrim=true;
    }
    const trimMat=M(0xe7d4ba);trimMat.transparent=false;trimMat.depthWrite=true;
-   if(leftRecord)box(leftWallGroup,leftRecord.center[0]+leftRecord.size[0]/2-.02,.13,leftRecord.center[2],.12,.18,leftRecord.size[2],trimMat);
-   if(rightRecord)box(rightWallGroup,rightRecord.center[0]-rightRecord.size[0]/2+.02,.13,rightRecord.center[2],.12,.18,rightRecord.size[2],trimMat.clone());
+   if(leftRecord&&!leftRecord.suppressedBySharedBoundary)box(leftWallGroup,leftRecord.center[0]+leftRecord.size[0]/2-.02,.13,leftRecord.center[2],.12,.18,leftRecord.size[2],trimMat);
+   if(rightRecord&&!rightRecord.suppressedBySharedBoundary)box(rightWallGroup,rightRecord.center[0]-rightRecord.size[0]/2+.02,.13,rightRecord.center[2],.12,.18,rightRecord.size[2],trimMat.clone());
    // The old raised plank strips caused high-contrast shimmering on iPad
    // displays. Keep the floor's subtle painter texture, not floating seams.
   }
@@ -2790,8 +2790,8 @@ function initArday3D(){
     const upperTrim=box(root,back.center[0],.24,z+.03,Math.max(.1,back.size[0]-.15),.12,.12,M(0xd7b990));upperTrim.userData.architecturalTrim=true;
    }
    const trimMaterial=M(0xe7d4ba);trimMaterial.transparent=false;trimMaterial.depthWrite=true;
-   if(left){const trim=box(groups.left,left.center[0]+left.size[0]/2-.02,.13,left.center[2],.12,.18,left.size[2],trimMaterial);trim.userData.architecturalTrim=true}
-   if(right){const trim=box(groups.right,right.center[0]-right.size[0]/2+.02,.13,right.center[2],.12,.18,right.size[2],trimMaterial.clone());trim.userData.architecturalTrim=true}
+   if(left&&!left.suppressedBySharedBoundary){const trim=box(groups.left,left.center[0]+left.size[0]/2-.02,.13,left.center[2],.12,.18,left.size[2],trimMaterial);trim.userData.architecturalTrim=true}
+   if(right&&!right.suppressedBySharedBoundary){const trim=box(groups.right,right.center[0]-right.size[0]/2+.02,.13,right.center[2],.12,.18,right.size[2],trimMaterial.clone());trim.userData.architecturalTrim=true}
    return true;
   }
   const roomSceneRoots=new Map();
