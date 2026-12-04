@@ -14,8 +14,16 @@ test("deselecting furniture is null-safe", () => {
 test("build mode uses one direct interaction panel instead of four tool tabs", () => {
   assert.doesNotMatch(game, /house-build-tabs|buildPanelTitles|const buildPanels=/);
   assert.doesNotMatch(game, /activateBuildTab/, "removed tab initializer must not block 3D startup");
-  assert.match(game, /buildPanel\.append\(roomEditSelect,createRoomButton,floorTools,createFloorButton/);
-  assert.match(game, /wall extension is performed by dragging the wall itself/);
+  assert.match(game, /buildPanel\.append\(floorTools,createFloorButton,createStairButton/);
+  assert.doesNotMatch(game, /buildPanel\.append\([^;]*(?:createRoomButton|drawWallButton|wallStartX|splitRoomButton)/);
+  assert.match(game, /if\(decorating&&stairPlacementPending&&roomMode!=='hall'\)/);
+  assert.match(game, /createStaircase\(activeFloorId,room\.id,\[floorHit\.point\.x,0,floorHit\.point\.z\]\)/);
+});
+
+test("new room architecture inherits the legacy room floor and wall finishes", () => {
+  assert.match(game, /const finishKey=room\.legacySceneKey\|\|room\.id,finish=s\.roomFinishes\?\.\[finishKey\]/);
+  assert.match(game, /applyFloorToRoom\(root,finish\?\.floor\|\|'buy-floor-oak-plank'\)/);
+  assert.match(game, /applyWallpaperToRoom\(root,finish\?\.wallpaper\|\|'buy-wallpaper-warm-white'\)/);
 });
 
 test("window daylight does not use an additive plane hovering over the floor", () => {
