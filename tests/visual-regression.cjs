@@ -120,7 +120,7 @@ const viewports = [
 
       if (viewport.name.startsWith("ipad-mini-")) {
       // Exercise the actual build-mode UI on both iPad mini orientations.
-      await page.locator("#decorate").evaluate(button => button.click());
+      await page.locator("#decorate").click({ timeout: 5000 });
       await page.locator(".decorate-tools").waitFor({ state: "visible", timeout: 5000 });
       const buildUi = await page.evaluate(() => {
         const root = document.querySelector(".decorate-tools");
