@@ -2951,10 +2951,10 @@ function initArday3D(){
    const item=furnitureRegistry.find(entry=>entry.group===group),room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===item?.room),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;
    const alongX=side==='back'||side==='front',half=(alongX?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2;
    const width=item?.isDoor?1.24:item?.id?.includes('window')?2.1:(Number(item?.width)||.35),limit=Math.max(0,half-width/2-.02),clamped=Math.max(-limit,Math.min(limit,Number(offset)||0));
-   if(side==='back'){group.position.set((room?.origin?.[0]||0)+clamped,y,bounds.minZ+.03);group.rotation.y=0}
-   else if(side==='front'){group.position.set((room?.origin?.[0]||0)+clamped,y,bounds.maxZ-.03);group.rotation.y=Math.PI}
-   else if(side==='left'){group.position.set(bounds.minX-.02,y,(room?.origin?.[2]||0)+clamped);group.rotation.y=Math.PI/2}
-   else if(side==='right'){group.position.set(bounds.maxX+.02,y,(room?.origin?.[2]||0)+clamped);group.rotation.y=-Math.PI/2}
+   if(side==='back'){group.position.set((room?.origin?.[0]||0)+clamped,y,bounds.minZ+.31);group.rotation.y=0}
+   else if(side==='front'){group.position.set((room?.origin?.[0]||0)+clamped,y,bounds.maxZ-.31);group.rotation.y=Math.PI}
+   else if(side==='left'){group.position.set(bounds.minX+.24,y,(room?.origin?.[2]||0)+clamped);group.rotation.y=Math.PI/2}
+   else if(side==='right'){group.position.set(bounds.maxX-.24,y,(room?.origin?.[2]||0)+clamped);group.rotation.y=-Math.PI/2}
   }
   function wallOffset(item){return item.wallSide==='back'||item.wallSide==='front'?item.group.position.x:item.group.position.z}
   function canPlaceOnWall(item,side,offset){
@@ -3268,7 +3268,7 @@ function initArday3D(){
   if(defaultDoorsChanged){s.defaultDoorSetupVersion=3;save();}
   const furnitureCorners=(...args)=>window.ArdayFurniturePlacement.corners(...args);
   const rectsOverlap=(...args)=>window.ArdayFurniturePlacement.rectsOverlap(...args);
-  const canPlaceFurniture=(item,x,z,angle=item.group.rotation.y)=>{const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(r=>r.id===item.room),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;return window.ArdayFurniturePlacement.canPlaceFurniture(item,x,z,angle,furnitureRegistry,bounds,canPlaceOnWall)};
+  const canPlaceFurniture=(item,x,z,angle=item.group.rotation.y)=>{const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(r=>r.id===item.room),outer=room?window.ArdayHouseEditor.roomRect(room):roomBounds,bounds=room?{minX:outer.minX+.26,maxX:outer.maxX-.26,minZ:outer.minZ+.28,maxZ:outer.maxZ-.28}:outer;return window.ArdayFurniturePlacement.canPlaceFurniture(item,x,z,angle,furnitureRegistry,bounds,canPlaceOnWall)};
   // A support surface and everything resting on it form one placement unit.
   // Validate attached objects at their prospective transforms before moving
   // the parent, otherwise a clear tabletop can carry a lamp/computer through
@@ -3786,10 +3786,10 @@ function persistFurniture(item){
       const roomGroup=item.room==='bedroom'?bedroom:item.room==='kitchen'?kitchen:item.room==='bathroom'?bathroom:living;
       const roomRecord=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===item.room),bounds=roomRecord?window.ArdayHouseEditor.roomRect(roomRecord):roomBounds;
       const candidates=[
-       {side:'back',plane:new T.Plane(new T.Vector3(0,0,1),-(bounds.minZ+.03)),visible:()=>roomGroup.userData.backWall?.visible!==false},
-       {side:'front',plane:new T.Plane(new T.Vector3(0,0,1),-(bounds.maxZ-.03)),visible:()=>roomGroup.userData.frontWall?.visible!==false},
-       {side:'left',plane:new T.Plane(new T.Vector3(1,0,0),-(bounds.minX-.02)),visible:()=>roomGroup.userData.leftWall?.visible!==false},
-       {side:'right',plane:new T.Plane(new T.Vector3(1,0,0),-(bounds.maxX+.02)),visible:()=>roomGroup.userData.rightWall?.visible!==false}
+       {side:'back',plane:new T.Plane(new T.Vector3(0,0,1),-(bounds.minZ+.31)),visible:()=>roomGroup.userData.backWall?.visible!==false},
+       {side:'front',plane:new T.Plane(new T.Vector3(0,0,1),-(bounds.maxZ-.31)),visible:()=>roomGroup.userData.frontWall?.visible!==false},
+       {side:'left',plane:new T.Plane(new T.Vector3(1,0,0),-(bounds.minX+.24)),visible:()=>roomGroup.userData.leftWall?.visible!==false},
+       {side:'right',plane:new T.Plane(new T.Vector3(1,0,0),-(bounds.maxX-.24)),visible:()=>roomGroup.userData.rightWall?.visible!==false}
       ];
       let best=null;
       for(const candidate of candidates){
