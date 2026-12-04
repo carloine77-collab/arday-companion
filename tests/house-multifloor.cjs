@@ -22,6 +22,11 @@ function createLegacyState() {
   };
 }
 
+test("service worker shell remains valid JavaScript", () => {
+  const source = fs.readFileSync(path.join(process.cwd(), "service-worker.js"), "utf8");
+  assert.doesNotThrow(() => new vm.Script(source));
+});
+
 test("legacy save migration preserves first-floor rooms and placed objects", () => {
   const state = createLegacyState();
   const house = context.ArdayHouseData.migrate(state);
