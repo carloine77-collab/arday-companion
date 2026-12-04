@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v461-topology-face-ownership";
+const CACHE_NAME = "arday-shell-v462-full-mode-event-routing";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -52,7 +52,7 @@ const APP_SHELL = [
   "./assets/js/house-data.js?v=20261204-topology-rooms2",
   "./assets/js/house-editor.js?v=20261204-polygon-vertex4",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261204-mode-router4",
+  "./assets/js/game.js?v=20261204-mode-router5",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
