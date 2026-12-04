@@ -627,7 +627,7 @@ test("legacy room render geometry is projected directly from topologyRooms",()=>
 });
 
 
-test("camera-side wall visibility hides inward-facing walls from the room interior",()=>{
+test("camera-side wall visibility retains the far wall from the room interior",()=>{
  const data=context.ArdayHouseData;
  const cases=[
   [{side:"back",center:[0,2.4,-4]},[0,2,0],[0,2,-8]],
@@ -637,8 +637,8 @@ test("camera-side wall visibility hides inward-facing walls from the room interi
   [{side:"custom",center:[0,2.4,-4],normal:[0,0,1]},[0,2,0],[0,2,-8]]
  ];
  for(const [wall,inside,outside] of cases){
-  assert.equal(data.shouldShowWall(wall,inside,.04),false,"wall should be hidden from the room interior: "+wall.side);
-  assert.equal(data.shouldShowWall(wall,outside,.04),true,"wall should remain visible from outside: "+wall.side);
+  assert.equal(data.shouldShowWall(wall,inside,.04),true,"far wall should remain visible from the room interior: "+wall.side);
+  assert.equal(data.shouldShowWall(wall,outside,.04),false,"near wall should be hidden from the exterior side: "+wall.side);
  }
 });
 
