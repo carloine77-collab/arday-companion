@@ -540,6 +540,11 @@ test("normal, build and furnishing pointer events use mutually exclusive handler
  assert.match(source,/function handleBuildModePointerDown\(e\)/);
  assert.match(source,/function handleFurnishingModePointerDown\(e\)/);
  assert.match(source,/function handleNormalScenePointerDown\(e,hits,activeRoom\)/);
+ assert.match(source,/pointermove:handleNormalModePointerMove/);
+ assert.match(source,/pointermove:handleBuildModePointerMove/);
+ assert.match(source,/pointermove:handleFurnishingModePointerMove/);
+ assert.match(source,/pointerup:handleBuildModePointerUp/);
+ assert.match(source,/pointerup:handleFurnishingModePointerUp/);
  assert.match(source,/if\(hitFurniture\)\{e\.preventDefault\(\);return true\}/);
  assert.match(source,/architecturalRole==='floor-slab'\|\|node\.userData\?\.architecturalRole==='floor-surface'/);
  assert.match(source,/function handleFurnishingModePointerDown\(e\)\{if\(constructionMode!=='decorate'\)return false/);
