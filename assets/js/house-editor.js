@@ -156,10 +156,15 @@ function create(house,placed=[],onCommit=()=>{}){
    if(!segment)return '墙段几何数据不存在';
    if(length<.3)return '墙段长度至少为 0.3';
    if([x1,x2].some(x=>x<b.minX-EPS||x>b.maxX+EPS)||[z1,z2].some(z=>z<b.minZ-EPS||z>b.maxZ+EPS))return '墙段起止点必须位于当前房间范围内';
+   const hgt=finite(segment.size?.[1],4.8),thick=finite(segment.size?.[2],.2),halfThickness=thick/2;
    for(const item of p.filter(item=>item.room===room.id)){
-    if(item.wallSide){if(pointSegmentDistance(finite(item.x),finite(item.z),x1,z1,x2,z2)<Math.max(.28,finite(item.width,.5)/2+finite(segment.size?.[2],.2)/2))return '墙段与门窗或墙面物件发生碰撞';continue}
+    if(item.wallSide){if(pointSegmentDistance(finite(item.x),finite(item.z),x1,z1,x2,z2)<Math.max(.28,finite(item.width,.5)/2+halfThickness))return '墙段与门窗或墙面物件发生碰撞';continue}
     const halfW=Math.max(.12,finite(item.width,.5)/2),halfD=Math.max(.12,finite(item.depth,.5)/2),angle=finite(item.rotation),extentX=Math.abs(Math.cos(angle))*halfW+Math.abs(Math.sin(angle))*halfD,extentZ=Math.abs(Math.sin(angle))*halfW+Math.abs(Math.cos(angle))*halfD;
-    if(segmentIntersectsBounds(x1,z1,x2,z2,{minX:finite(item.x)-extentX,maxX:finite(item.x)+extentX,minZ:finite(item.z)-extentZ,maxZ:finite(item.z)+extentZ}))return '墙段与家具发生碰撞，请先移动家具';
+    if(segmentIntersectsBounds(x1,z1,x2,z2,{minX:finite(item.x)-extentX-halfThickness,maxX:finite(item.x)+extentX+halfThickness,minZ:finite(item.z)-extentZ-halfThickness,maxZ:finite(item.z)+extentZ+halfThickness}))return '墙段与家具发生碰撞，请先移动家具';
+   }
+   for(const stair of (h.stairs||[]).filter(stair=>stair.lowerRoomId===room.id||stair.upperRoomId===room.id)){
+    const rotated=[90,270].includes(Number(stair.direction)),hx=(rotated?finite(stair.run,3.6):finite(stair.width,1.2))/2+.15+halfThickness,hz=(rotated?finite(stair.width,1.2):finite(stair.run,3.6))/2+.15+halfThickness,p0=stair.origin||[0,0,0];
+    if(segmentIntersectsBounds(x1,z1,x2,z2,{minX:finite(p0[0])-hx,maxX:finite(p0[0])+hx,minZ:finite(p0[2])-hz,maxZ:finite(p0[2])+hz}))return '墙段与楼梯结构发生碰撞';
    }
    const cross=(ax,az,bx,bz,cx,cz)=>(bx-ax)*(cz-az)-(bz-az)*(cx-ax),intersects=(a,b,c,d)=>{const o1=cross(...a,...b,...c),o2=cross(...a,...b,...d),o3=cross(...c,...d,...a),o4=cross(...c,...d,...b);return o1*o2<-EPS&&o3*o4<-EPS};
    for(const other of floor.walls.filter(item=>item.roomId===room.id&&item.side==='custom'&&item.id!==wallId))for(const candidate of other.segments||[]){
@@ -329,7 +334,7 @@ function create(house,placed=[],onCommit=()=>{}){
    if(p.some(item=>roomIds.has(item.room)))return '请先移走或回收本层家具';
    if((h.stairs||[]).some(stair=>stair.lowerFloorId===floorId||stair.upperFloorId===floorId))return '请先拆除连接本层的楼梯';
    h.floors=floors.filter(floor=>floor.id!==floorId);
-   h.objects=(h.objects||[]).filter(item=>!roomIds.has(item.roomId));
+   h.objects=Array.isArray(h.objects)?h.objects.filter(item=>!roomIds.has(item.roomId)):[];
    window.ArdayHouseData?.linkCeilingSurfaces?.(h);
    return true;
   });

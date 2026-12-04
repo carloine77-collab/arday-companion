@@ -318,3 +318,37 @@ test("house supports up to eight floors and rejects a ninth", () => {
   assert.equal(editor.createFloor(topId).ok, false);
   assert.equal(editor.validate().ok, true);
 });
+
+
+test("custom wall edits cannot move a wall through a connected staircase", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  assert.equal(editor.createFloor("floor-1").ok, true);
+  assert.equal(editor.createStaircase("floor-1", "living", [0, 0, 0], 1.2, 3.6).ok, true);
+  assert.equal(editor.addWallSegment("living", [3, -2], [3, 2]).ok, true);
+  const wall = house.floors[0].walls.find(item => item.side === "custom");
+  const result = editor.updateWallSegment(wall.id, [0, -2], [0, 2]);
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /楼梯结构/);
+  assert.equal(editor.validate().ok, true);
+});
+
+test("serialized multi-floor house round-trip preserves stair openings and custom walls", () => {
+  const state = createLegacyState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  assert.equal(editor.createFloor("floor-1").ok, true);
+  assert.equal(editor.createStaircase("floor-1", "living", [0, 0, 0], 1.2, 3.6).ok, true);
+  assert.equal(editor.addWallSegment("living", [3, -2], [3, 2]).ok, true);
+  const restoredState = JSON.parse(JSON.stringify(state));
+  const restoredHouse = context.ArdayHouseData.migrate(restoredState);
+  assert.equal(restoredHouse.schemaVersion, 4);
+  assert.equal(restoredHouse.stairs.length, 1);
+  const upper = restoredHouse.floors.find(floor => floor.id === restoredHouse.stairs[0].upperFloorId);
+  const slab = upper.floorSlabs.find(item => item.roomId === restoredHouse.stairs[0].upperRoomId);
+  assert.ok(slab.openings.some(opening => opening.stairId === restoredHouse.stairs[0].id));
+  assert.equal(upper.walls.filter(wall => wall.side === "custom").length, 0);
+  assert.equal(restoredHouse.floors[0].walls.filter(wall => wall.side === "custom").length, 1);
+  assert.equal(context.ArdayHouseEditor.create(restoredHouse, restoredState.placed).validate().ok, true);
+});
