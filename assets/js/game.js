@@ -4472,7 +4472,7 @@ if(moving)phase+=dt*9;
    const floors=(s.house?.floors||[]).slice().sort((a,b)=>Number(a.elevation)-Number(b.elevation));
    floors.forEach((floor,index)=>{
     const button=document.createElement('button');button.type='button';button.className='house-build-floor-chip';button.textContent=['一','二','三','四','五','六','七','八'][index]+'层';button.setAttribute('aria-pressed',String(floor.id===activeFloorId));button.setAttribute('aria-label','切换到'+button.textContent);
-    button.onclick=()=>{if(setActiveFloor(floor.id,'overview')){renderFloorButtons();updateResizeHandles();syncFloorSwitchVisibility()}};
+    button.onclick=()=>{if(setActiveFloor(floor.id,floorDisplayMode)){renderFloorButtons();updateResizeHandles();syncFloorSwitchVisibility()}};
     buildFloorSwitch.append(button);
    });
    floorDisplayButton.setAttribute('aria-pressed',String(floorDisplayMode==='overview'));syncFloorSwitchVisibility();buildFloorSwitch.append(floorDisplayButton,createFloorButton,wallCreationButton);
