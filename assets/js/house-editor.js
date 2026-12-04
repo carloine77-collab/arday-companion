@@ -113,7 +113,7 @@ function create(house,placed=[],onCommit=()=>{}){
   return resizeEdge(roomId,side,finite(worldCoordinate)-current);
  }
  function addWallSegment(roomId,start,end,height=4.8,thickness=.2){
-  return commit('add-wall-segment',(h)=>{
+  return commit('add-wall-segment',(h,p)=>{
    const found=findRoom(h,roomId);if(!found)return '找不到墙体所属房间';
    const {floor,room}=found,b=roomRect(room),x1=finite(start?.[0]),z1=finite(start?.[1]),x2=finite(end?.[0]),z2=finite(end?.[1]),dx=x2-x1,dz=z2-z1,length=Math.hypot(dx,dz),wallHeight=Math.max(1,Math.min(finite(floor.wallHeight,4.8),finite(height,4.8))),wallThickness=Math.max(.08,Math.min(.4,finite(thickness,.2)));
    if(length<.3)return '墙段长度至少为 0.3';
@@ -140,7 +140,7 @@ function create(house,placed=[],onCommit=()=>{}){
   });
  }
  function updateWallSegment(wallId,start,end){
-  return commit('update-wall-segment',(h)=>{
+  return commit('update-wall-segment',(h,p)=>{
    let floor=null,wall=null,room=null;
    for(const item of h.floors||[]){const found=(item.walls||[]).find(w=>w.id===wallId&&w.side==='custom');if(found){floor=item;wall=found;room=item.rooms.find(r=>r.id===found.roomId);break}}
    if(!wall||!room)return '找不到自定义墙段';
