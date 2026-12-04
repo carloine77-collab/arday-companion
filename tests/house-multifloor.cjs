@@ -462,6 +462,24 @@ test("canonical floor polygons and wall coordinates survive JSON save-load",()=>
  assert.deepEqual(Array.from(restored.floorSurfaces[0].polygon,p=>Array.from(p)),polygon);assert.deepEqual(Array.from(restored.wallSegments,s=>[s.id,Array.from(s.start),Array.from(s.end)]),walls);
  assert.equal(restored.rooms[0].footprint.width,22);assert.ok(Math.abs(context.ArdayHouseTopology.surfaceArea(restored.floorSurfaces[0])-7)<.001);
 });
+test("canonical floor geometry undo redo and save-load use the same polygon",()=>{
+ const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed);
+ const surface=house.floors[0].floorSurfaces.find(item=>item.legacyRoomId==="living");
+ const initial=Math.max(...surface.polygon.map(point=>point[0]));
+ assert.equal(editor.setFloorSlabEdge("living","right",initial+.6).ok,true);
+ const edited=Math.max(...house.floors[0].floorSurfaces.find(item=>item.id===surface.id).polygon.map(point=>point[0]));
+ assert.ok(Math.abs(edited-(initial+.6))<.001);
+ assert.equal(Math.max(...house.floors[0].floorSlabs.find(item=>item.roomId==="living").polygon.map(point=>point[0])),edited);
+ assert.equal(editor.undo().ok,true);
+ const undone=house.floors[0].floorSurfaces.find(item=>item.legacyRoomId==="living");
+ assert.ok(Math.abs(Math.max(...undone.polygon.map(point=>point[0]))-initial)<.001);
+ assert.equal(editor.redo().ok,true);
+ const redone=house.floors[0].floorSurfaces.find(item=>item.legacyRoomId==="living");
+ assert.ok(Math.abs(Math.max(...redone.polygon.map(point=>point[0]))-edited)<.001);
+ const restored=JSON.parse(JSON.stringify(state));context.ArdayHouseData.migrate(restored);
+ const saved=restored.house.floors[0].floorSurfaces.find(item=>item.legacyRoomId==="living");
+ assert.equal(JSON.stringify(saved.polygon),JSON.stringify(redone.polygon));
+});
 test("floor polygon validation rejects self-crossing and degenerate geometry",()=>{
  assert.ok(context.ArdayHouseTopology.validatePolygon([[0,0],[4,4],[0,4],[4,0]]).some(x=>x.includes("自相交")));
  assert.ok(context.ArdayHouseTopology.validatePolygon([[0,0],[1,0],[2,0]]).length>0);
