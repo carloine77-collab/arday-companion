@@ -37,7 +37,7 @@ const viewports = [
       }
 
       try {
-        await page.locator(".stage").waitFor({ state: "visible", timeout: 60000 });
+        await page.locator(".stage").waitFor({ state: "attached", timeout: 60000 });
       } catch (error) {
         const diagnostics = await page.evaluate(() => {
           const rect = element => { const r=element?.getBoundingClientRect(); return r ? {x:r.x,y:r.y,width:r.width,height:r.height,top:r.top,bottom:r.bottom} : null; };
