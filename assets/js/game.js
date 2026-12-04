@@ -220,7 +220,7 @@ if(!s.roomUnlockMigrationV2){
 const legacySharedWallpaper=typeof s.roomFinishes.wallpaper==='string'?s.roomFinishes.wallpaper:null;
 for(const roomName of ['living','bedroom','kitchen','bathroom']){
  const finish=s.roomFinishes[roomName]&&typeof s.roomFinishes[roomName]==='object'?s.roomFinishes[roomName]:{};
- finish.floor=typeof finish.floor==='string'&&finish.floor.startsWith('buy-floor-')?finish.floor:null;
+ finish.floor=typeof finish.floor==='string'&&finish.floor.startsWith('buy-floor-')&&finish.floor!=='buy-floor-oak-plank'?finish.floor:null;
  finish.wallpaper=typeof finish.wallpaper==='string'&&finish.wallpaper.startsWith('buy-wallpaper-')?finish.wallpaper:(legacySharedWallpaper||'buy-wallpaper-warm-white');
  s.roomFinishes[roomName]=finish;
 }
