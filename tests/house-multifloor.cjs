@@ -269,14 +269,14 @@ test("room merge preserves custom walls from both adjacent rooms", () => {
   const house = context.ArdayHouseData.migrate(state);
   const editor = context.ArdayHouseEditor.create(house, state.placed);
   const first = house.floors[0].rooms.find(room => room.id === "living");
-  assert.equal(editor.createRoom("floor-1", "乙室", [8.4, 0, 0], 6, 8.4).ok, true);
+  assert.equal(editor.createRoom("floor-1", "乙室", [8.3, 0, 0], 6, 8.2).ok, true);
   const second = house.floors[0].rooms.find(room => room.name === "乙室");
-  assert.equal(editor.addWallSegment(second.id, [5.4, -2], [5.4, 2]).ok, true);
+  assert.equal(editor.addWallSegment(second.id, [5.3, -2], [5.3, 2]).ok, true);
   const merged = editor.mergeRooms(first.id, second.id);
   assert.equal(merged.ok, true, merged.reason);
   const preserved = house.floors[0].walls.find(wall => wall.side === "custom" && wall.roomId === first.id);
   assert.ok(preserved);
-  assert.deepEqual(Array.from(preserved.segments[0].start), [5.4, -2]);
+  assert.deepEqual(Array.from(preserved.segments[0].start), [5.3, -2]);
   assert.equal(editor.validate().ok, true);
 });
 
