@@ -102,6 +102,24 @@ function create(house,placed=[],onCommit=()=>{}){
   const b=roomRect(found.room),current=side==='back'?b.minZ:side==='front'?b.maxZ:side==='left'?b.minX:b.maxX;
   return resizeEdge(roomId,side,finite(worldCoordinate)-current);
  }
+ function addWallSegment(roomId,start,end,height=4.8,thickness=.2){
+  return commit('add-wall-segment',(h)=>{
+   const found=findRoom(h,roomId);if(!found)return '找不到墙体所属房间';
+   const {floor,room}=found,b=roomRect(room),x1=finite(start?.[0]),z1=finite(start?.[1]),x2=finite(end?.[0]),z2=finite(end?.[1]),dx=x2-x1,dz=z2-z1,length=Math.hypot(dx,dz),wallHeight=Math.max(1,Math.min(finite(floor.wallHeight,4.8),finite(height,4.8))),wallThickness=Math.max(.08,Math.min(.4,finite(thickness,.2)));
+   if(length<.3)return '墙段长度至少为 0.3';
+   if([x1,z1,x2,z2].some(v=>!Number.isFinite(v))||[x1,x2].some(x=>x<b.minX-EPS||x>b.maxX+EPS)||[z1,z2].some(z=>z<b.minZ-EPS||z>b.maxZ+EPS))return '墙段起止点必须位于当前房间范围内';
+   const cross=(ax,az,bx,bz,cx,cz)=> (bx-ax)*(cz-az)-(bz-az)*(cx-ax);
+   const intersects=(a,b,c,d)=>{const o1=cross(a[0],a[1],b[0],b[1],c[0],c[1]),o2=cross(a[0],a[1],b[0],b[1],d[0],d[1]),o3=cross(c[0],c[1],d[0],d[1],a[0],a[1]),o4=cross(c[0],c[1],d[0],d[1],b[0],b[1]);return o1*o2<-EPS&&o3*o4<-EPS};
+   for(const wall of floor.walls.filter(item=>item.roomId===roomId&&item.segmentMode==='custom'))for(const segment of wall.segments||[]){
+    const a=segment.start||[segment.center[0]-(segment.size[0]/2)*Math.cos(segment.rotationY||0),segment.center[2]+(segment.size[0]/2)*Math.sin(segment.rotationY||0)],d=segment.end||[segment.center[0]+(segment.size[0]/2)*Math.cos(segment.rotationY||0),segment.center[2]-(segment.size[0]/2)*Math.sin(segment.rotationY||0)];
+    const sharesEndpoint=[[x1,z1],[x2,z2]].some(p=>[a,d].some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<.08));
+    if(!sharesEndpoint&&intersects([x1,z1],[x2,z2],a,d))return '墙段不能交叉；请让墙角端点准确连接';
+   }
+   const wallId=id('wall'),segment={id:wallId+'-segment-0',sourceWallId:wallId,start:[x1,z1],end:[x2,z2],center:[(x1+x2)/2,wallHeight/2,(z1+z2)/2],size:[length,wallHeight,wallThickness],rotationY:Math.atan2(-dz,dx)};
+   floor.walls.push({id:wallId,roomId,side:'custom',segmentMode:'custom',center:segment.center.slice(),size:segment.size.slice(),segments:[segment]});
+   room.wallIds=Array.isArray(room.wallIds)?room.wallIds:[];room.wallIds.push(wallId);return true;
+  });
+ }
  function createRoom(floorId,name,origin,width=6,depth=6,template={}){
   return commit('create-room',(h)=>{
    const floor=findFloor(h,floorId);if(!floor)return '找不到楼层';
@@ -331,7 +349,7 @@ function create(house,placed=[],onCommit=()=>{}){
  function cancelGroup(){if(!groupStart)return {ok:false};const snapshot=groupStart;groupStart=null;restoring=true;applySnapshot(snapshot);restoring=false;return {ok:true}}
  function undo(){if(!history.length)return {ok:false,reason:'没有可撤销的操作'};const current={house:clone(house),placed:clone(placed)},previous=history.pop();future.push(current);restoring=true;applySnapshot(previous);restoring=false;return {ok:true}}
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
- return {resizeEdge,moveWall,moveOpening,moveObject,createRoom,createFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
+ return {resizeEdge,moveWall,moveOpening,moveObject,addWallSegment,createRoom,createFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
 }
 window.ArdayHouseEditor={create,roomRect,rebuildRoomGeometry,grid:GRID};
 })();
