@@ -570,3 +570,13 @@ test("editor room bounds and validation are derived from Floor Surface polygons"
  const currentFloor=house.floors.find(item=>item.id==="floor-1"),updated=currentFloor.floorSurfaces.find(item=>item.legacyRoomId==="living");
  assert.equal(Math.max(...updated.polygon.map(point=>point[0])),5.7);
 });
+
+test("deleting a connected wall node requires explicit cascade and removes orphaned segments",()=>{
+ const house={stairs:[],floors:[{id:"delete-node",wallHeight:4.8,rooms:[],walls:[],wallSegments:[],wallSegmentsVersion:1,floorSurfaces:[],floorSurfacesVersion:1,floorSlabs:[],ceilings:[],openings:[]}]};
+ context.ArdayHouseTopology.addWallSegment(house,"delete-node",[0,0],[4,0],{id:"delete-wall"});
+ const floor=house.floors[0],nodeId=floor.nodes[0].id;
+ assert.equal(context.ArdayHouseTopology.deleteNode(house,"delete-node",nodeId).ok,false);
+ const result=context.ArdayHouseTopology.deleteNode(house,"delete-node",nodeId,{cascade:true});
+ assert.equal(result.ok,true);assert.equal(result.removedSegments,1);
+ assert.equal(floor.wallSegments.length,0);assert.equal(floor.nodes.length,0);
+});
