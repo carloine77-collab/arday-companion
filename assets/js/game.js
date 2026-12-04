@@ -3840,7 +3840,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
     const buildRoots=[...roomSceneRoots.values()].filter(root=>root.visible),architecturalHits=raycaster.intersectObjects(buildRoots,true);
     let wallMesh=null,wallRecord=null;
     for(const hit of architecturalHits){let node=hit.object,hasFurniture=false;while(node&&!node.userData?.architecturalSourceWallId){if(node.userData?.furnitureKey){hasFurniture=true;break}node=node.parent}if(hasFurniture)break;if(node?.userData?.architecturalSourceWallId){const ownerRoot=buildRoots.find(root=>{let p=node;while(p&&p!==root)p=p.parent;return p===root});const floor=s.house?.floors?.find(f=>f.rooms?.some(r=>r.id===ownerRoot?.userData.houseRoomId));wallRecord=floor?.walls?.find(w=>w.id===node.userData.architecturalSourceWallId);if(wallRecord){wallMesh=node;wallDragRoomId=ownerRoot.userData.houseRoomId;break}}}
-    if(wallMesh&&wallRecord){
+    if(wallMesh&&wallRecord&&['back','front','left','right'].includes(wallRecord.side)){
      const side=wallRecord.side,normal=camera.getWorldDirection(new T.Vector3()).normalize(),plane=new T.Plane().setFromNormalAndCoplanarPoint(normal,wallMesh.getWorldPosition(new T.Vector3()));
      if(raycaster.ray.intersectPlane(plane,dragPoint)){
       const edgeAxis=side==='back'||side==='front'?'z':'x',room=s.house.floors.flatMap(f=>f.rooms||[]).find(r=>r.id===wallDragRoomId),bounds=window.ArdayHouseEditor.roomRect(room);
