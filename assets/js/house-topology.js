@@ -126,6 +126,28 @@ function splitPolygonByLine(polygon,lineStart,lineEnd){
  if(faces.length<2||Math.abs(total-expected)>Math.max(.02,expected*.002))return {ok:false,reason:'切割未能形成完整且无重叠的地板区域'};
  return {ok:true,polygons:faces.map(face=>face.polygon.map(point=>point.slice())),cuts:cuts.map(cut=>cut.map(point=>point.slice()))};
 }
+function mergePolygons(first,second){
+ const errors=[...validatePolygon(first),...validatePolygon(second)];if(errors.length)return {ok:false,reason:errors.join('；')};
+ const points=[...first,...second],key=point=>keyPoint(point),onSegment=(p,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],length2=dx*dx+dz*dz,t=length2?((p[0]-a[0])*dx+(p[1]-a[1])*dz)/length2:0;return t>SNAP&&t<1-SNAP&&Math.hypot(p[0]-(a[0]+t*dx),p[1]-(a[1]+t*dz))<SNAP*2};
+ const directed=new Map(),coords=new Map();
+ for(const polygon of [first,second])for(let i=0;i<polygon.length;i++){
+  const a=polygon[i],b=polygon[(i+1)%polygon.length],dx=b[0]-a[0],dz=b[1]-a[1],length2=dx*dx+dz*dz,breaks=[{t:0,p:a},{t:1,p:b}];
+  for(const point of points)if(onSegment(point,a,b)){const t=((point[0]-a[0])*dx+(point[1]-a[1])*dz)/length2;breaks.push({t,p:point})}
+  breaks.sort((x,y)=>x.t-y.t);
+  for(let j=0;j<breaks.length-1;j++){const p=breaks[j].p,q=breaks[j+1].p,ka=key(p),kb=key(q);if(ka===kb)continue;coords.set(ka,p.slice());coords.set(kb,q.slice());const forward=ka+'>'+kb,reverse=kb+'>'+ka;if(directed.has(reverse))directed.delete(reverse);else directed.set(forward,{from:ka,to:kb})}
+ }
+ const edges=[...directed.values()],outgoing=new Map();for(const edge of edges){if(!outgoing.has(edge.from))outgoing.set(edge.from,[]);outgoing.get(edge.from).push(edge)}
+ const unused=new Set(edges.map(edge=>edge.from+'>'+edge.to)),loops=[];
+ while(unused.size){const firstKey=[...unused][0],parts=firstKey.split('>'),start=parts[0];let edge=edges.find(item=>item.from===parts[0]&&item.to===parts[1]),current=start,loop=[],guard=0;
+  while(edge&&guard++<=edges.length+2){const id=edge.from+'>'+edge.to;if(!unused.has(id))break;unused.delete(id);loop.push(coords.get(edge.from));current=edge.to;if(current===start)break;const candidates=(outgoing.get(current)||[]).filter(item=>unused.has(item.from+'>'+item.to));if(!candidates.length){edge=null;break}if(candidates.length===1){edge=candidates[0];continue}const previous=loop[loop.length-1],incoming=[coords.get(current)[0]-previous[0],coords.get(current)[1]-previous[1]];candidates.sort((a,b)=>{const pa=coords.get(a.to),pb=coords.get(b.to),aa=Math.atan2(incoming[0]*(pa[1]-coords.get(current)[1])-incoming[1]*(pa[0]-coords.get(current)[0]),incoming[0]*(pa[0]-coords.get(current)[0])+incoming[1]*(pa[1]-coords.get(current)[1])),ab=Math.atan2(incoming[0]*(pb[1]-coords.get(current)[1])-incoming[1]*(pb[0]-coords.get(current)[0]),incoming[0]*(pb[0]-coords.get(current)[0])+incoming[1]*(pb[1]-coords.get(current)[1]));return ab-aa});edge=candidates[0]}
+  if(current!==start||loop.length<3)return {ok:false,reason:'两个地板区域没有形成单一、闭合的共边并集'};
+  loops.push(loop);
+ }
+ const valid=loops.filter(loop=>validatePolygon(loop).length===0);if(valid.length!==1)return {ok:false,reason:'合并结果不是单一有效多边形'};
+ const polygon=valid[0],area=Math.abs(polygonArea(polygon)),expected=Math.abs(polygonArea(first))+Math.abs(polygonArea(second));
+ if(Math.abs(area-expected)>Math.max(.02,expected*.002))return {ok:false,reason:'两个地板区域存在重叠或未完整共边，不能安全合并'};
+ return {ok:true,polygon};
+}
 function translateWallSegment(house,floorId,segmentId,delta,options={}){
  const floor=house?.floors?.find(item=>item.id===floorId),segment=floor?.wallSegments?.find(item=>item.id===segmentId||item.sourceWallId===segmentId||item.sourceSegmentId===segmentId);
  if(!floor||!segment)return {ok:false,reason:'找不到墙段'};
@@ -248,5 +270,5 @@ function syncHouse(house,options={}){
  }
  house.navigation=navigationGraph(house);const result=validateHouse(house);if(!result.ok)throw new Error('House building model invalid: '+result.errors.join('; '));return house;
 }
-window.ArdayHouseTopology={version:6,build,validate,validateHouse,extractFaces,pointInPolygon,polygonArea,surfaceArea,validatePolygon,splitPolygonByLine,addWallSegment,removeWallSegment,replaceWallSegment,moveNode,moveNodes,translateWallSegment,mergeNodes,splitWallSegment,deleteNode,createFloorSurface,updateFloorSurface,deleteFloorSurface,wallVisibility,navigationGraph,syncHouse,importLegacyWalls,importLegacySurfaces,projectCanonicalWalls,projectCanonicalSurfaces};
+window.ArdayHouseTopology={version:6,build,validate,validateHouse,extractFaces,pointInPolygon,polygonArea,surfaceArea,validatePolygon,splitPolygonByLine,mergePolygons,addWallSegment,removeWallSegment,replaceWallSegment,moveNode,moveNodes,translateWallSegment,mergeNodes,splitWallSegment,deleteNode,createFloorSurface,updateFloorSurface,deleteFloorSurface,wallVisibility,navigationGraph,syncHouse,importLegacyWalls,importLegacySurfaces,projectCanonicalWalls,projectCanonicalSurfaces};
 })();
