@@ -2936,7 +2936,7 @@ function initArday3D(){
    for(const [id,itemRoot] of roomSceneRoots){
     const owner=s.house?.floors?.find(floor=>floor.rooms?.some(room=>room.id===id)),room=owner?.rooms?.find(entry=>entry.id===id);
     const sameRoomType=(room?.roomStackId||room?.id)===activeKey;
-    const roomSelected=floorDisplayMode==='overview'?sameRoomType:!!record&&id===record.id&&owner?.id===activeFloorId;
+    const roomSelected=floorDisplayMode==='overview'?sameRoomType:!!record&&sameRoomType&&owner?.id===activeFloorId;
     const visible=!!roomSelected&&!!room&&roomMode!=='hall'&&window.ArdayHouseData.isFloorVisible(owner.id,activeFloorId,floorDisplayMode);
     itemRoot.visible=visible;
     const elevation=Number(owner?.elevation)||0;
@@ -2948,7 +2948,7 @@ function initArday3D(){
     const saved=s.placed?.find(entry=>entry.id===item.id),roomId=saved?.room||item.room;
     const owner=s.house?.floors?.find(floor=>floor.rooms?.some(room=>room.id===roomId)),ownerRoom=owner?.rooms?.find(room=>room.id===roomId);
     const sameRoomType=(ownerRoom?.roomStackId||ownerRoom?.id)===activeKey;
-    const roomSelected=floorDisplayMode==='overview'?sameRoomType:!!activeRoomId&&roomId===activeRoomId&&owner?.id===activeFloorId;
+    const roomSelected=floorDisplayMode==='overview'?sameRoomType:!!activeRoomId&&sameRoomType&&owner?.id===activeFloorId;
     const ownerElevation=Number(owner?.elevation)||0,elevationVisible=floorDisplayMode!=='overview'||ownerElevation<=activeElevation+.001;
     const visible=!!roomSelected&&!!owner&&!!ownerRoom&&elevationVisible&&window.ArdayHouseData.isFloorVisible(owner.id,activeFloorId,floorDisplayMode)&&roomMode!=='hall';
     item.group.visible=visible;
@@ -3907,13 +3907,13 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
     if(hitFurniture){e.preventDefault();return true}
     if(floorHit&&floorRoot&&!wallMesh){
      if(!wallCreationToolActive)buildSelectionMode='floor';
-     selectedCustomWall=null;selectedFloorRoomId=floorRoot.userData.houseRoomId;selectedFloorSurfaceId=floorSurfaceId;selectedFloorSlabSelected=true;
+     selectedCustomWall=null;activeBuildRoomId=floorRoot.userData.houseRoomId;selectedFloorRoomId=floorRoot.userData.houseRoomId;selectedFloorSurfaceId=floorSurfaceId;selectedFloorSlabSelected=true;
      selectFurniture(null);updateResizeHandles();advanceEditTutorial('build-floor-selected');if(pendingStairPlacement){const floor=s.house.floors.find(item=>item.rooms?.some(room=>room.id===floorRoot.userData.houseRoomId)),room=floor?.rooms?.find(item=>item.id===floorRoot.userData.houseRoomId);if(!floor||!room){toast('当前楼层没有可放置楼梯的房间');e.preventDefault();return true}const point=constructionGridCenterPoint(floorRoot.userData.houseRoomId,[floorHit.point.x,floorHit.point.z]),result=arday3D?.houseEditor?.createStaircase?.(floor.id,room.id,[point[0],0,point[1]],1.2,3.6,0);if(!result?.ok){toast(result?.reason||'楼梯放置失败');e.preventDefault();return true}const entity=pendingStairPlacement.entity;s.inventory=s.inventory.filter(item=>item.id!==entity.id);pendingStairPlacement=null;save();renderFloorButtons();updateResizeHandles();toast('楼梯已放置');e.preventDefault();return true}if(wallCreationToolActive){const floor=s.house.floors.find(item=>item.rooms?.some(room=>room.id===floorRoot.userData.houseRoomId)),plane=new T.Plane(new T.Vector3(0,1,0),-Number(floorRoot.position.y||0));wallCreationDrag={pointerId:e.pointerId,roomId:floorRoot.userData.houseRoomId,root:floorRoot,plane,startPoint:floorHit.point.clone(),lastPoint:floorHit.point.clone(),startX:e.clientX,startY:e.clientY,moved:false};gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return true}e.preventDefault();return true;
     }
 if(wallMesh&&wallRecord){
      buildSelectionMode='wall';wallCreationToolActive=false;wallCreationButton?.setAttribute('aria-pressed','false');
      selectedFloorSlabSelected=false;selectedFloorSurfaceId=null;
-     const side=wallRecord.side,room=s.house.floors.flatMap(f=>f.rooms||[]).find(r=>r.id===wallDragRoomId);selectedFloorRoomId=room?.id||null;
+     const side=wallRecord.side,room=s.house.floors.flatMap(f=>f.rooms||[]).find(r=>r.id===wallDragRoomId);activeBuildRoomId=room?.id||activeBuildRoomId;selectedFloorRoomId=room?.id||null;
      if(side==='custom'){
       const line=wallRecord.segments?.[0],start=line?.start,end=line?.end;
       const floor=s.house.floors.find(f=>f.rooms?.some(r=>r.id===room?.id)),root=buildRoots.find(item=>item.userData.houseRoomId===room?.id);
