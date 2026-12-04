@@ -188,7 +188,7 @@ function create(house,placed=[],onCommit=()=>{}){
  }
  function deleteWallSegment(wallId){
   return commit('delete-wall-segment',(h)=>{
-   for(const floor of h.floors||[]){const index=(floor.walls||[]).findIndex(w=>w.id===wallId);if(index<0)continue;const wall=floor.walls[index],room=floor.rooms.find(r=>r.id===wall.roomId);if(wall.side==='custom'){floor.walls.splice(index,1);if(room)room.wallIds=(room.wallIds||[]).filter(id=>id!==wallId);return true}if(sides.includes(wall.side)){wall.suppressedByUser=true;floor.openings=(floor.openings||[]).filter(opening=>opening.wallId!==wallId);if(room)room.openingIds=(room.openingIds||[]).filter(id=>(floor.openings||[]).some(opening=>opening.id===id));return true}return '当前墙段不可拆除'}
+   for(const floor of h.floors||[]){const index=(floor.walls||[]).findIndex(w=>w.id===wallId);if(index<0)continue;const wall=floor.walls[index],room=floor.rooms.find(r=>r.id===wall.roomId);if(wall.side==='custom'){floor.walls.splice(index,1);if(room)room.wallIds=(room.wallIds||[]).filter(id=>id!==wallId);return true}if(sides.includes(wall.side)){const attached=(floor.openings||[]).filter(opening=>opening.wallId===wallId),objectIds=new Set(attached.map(opening=>opening.sourceObjectId).filter(Boolean));wall.suppressedByUser=true;floor.openings=(floor.openings||[]).filter(opening=>opening.wallId!==wallId);if(room)room.openingIds=(room.openingIds||[]).filter(id=>(floor.openings||[]).some(opening=>opening.id===id));for(let i=p.length-1;i>=0;i--)if(p[i]?.room===wall.roomId&&(objectIds.has(p[i].id)||p[i].wallSide===wall.side))p.splice(i,1);return true}return '当前墙段不可拆除'}
    return '找不到墙段';
   });
  }
