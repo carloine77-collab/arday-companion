@@ -326,24 +326,27 @@ function splitRoom(roomId,axis,at){
   });
  }
 function mergeRooms(roomAId,roomBId){
-  return commit('merge-rooms',(h,p)=>{
-   const a=findRoom(h,roomAId),b=findRoom(h,roomBId);if(!a||!b||a.floor.id!==b.floor.id)return '只能合并同一楼层的房间';
-   if(!roomIsAxisAlignedRectangle(a.floor,a.room)||!roomIsAxisAlignedRectangle(b.floor,b.room))return '当前合并工具仅支持轴对齐矩形地板';const A=roomGeometryBounds(a.floor,a.room),B=roomGeometryBounds(b.floor,b.room),sameZ=Math.abs(A.minZ-B.minZ)<EPS&&Math.abs(A.maxZ-B.maxZ)<EPS,sameX=Math.abs(A.minX-B.minX)<EPS&&Math.abs(A.maxX-B.maxX)<EPS;let rect;
-   if(sameZ&&(Math.abs(A.maxX-B.minX)<EPS||Math.abs(B.maxX-A.minX)<EPS))rect={minX:Math.min(A.minX,B.minX),maxX:Math.max(A.maxX,B.maxX),minZ:A.minZ,maxZ:A.maxZ};
-   else if(sameX&&(Math.abs(A.maxZ-B.minZ)<EPS||Math.abs(B.maxZ-A.minZ)<EPS))rect={minX:A.minX,maxX:A.maxX,minZ:Math.min(A.minZ,B.minZ),maxZ:Math.max(A.maxZ,B.maxZ)};else return '只有完整共边且边界对齐的两个房间可以合并';
-   const floor=a.floor,keep=a.room,remove=b.room,customSegments=(floor.wallSegments||[]).filter(segment=>(segment.roomId===keep.id||segment.roomId===remove.id)&&segment.kind==='custom'),openingSides=new Map(floor.openings.filter(o=>o.roomId===keep.id||o.roomId===remove.id).map(o=>[o.id,openingWallSide(floor,o)]));
-   keep.origin=[(rect.minX+rect.maxX)/2,0,(rect.minZ+rect.maxZ)/2];keep.footprint={width:rect.maxX-rect.minX,depth:rect.maxZ-rect.minZ};keep.layoutMode='rectilinear';
-   floor.rooms=floor.rooms.filter(r=>r.id!==remove.id);floor.wallSegments=(floor.wallSegments||[]).filter(segment=>segment.roomId!==keep.id&&segment.roomId!==remove.id);floor.floorSurfaces=(floor.floorSurfaces||[]).filter(surface=>surface.legacyRoomId!==keep.id&&surface.legacyRoomId!==remove.id);floor.ceilings=(floor.ceilings||[]).filter(item=>item.roomId!==keep.id&&item.roomId!==remove.id);
-   keep.openingIds=[];floor.openings.filter(o=>o.roomId===remove.id).forEach(o=>{o.roomId=keep.id;o.wallId=keep.id+'-wall-'+(openingSides.get(o.id)||'back')});
-   p.filter(x=>x.room===remove.id).forEach(x=>{x.room=keep.id});p.filter(x=>x.room===keep.id&&x.wallSide).forEach(item=>{item.wallOffset=item.wallSide==='back'||item.wallSide==='front'?finite(item.x)-keep.origin[0]:finite(item.z)-keep.origin[2]});
-   floor.openings.filter(o=>o.roomId===keep.id).forEach(o=>{const item=p.find(x=>x.id===o.sourceObjectId),side=openingSides.get(o.id)||'back';o.wallId=keep.id+'-wall-'+side;if(item)o.offset=item.wallOffset??(side==='back'||side==='front'?item.x-keep.origin[0]:item.z-keep.origin[2]);if(!keep.openingIds.includes(o.id))keep.openingIds.push(o.id)});
-   keep.objectIds=p.filter(x=>x.room===keep.id).map(x=>x.id);seedCanonicalRoomGeometry(floor,keep,rect);
-   for(const segment of customSegments){segment.roomId=keep.id;if(segment.sourceWallId&&!keep.wallIds.includes(segment.sourceWallId))keep.wallIds.push(segment.sourceWallId);floor.wallSegments.push(segment)}
-   floor.ceilings.push({id:keep.ceilingId,roomId:keep.id,center:[(rect.minX+rect.maxX)/2,finite(floor.wallHeight,4.8)-.02,(rect.minZ+rect.maxZ)/2],size:[rect.maxX-rect.minX,.12,rect.maxZ-rect.minZ],displayMode:'controlled-by-active-floor'});
-   return true;
-  });
- }
- function moveOpening(openingId,side,offset,sillHeight){
+ return commit('merge-rooms',(h,p)=>{
+  const a=findRoom(h,roomAId),b=findRoom(h,roomBId);if(!a||!b||a.floor.id!==b.floor.id)return '只能合并同一楼层的房间';
+  const floor=a.floor,keep=a.room,remove=b.room,surfaceA=roomSurface(floor,keep),surfaceB=roomSurface(floor,remove);if(!surfaceA||!surfaceB)return '两个房间都必须具有规范地板多边形';
+  const merged=window.ArdayHouseTopology?.mergePolygons(surfaceA.polygon,surfaceB.polygon);if(!merged?.ok)return merged?.reason||'地板多边形不能合并';
+  const onBoundary=(point,polygon)=>polygon.some((a,index)=>{const b=polygon[(index+1)%polygon.length],dx=b[0]-a[0],dz=b[1]-a[1],length2=dx*dx+dz*dz,t=length2?Math.max(0,Math.min(1,((point[0]-a[0])*dx+(point[1]-a[1])*dz)/length2)):0;return Math.hypot(point[0]-(a[0]+t*dx),point[1]-(a[1]+t*dz))<.003});
+  const sharedWallIds=new Set(),removeSegments=new Set();
+  for(const segment of floor.wallSegments||[]){if(segment.roomId!==keep.id&&segment.roomId!==remove.id)continue;const start=segment.start,end=segment.end;if(onBoundary(start,surfaceA.polygon)&&onBoundary(end,surfaceA.polygon)&&onBoundary(start,surfaceB.polygon)&&onBoundary(end,surfaceB.polygon)){removeSegments.add(segment.id);if(segment.sourceWallId)sharedWallIds.add(segment.sourceWallId)}}
+  floor.wallSegments=(floor.wallSegments||[]).filter(segment=>!removeSegments.has(segment.id));for(const segment of floor.wallSegments||[])if(segment.roomId===remove.id)segment.roomId=keep.id;
+  surfaceA.polygon=merged.polygon.map(point=>point.slice());surfaceA.geometryEdited=true;floor.floorSurfaces=floor.floorSurfaces.filter(surface=>surface.id!==surfaceB.id);
+  floor.rooms=floor.rooms.filter(room=>room.id!==remove.id);
+  keep.origin=[(Math.min(...merged.polygon.map(point=>point[0]))+Math.max(...merged.polygon.map(point=>point[0])))/2,0,(Math.min(...merged.polygon.map(point=>point[1]))+Math.max(...merged.polygon.map(point=>point[1])))/2];
+  delete keep.footprint;delete keep.bounds;keep.wallIds=[...new Set([...(keep.wallIds||[]),...(remove.wallIds||[])])].filter(id=>!sharedWallIds.has(id));keep.openingIds=[...new Set([...(keep.openingIds||[]),...(remove.openingIds||[])])];
+  for(const opening of floor.openings||[])if(opening.roomId===remove.id)opening.roomId=keep.id;
+  for(const item of p)if(item.room===remove.id)item.room=keep.id;
+  keep.objectIds=p.filter(item=>item.room===keep.id).map(item=>item.id);
+  const bounds=roomGeometryBounds(floor,keep),ceiling=floor.ceilings?.find(item=>item.roomId===keep.id);floor.ceilings=(floor.ceilings||[]).filter(item=>item.roomId!==remove.id);
+  if(ceiling){ceiling.center=[(bounds.minX+bounds.maxX)/2,finite(floor.wallHeight,4.8)-.02,(bounds.minZ+bounds.maxZ)/2];ceiling.size=[bounds.maxX-bounds.minX,.12,bounds.maxZ-bounds.minZ]}
+  return true;
+ });
+}
+function moveOpening(openingId,side,offset,sillHeight){
   if(!sides.includes(side))return {ok:false,reason:'未知墙面'};
   return commit('move-opening',(h,p)=>{
    let owner=null,opening=null;
