@@ -488,14 +488,17 @@ body.standalone .app{padding-top:calc(12px + env(safe-area-inset-top))}
 
 .stage.editing:not(.building-mode)>.furniture-dye-palette{position:absolute;left:10px;bottom:10px;z-index:95;max-width:min(68%,520px);}
 
-.house-payment-backdrop{position:absolute;inset:0;z-index:3000;display:grid;place-items:center;padding:18px;background:rgba(28,24,20,.48);backdrop-filter:blur(3px);pointer-events:auto}
-.house-payment-dialog{width:min(340px,100%);padding:22px 20px 16px;border:1px solid #cbb393;border-radius:13px;background:#f4eadb;color:#493b2d;box-shadow:0 18px 55px #21170f66;text-align:left}
-.house-payment-dialog>small:first-child{display:block;color:#9b7955;font-size:9px;font-weight:800;letter-spacing:1.8px}
-.house-payment-dialog h3{margin:8px 0 6px;font-family:serif;font-size:20px;font-weight:700}
-.house-payment-dialog p{margin:0 0 15px;color:#76634f;font-size:12px;line-height:1.6}
-.house-payment-amount{display:block;margin:0 0 5px;color:#65452f;font-size:27px;font-weight:800;font-variant-numeric:tabular-nums}
-.house-payment-balance{display:block;color:#927d65;font-size:10px}
-.house-payment-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-.house-payment-actions button{min-width:82px;min-height:36px;padding:0 12px;border:1px solid #cbb99e;border-radius:7px;background:#e8dbc7;color:#654d38;font-size:12px;font-weight:700}
-.house-payment-actions button.primary{border-color:#74543a;background:#74543a;color:#fff4e5}
-.house-payment-actions button:disabled{border-color:#d3c8b8;background:#ddd4c8;color:#948878;opacity:1}
+.house-payment-backdrop{position:absolute;inset:0;z-index:3000;display:grid;place-items:center;padding:20px;background:rgba(18,16,15,.68);backdrop-filter:blur(7px);pointer-events:auto}
+.house-payment-dialog{position:relative;width:min(360px,100%);padding:25px 24px 20px;border:1px solid #b98b72;border-radius:4px;background:linear-gradient(145deg,#f2e7d4 0%,#e8d8c0 100%);color:#292522;box-shadow:0 24px 70px #09080799;text-align:left;overflow:hidden}
+.house-payment-dialog:before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:#a3473c}
+.house-payment-dialog>small:first-child{display:block;color:#a3473c;font-family:ui-monospace,monospace;font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+.house-payment-dialog h3{margin:10px 0 8px;color:#292522;font-family:Georgia,'Noto Serif SC',serif;font-size:22px;font-weight:750;letter-spacing:.02em}
+.house-payment-dialog p{margin:0 0 20px;color:#65594d;font-size:12px;line-height:1.75}
+.house-payment-amount{display:block;margin:0 0 7px;color:#a3473c;font-family:Georgia,serif;font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.house-payment-balance{display:block;color:#74685b;font-size:11px;letter-spacing:.02em}
+.house-payment-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:24px}
+.house-payment-actions button{min-width:92px;min-height:39px;padding:0 15px;border:1px solid #b8a38a;border-radius:3px;background:#e1d1b9;color:#51463b;font-size:12px;font-weight:750;letter-spacing:.03em;transition:background .16s,border-color .16s,transform .16s}
+.house-payment-actions button:active{transform:translateY(1px)}
+.house-payment-actions button.primary{border-color:#963f36;background:#963f36;color:#fff2df;box-shadow:0 3px 0 #632a25}
+.house-payment-actions button.primary:active{box-shadow:0 1px 0 #632a25}
+.house-payment-actions button:disabled{border-color:#c9bda9;background:#d9cfbf;color:#958878;box-shadow:none;opacity:1}
