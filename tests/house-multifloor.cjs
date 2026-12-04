@@ -549,3 +549,24 @@ test("floor elevation and ceiling links derive from canonical floor surfaces, no
  assert.equal(floor.ceilings[0].sourceSurfaceId,"upper-surface");
  assert.equal(floor.ceilings[0].sourceSlabId,"legacy-upper");
 });
+
+test("new floors clone canonical room polygons instead of reconstructing from Room footprint",()=>{
+ const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),source=house.floors[0],room=source.rooms.find(item=>item.id==="living"),surface=source.floorSurfaces.find(item=>item.legacyRoomId==="living");
+ const polygon=[[0,0],[4,0],[4,1],[1,1],[1,4],[0,4]];
+ surface.polygon=polygon.map(point=>point.slice());surface.geometryEdited=true;room.footprint={width:99,depth:99};
+ const editor=context.ArdayHouseEditor.create(house,state.placed);
+ assert.equal(editor.createFloor(source.id).ok,true);
+ const upper=house.floors.find(item=>item.id!==source.id),upperRoom=upper.rooms.find(item=>item.legacySceneKey==="living"),upperSurface=upper.floorSurfaces.find(item=>item.legacyRoomId===upperRoom.id);
+ assert.deepEqual(Array.from(upperSurface.polygon,point=>Array.from(point)),polygon);
+ assert.equal(upperSurface.openings.length,0);
+ assert.equal(editor.validate().ok,true);
+});
+test("editor room bounds and validation are derived from Floor Surface polygons",()=>{
+ const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),surface=floor.floorSurfaces.find(item=>item.legacyRoomId==="living");
+ surface.polygon=[[0,0],[5,0],[5,1],[1,1],[1,5],[0,5]];surface.geometryEdited=true;room.footprint={width:40,depth:40};
+ const editor=context.ArdayHouseEditor.create(house,state.placed);
+ assert.equal(editor.validate().ok,true);
+ assert.equal(editor.resizeEdge(room.id,"right",.3).ok,true);
+ const updated=floor.floorSurfaces.find(item=>item.legacyRoomId==="living");
+ assert.equal(Math.max(...updated.polygon.map(point=>point[0])),5.3);
+});
