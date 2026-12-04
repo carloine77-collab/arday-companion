@@ -2650,26 +2650,29 @@ function initArday3D(){
     for(let i=0;i<900;i++){const r=2+rand()*13;ctx.fillStyle=rand()>.48?'rgba(255,255,255,.055)':'rgba(83,72,61,.045)';ctx.beginPath();ctx.arc(rand()*512,rand()*512,r,0,Math.PI*2);ctx.fill()}
     for(let i=0;i<38;i++){ctx.beginPath();const y=rand()*512;ctx.moveTo(0,y);ctx.bezierCurveTo(150,y-8,350,y+8,512,y+(rand()-.5)*12);ctx.strokeStyle='rgba(95,81,68,.035)';ctx.lineWidth=1+rand()*2;ctx.stroke()}
    }else{
-    // Warm timber floor with restrained grain and low-contrast plank seams.
-    // Keep all detail in the texture (no raised strips) to avoid z-fighting.
-    for(let i=0;i<95;i++){
-     const y=rand()*512,x=rand()*512,len=35+rand()*150;
-     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(Math.min(512,x+len),y+(rand()-.5)*2);
-     ctx.strokeStyle=rand()>.5?'rgba(91,63,42,.045)':'rgba(255,246,230,.075)';ctx.lineWidth=.7+rand()*.5;ctx.stroke();
-    }
-    for(let row=0;row<4;row++){
-     const x=row*128+.5;
-     ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,512);
-     ctx.strokeStyle='rgba(86,63,45,.095)';ctx.lineWidth=1;ctx.stroke();
-     const seamY=(row%2)*64+128;
-     for(let y=seamY;y<512;y+=128){
-      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+128,y);
-      ctx.strokeStyle='rgba(86,63,45,.075)';ctx.lineWidth=.8;ctx.stroke();
+    // Broad, matte timber boards: visible grain at room scale, not pixel-like noise.
+    const rows=6,rowHeight=512/rows;
+    for(let row=0;row<rows;row++){
+     const y=row*rowHeight,shade=(rand()-.5)*.035;
+     ctx.fillStyle=shade>0?'rgba(255,245,226,'+Math.abs(shade)+')':'rgba(74,49,31,'+Math.abs(shade)+')';
+     ctx.fillRect(0,y,512,rowHeight);
+     ctx.strokeStyle='rgba(78,54,36,.13)';ctx.lineWidth=1.15;
+     ctx.beginPath();ctx.moveTo(0,y+.5);ctx.lineTo(512,y+.5);ctx.stroke();
+     const jointX= row%2 ? 172 : 340;
+     ctx.strokeStyle='rgba(78,54,36,.11)';ctx.lineWidth=1;
+     ctx.beginPath();ctx.moveTo(jointX,y);ctx.lineTo(jointX,y+rowHeight);ctx.stroke();
+     for(let grain=0;grain<5;grain++){
+      const gy=y+24+rand()*(rowHeight-48),start=rand()*90,end=512-rand()*70;
+      ctx.beginPath();ctx.moveTo(start,gy);
+      ctx.bezierCurveTo(170,gy+(rand()-.5)*7,330,gy+(rand()-.5)*7,end,gy+(rand()-.5)*5);
+      ctx.strokeStyle=grain===0?'rgba(83,55,35,.10)':'rgba(255,245,225,.075)';
+      ctx.lineWidth=grain===0?1.25:.8;ctx.stroke();
      }
     }
-    for(let i=0;i<900;i++){
-     ctx.fillStyle=rand()>.5?'rgba(255,255,255,.035)':'rgba(67,48,34,.025)';
-     ctx.fillRect(rand()*512,rand()*512,1,1);
+    for(let i=0;i<150;i++){
+     const x=rand()*512,y=rand()*512,w=2+rand()*7,h=.7+rand()*1.2;
+     ctx.fillStyle=rand()>.5?'rgba(255,248,232,.07)':'rgba(76,52,35,.045)';
+     ctx.beginPath();ctx.ellipse(x,y,w,h,rand()*.12,0,Math.PI*2);ctx.fill();
     }
    }
    const texture=new T.CanvasTexture(canvas);texture.encoding=T.sRGBEncoding;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(kind==='wood'?1.5:kind==='wall'?2:kind==='floor'?1.15:3,kind==='wood'?3:kind==='wall'?2:kind==='floor'?1.15:3);texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());painterTextureCache.set(kind,texture);return texture;
@@ -2861,7 +2864,7 @@ function initArday3D(){
    return ceilingGroup;
   }
   function roomShell(group,wallColor,floorColor,roomId){
-   const floorMaterial=applyPainterMap(M(floorColor),roomFloorMap,.0018),wallMaterial=applyPainterMap(M(wallColor),roomWallMap,.004);
+   const floorMaterial=applyPainterMap(M(floorColor,.94),roomFloorMap,.0008),wallMaterial=applyPainterMap(M(wallColor),roomWallMap,.004);
    group.userData.architecturalMaterials={floorMaterial,wallMaterial,wallColor,floorColor};
    group.userData.architecturalMaterials={floorMaterial,wallMaterial,wallColor,floorColor};
    const houseFloor=s.house?.floors?.find(floor=>floor.rooms?.some(room=>room.id===roomId))||s.house?.floors?.find(floor=>floor.id==='floor-1');
@@ -2891,7 +2894,7 @@ function initArday3D(){
    if(!root||!roomId)return false;
    const floor=s.house?.floors?.find(f=>f.rooms?.some(r=>r.id===roomId)),room=floor?.rooms?.find(r=>r.id===roomId);
    if(!floor||!room)return false;
-   let materials=root.userData.architecturalMaterials;if(!materials){const floorMaterial=applyPainterMap(M(room.floorColor??0xc4a783),roomFloorMap,.0018),wallMaterial=applyPainterMap(M(room.wallColor??0xd5d1c9),roomWallMap,.004);floorMaterial.userData.houseOwnedMaterial=true;wallMaterial.userData.houseOwnedMaterial=true;materials=root.userData.architecturalMaterials={floorMaterial,wallMaterial,wallColor:room.wallColor??0xd5d1c9,floorColor:room.floorColor??0xc4a783}}
+   let materials=root.userData.architecturalMaterials;if(!materials){const floorMaterial=applyPainterMap(M(room.floorColor??0xc4a783,.94),roomFloorMap,.0008),wallMaterial=applyPainterMap(M(room.wallColor??0xd5d1c9),roomWallMap,.004);floorMaterial.userData.houseOwnedMaterial=true;wallMaterial.userData.houseOwnedMaterial=true;materials=root.userData.architecturalMaterials={floorMaterial,wallMaterial,wallColor:room.wallColor??0xd5d1c9,floorColor:room.floorColor??0xc4a783}}
    const removeNode=node=>{if(!node)return;node.parent?.remove(node);node.traverse?.(child=>{child.geometry?.dispose?.();const materials=Array.isArray(child.material)?child.material:[child.material];materials.forEach(material=>{if(material?.userData?.houseOwnedMaterial)material.dispose?.()})})};root.children.filter(node=>node.userData?.architecturalTrim).forEach(removeNode);
    removeNode(root.userData.floorMesh);removeNode(root.userData.ceilingMesh);
    ['backWall','frontWall','leftWall','rightWall','customWallGroup'].forEach(key=>removeNode(root.userData[key]));
@@ -3681,24 +3684,67 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
    const line=(x1,y1,x2,y2,color,width=1)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};
    if(type==='floor'){
-    if(id==='buy-floor-oak-plank'||id==='buy-floor-herringbone'||id==='buy-floor-parquet'){
-     const base=id==='buy-floor-oak-plank'?'#b58b62':'#a77b52';ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
+    const woodIds=['buy-floor-oak-plank','buy-floor-herringbone','buy-floor-parquet'];
+    if(woodIds.includes(id)){
+     const base=id==='buy-floor-oak-plank'?'#b58b62':'#a77b52';
+     ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
      if(id==='buy-floor-oak-plank'){
-      const rows=8,h=512/rows;for(let r=0;r<rows;r++){const offset=(r%2)*83;for(let x=-100;x<620;x+=166){const xx=x+offset;ctx.fillStyle=['#c49a70','#ad8058','#bd9166','#a77b54'][Math.floor(rand()*4)];ctx.fillRect(xx,r*h,164,h-2);line(xx+5,r*h+3,xx+160,r*h+3,'rgba(70,43,24,.25)',2);for(let g=0;g<5;g++){const gy=r*h+12+rand()*(h-24);ctx.beginPath();ctx.ellipse(xx+rand()*164,gy,12+rand()*25,1+rand()*2,0,0,Math.PI*2);ctx.strokeStyle='rgba(75,47,27,.16)';ctx.stroke()}}}
+      const rows=8,h=512/rows,colors=['#bd946b','#b2875f','#c29a70','#ad8059','#b99068'];
+      for(let row=0;row<rows;row++){
+       const y=row*h,offset=row%2?82:0;
+       for(let x=-166;x<620;x+=248){
+        const xx=x+offset;
+        ctx.fillStyle=colors[Math.floor(rand()*colors.length)];ctx.fillRect(xx+1,y+1,246,h-2);
+        ctx.strokeStyle='rgba(66,43,27,.18)';ctx.lineWidth=1.2;ctx.strokeRect(xx+1,y+1,246,h-2);
+        for(let grain=0;grain<4;grain++){
+         const gy=y+10+rand()*(h-20),start=xx+14+rand()*28,end=xx+205+rand()*25;
+         ctx.beginPath();ctx.moveTo(start,gy);ctx.bezierCurveTo(xx+85,gy+(rand()-.5)*5,xx+150,gy+(rand()-.5)*5,end,gy+(rand()-.5)*4);
+         ctx.strokeStyle=grain===0?'rgba(76,48,28,.12)':'rgba(255,239,215,.09)';ctx.lineWidth=grain===0?1.2:.8;ctx.stroke();
+        }
+        if(rand()>.72){ctx.beginPath();ctx.ellipse(xx+70+rand()*100,y+h*.5,13+rand()*10,2,rand()*.12,0,Math.PI*2);ctx.strokeStyle='rgba(77,49,29,.13)';ctx.lineWidth=1;ctx.stroke()}
+       }
+      }
      }else if(id==='buy-floor-herringbone'){
-      const colors=['#c39a70','#ad815b','#b58a61','#98704d'];for(let y=-64;y<576;y+=128){for(let x=-64;x<576;x+=128){ctx.save();ctx.translate(x+64,y+64);ctx.rotate(Math.PI/4);ctx.fillStyle=colors[Math.floor(rand()*colors.length)];ctx.fillRect(-39,-76,76,36);ctx.fillStyle=colors[Math.floor(rand()*colors.length)];ctx.fillRect(1,-38,36,76);ctx.restore()}}
+      const colors=['#c19a72','#b18760','#b99169','#a77c55'];
+      for(let y=-150;y<700;y+=240)for(let x=-150;x<700;x+=240){
+       ctx.save();ctx.translate(x+120,y+120);ctx.rotate(Math.PI/4);
+       ctx.fillStyle=colors[Math.floor(rand()*colors.length)];ctx.fillRect(-74,-132,146,66);
+       ctx.fillStyle=colors[Math.floor(rand()*colors.length)];ctx.fillRect(-8,-66,66,132);
+       ctx.restore();
+      }
      }else{
-      const colors=['#c9a77e','#a77d57','#b78e68','#8e694b'];for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=128){ctx.fillStyle=colors[Math.floor(rand()*colors.length)];ctx.fillRect(x+2,y+2,124,124);ctx.strokeStyle='rgba(65,43,28,.34)';ctx.lineWidth=2;ctx.strokeRect(x+2,y+2,124,124);ctx.strokeStyle='rgba(238,211,177,.62)';ctx.beginPath();ctx.moveTo(x+6,y+122);ctx.lineTo(x+122,y+6);ctx.moveTo(x+6,y+6);ctx.lineTo(x+122,y+122);ctx.stroke()}}
+      const colors=['#c6a27b','#ad805a','#b78e68','#98704f'];
+      for(let y=0;y<512;y+=256)for(let x=0;x<512;x+=256){
+       ctx.fillStyle=colors[Math.floor(rand()*colors.length)];ctx.fillRect(x+2,y+2,252,252);
+       ctx.strokeStyle='rgba(72,49,31,.16)';ctx.lineWidth=1.4;ctx.strokeRect(x+2,y+2,252,252);
+       for(let plank=0;plank<3;plank++){
+        const py=y+34+plank*72;ctx.strokeStyle='rgba(83,55,34,.10)';ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(x+16,py);ctx.bezierCurveTo(x+90,py-3,x+150,py+4,x+238,py);ctx.stroke();
+       }
+      }
+     }
     }else if(id==='buy-floor-marble'||id==='buy-floor-slate'||id==='buy-floor-checker'){
-     const light=id==='buy-floor-slate'?'#777b78':'#e5dfd3',dark=id==='buy-floor-slate'?'#5f6665':id==='buy-floor-checker'?'#7d7770':'#c9c1b4';
-     ctx.fillStyle=light;ctx.fillRect(0,0,512,512);const size=id==='buy-floor-checker'?128:170;
-     for(let y=0;y<512;y+=size)for(let x=0;x<512;x+=size){ctx.fillStyle=id==='buy-floor-checker'?((x/size+y/size)%2?'#e8dfd0':'#77736e'):dark;ctx.fillRect(x+2,y+2,size-4,size-4);ctx.strokeStyle='rgba(70,66,60,.32)';ctx.lineWidth=3;ctx.strokeRect(x+2,y+2,size-4,size-4);
-      if(id==='buy-floor-marble'){ctx.strokeStyle='rgba(142,133,120,.25)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+18,y+size*.2);ctx.bezierCurveTo(x+size*.4,y+size*.35,x+size*.55,y+size*.1,x+size-16,y+size*.7);ctx.stroke()}
+     const light=id==='buy-floor-slate'?'#777b78':'#e5dfd3',dark=id==='buy-floor-slate'?'#646a68':id==='buy-floor-checker'?'#817b73':'#cbc3b7';
+     ctx.fillStyle=light;ctx.fillRect(0,0,512,512);
+     const size=256;
+     for(let y=0;y<512;y+=size)for(let x=0;x<512;x+=size){
+      ctx.fillStyle=id==='buy-floor-checker'?((x/size+y/size)%2?'#e8e0d3':'#817b73'):dark;
+      ctx.fillRect(x+2,y+2,size-4,size-4);
+      ctx.strokeStyle='rgba(73,67,59,.18)';ctx.lineWidth=1.5;ctx.strokeRect(x+2,y+2,size-4,size-4);
+      if(id==='buy-floor-marble'){
+       ctx.strokeStyle='rgba(142,133,120,.23)';ctx.lineWidth=2.2;ctx.beginPath();
+       ctx.moveTo(x+22,y+size*.22);ctx.bezierCurveTo(x+size*.36,y+size*.35,x+size*.62,y+size*.14,x+size-18,y+size*.72);ctx.stroke();
+       ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=1;ctx.beginPath();
+       ctx.moveTo(x+28,y+size*.25);ctx.bezierCurveTo(x+size*.4,y+size*.38,x+size*.64,y+size*.17,x+size-24,y+size*.7);ctx.stroke();
+      }
      }
     }else{
      const base=id==='buy-floor-concrete'?'#8b8b84':'#d8d0c2';ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
-     if(id==='buy-floor-terrazzo'){for(let i=0;i<520;i++){const x=rand()*512,y=rand()*512,r=1+rand()*5;ctx.fillStyle=['#8d9a98','#b47d63','#e9dfcf','#6f7f86','#c5aa82'][Math.floor(rand()*5)];ctx.beginPath();ctx.ellipse(x,y,r*1.3,r*.7,rand()*Math.PI,0,Math.PI*2);ctx.fill()}}
-     else{for(let i=0;i<2400;i++){ctx.fillStyle=rand()>.5?'rgba(255,255,255,.035)':'rgba(30,30,30,.035)';ctx.fillRect(rand()*512,rand()*512,1+rand()*3,1+rand()*3)}}
+     if(id==='buy-floor-terrazzo'){
+      for(let i=0;i<150;i++){const x=rand()*512,y=rand()*512,r=2+rand()*6;ctx.fillStyle=['#8d9a98','#b47d63','#e9dfcf','#6f7f86','#c5aa82'][Math.floor(rand()*5)];ctx.beginPath();ctx.ellipse(x,y,r*1.25,r*.72,rand()*Math.PI,0,Math.PI*2);ctx.fill()}
+     }else{
+      for(let i=0;i<260;i++){const x=rand()*512,y=rand()*512,r=.7+rand()*1.8;ctx.fillStyle=rand()>.5?'rgba(255,255,255,.055)':'rgba(30,30,30,.045)';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+     }
     }
    }else{
     const backgrounds={'buy-wallpaper-warm-white':'#e9e2d7','buy-wallpaper-deepblue':'#34485b','buy-wallpaper-mist':'#aab2a7','buy-wallpaper-botanical':'#e6dfcf','buy-wallpaper-deco':'#d7c5aa','buy-wallpaper-wainscot':'#e8dfd0','buy-wallpaper-brick':'#b77f69','buy-wallpaper-floral':'#eee5d8','buy-wallpaper-stripe':'#e9e0d3'};
@@ -3717,11 +3763,11 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
      for(let i=0;i<1900;i++){ctx.fillStyle=rand()>.5?'rgba(255,255,255,.035)':'rgba(60,50,40,.025)';ctx.fillRect(rand()*512,rand()*512,1+rand()*2,1+rand()*2)}
     }
    }
-   const texture=new T.CanvasTexture(canvas);texture.encoding=T.sRGBEncoding;texture.wrapS=T.RepeatWrapping;texture.wrapT=T.RepeatWrapping;texture.repeat.set(type==='floor'?3.2:2.5,type==='floor'?2.5:1);texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy?.()||1);texture.needsUpdate=true;finishTextureCache.set(key,texture);return texture;
+   const texture=new T.CanvasTexture(canvas);texture.encoding=T.sRGBEncoding;texture.wrapS=T.RepeatWrapping;texture.wrapT=T.RepeatWrapping;texture.repeat.set(type==='floor'?1.25:2.5,type==='floor'?1.1:1);texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy?.()||1);texture.needsUpdate=true;finishTextureCache.set(key,texture);return texture;
   }
   function finishMaterial(id,type,transparent=false){
    const key=type+':'+id+':'+(transparent?'t':'o');if(finishMaterialCache.has(key))return finishMaterialCache.get(key);
-   const material=new T.MeshStandardMaterial({color:0xffffff,map:finishTexture(id,type),roughness:type==='floor'?.86:.96,side:T.DoubleSide,transparent,opacity:transparent?.22:1,depthWrite:!transparent});
+   const texture=finishTexture(id,type);const material=new T.MeshStandardMaterial({color:0xffffff,map:texture,bumpMap:type==='floor'?texture:null,bumpScale:type==='floor'?.004:0,roughness:type==='floor'?.94:.96,metalness:0,side:T.DoubleSide,transparent,opacity:transparent?.22:1,depthWrite:!transparent});
    finishMaterialCache.set(key,material);return material;
   }
   function applyFloorToRoom(root,id){
