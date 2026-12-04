@@ -48,7 +48,7 @@ function linkCeilingSurfaces(house){
   const room=(floor.rooms||[]).find(r=>r.id===ceiling.roomId);
   const expected=Number(floor.nextFloorElevation??(Number(floor.elevation)+floorStep(floor)));
   const above=floors.find(f=>f.id!==floor.id&&Math.abs(Number(f.elevation)-expected)<.05);
-  const upperRoom=above&&(above.rooms||[]).find(r=>r.id===room?.id||(r.legacySceneKey||r.id)===(room?.legacySceneKey||room?.id));
+  const upperRoom=above&&(above.rooms||[]).find(r=>r.id===room?.id||(r.roomStackId||r.id)===(room?.roomStackId||room?.id));
   const slab=upperRoom&&(above.floorSlabs||[]).find(s=>s.id===upperRoom.floorSlabId);
   ceiling.sourceSlabId=slab?.id||null;ceiling.sourceFloorId=slab?above.id:null;
   ceiling.renderSource=slab?'upper-floor-slab':'standalone-ceiling';
