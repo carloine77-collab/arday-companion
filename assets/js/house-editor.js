@@ -29,6 +29,16 @@ function rebuildRoomGeometry(floor,room){
  const ceiling=floor.ceilings.find(x=>x.id===room.ceilingId||x.roomId===room.id);
  if(ceiling){ceiling.center=[(b.minX+b.maxX)/2,h-.02,(b.minZ+b.maxZ)/2];ceiling.size=[b.maxX-b.minX,.12,b.maxZ-b.minZ]}
 }
+function floorStairsForRoom(floor,roomId){return (floor?.stairs||[]).filter(stair=>stair.lowerRoomId===roomId||stair.upperRoomId===roomId)}
+function segmentIntersectsBounds(x1,z1,x2,z2,b){
+ const dx=x2-x1,dz=z2-z1,p=[-dx,dx,-dz,dz],q=[x1-b.minX,b.maxX-x1,z1-b.minZ,b.maxZ-z1];let lo=0,hi=1;
+ for(let i=0;i<4;i++){if(Math.abs(p[i])<EPS){if(q[i]<0)return false;continue}const t=q[i]/p[i];if(p[i]<0){if(t>hi)return false;if(t>lo)lo=t}else{if(t<lo)return false;if(t<hi)hi=t}}
+ return lo<=hi;
+}
+function pointSegmentDistance(px,pz,x1,z1,x2,z2){
+ const dx=x2-x1,dz=z2-z1,len=dx*dx+dz*dz,t=len?Math.max(0,Math.min(1,((px-x1)*dx+(pz-z1)*dz)/len)):0;
+ return Math.hypot(px-(x1+t*dx),pz-(z1+t*dz));
+}
 function validateRoom(room){
  const w=finite(room.footprint?.width),d=finite(room.footprint?.depth);
  if(w<MIN_SPAN||d<MIN_SPAN)return '房间宽度和深度必须至少为 '+MIN_SPAN;
@@ -108,6 +118,15 @@ function create(house,placed=[],onCommit=()=>{}){
    const {floor,room}=found,b=roomRect(room),x1=finite(start?.[0]),z1=finite(start?.[1]),x2=finite(end?.[0]),z2=finite(end?.[1]),dx=x2-x1,dz=z2-z1,length=Math.hypot(dx,dz),wallHeight=Math.max(1,Math.min(finite(floor.wallHeight,4.8),finite(height,4.8))),wallThickness=Math.max(.08,Math.min(.4,finite(thickness,.2)));
    if(length<.3)return '墙段长度至少为 0.3';
    if([x1,z1,x2,z2].some(v=>!Number.isFinite(v))||[x1,x2].some(x=>x<b.minX-EPS||x>b.maxX+EPS)||[z1,z2].some(z=>z<b.minZ-EPS||z>b.maxZ+EPS))return '墙段起止点必须位于当前房间范围内';
+   for(const item of p.filter(item=>item.room===roomId)){
+    if(item.wallSide){if(pointSegmentDistance(finite(item.x),finite(item.z),x1,z1,x2,z2)<Math.max(.28,finite(item.width,.5)/2+wallThickness/2))return '墙段与门窗或墙面物件发生碰撞';continue}
+    const halfW=Math.max(.12,finite(item.width,.5)/2),halfD=Math.max(.12,finite(item.depth,.5)/2),angle=finite(item.rotation),extentX=Math.abs(Math.cos(angle))*halfW+Math.abs(Math.sin(angle))*halfD,extentZ=Math.abs(Math.sin(angle))*halfW+Math.abs(Math.cos(angle))*halfD;
+    if(segmentIntersectsBounds(x1,z1,x2,z2,{minX:finite(item.x)-extentX-wallThickness/2,maxX:finite(item.x)+extentX+wallThickness/2,minZ:finite(item.z)-extentZ-wallThickness/2,maxZ:finite(item.z)+extentZ+wallThickness/2}))return '墙段与家具发生碰撞，请先移动家具';
+   }
+   for(const stair of (h.stairs||[]).filter(stair=>stair.lowerRoomId===roomId||stair.upperRoomId===roomId)){
+    const rotated=[90,270].includes(Number(stair.direction)),hx=(rotated?finite(stair.run,3.6):finite(stair.width,1.2))/2+.15,hz=(rotated?finite(stair.width,1.2):finite(stair.run,3.6))/2+.15,p0=stair.origin||[0,0,0];
+    if(segmentIntersectsBounds(x1,z1,x2,z2,{minX:finite(p0[0])-hx,maxX:finite(p0[0])+hx,minZ:finite(p0[2])-hz,maxZ:finite(p0[2])+hz}))return '墙段与楼梯结构发生碰撞';
+   }
    const cross=(ax,az,bx,bz,cx,cz)=> (bx-ax)*(cz-az)-(bz-az)*(cx-ax);
    const intersects=(a,b,c,d)=>{const o1=cross(a[0],a[1],b[0],b[1],c[0],c[1]),o2=cross(a[0],a[1],b[0],b[1],d[0],d[1]),o3=cross(c[0],c[1],d[0],d[1],a[0],a[1]),o4=cross(c[0],c[1],d[0],d[1],b[0],b[1]);return o1*o2<-EPS&&o3*o4<-EPS};
    for(const wall of floor.walls.filter(item=>item.roomId===roomId&&item.segmentMode==='custom'))for(const segment of wall.segments||[]){
