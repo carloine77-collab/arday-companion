@@ -154,16 +154,16 @@ const viewports = [
           flexDirection: root ? getComputedStyle(root).flexDirection : "missing",
           hasRoomCreationTool: [...(root?.querySelectorAll("button") || [])].some(button => button.textContent.includes("新房间")),
           hasWallCoordinateTools: !!root?.querySelector("#houseWallStartX") || !!root?.querySelector("#houseWallEndX"),
-          hasFloorBuilder: [...(root?.querySelectorAll("button") || [])].some(button => button.textContent.includes("增建楼层")),
-          hasStairPlacement: [...(root?.querySelectorAll("button") || [])].some(button => button.textContent.includes("建造楼梯")),
+          hasFloorBuilder: !!root?.querySelector('button[aria-label="增建楼层"]'),
+          hasStairPlacement: !!root?.querySelector('button[aria-label="建造楼梯"]'),
           hasFurnitureActions: !!root?.querySelector("#rotateFurnitureButton") && !!root?.querySelector("#removeFurnitureButton"),
           panelWithinViewport: !!rect && rect.left >= -1 && rect.right <= window.innerWidth + 1 && rect.top >= -1 && rect.bottom <= window.innerHeight + 1
         };
       });
       if (buildUi.tabCount !== 0) problems.push("build mode should not split core actions into four tabs");
-      if (buildUi.panelCount !== 1) problems.push("build mode should expose one unified control panel, found " + buildUi.panelCount);
+      if (buildUi.panelCount !== 0) problems.push("build mode should not expose a separate tool panel");
       if (buildUi.pointerEvents !== "auto") problems.push("build UI is not touch-interactive: pointer-events=" + buildUi.pointerEvents);
-      if (buildUi.flexDirection !== "column") problems.push("build dock must keep one compact header and control surface");
+      if (buildUi.flexDirection !== "row") problems.push("build controls should remain in one compact horizontal scene toolbar");
       if (buildUi.hasRoomCreationTool || buildUi.hasWallCoordinateTools) problems.push("build mode should extend existing walls directly, not expose separate room or coordinate tools");
       if (!buildUi.hasFloorBuilder || !buildUi.hasStairPlacement || !buildUi.hasFurnitureActions) problems.push("unified build panel is missing floor, stair, or contextual furniture actions");
       if (!buildUi.panelWithinViewport) problems.push("build tool panel is missing or outside the viewport");
