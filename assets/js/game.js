@@ -3002,7 +3002,7 @@ function initArday3D(){
   function climbStair(stairId,direction='up'){
    const route=arday3D?.houseEditor?.traverseStair?.(stairId,direction);if(!route?.ok)return false;
    const stair=route.stair,up=direction!=='down',lower=s.house.floors.find(x=>x.id===stair.lowerFloorId),upper=s.house.floors.find(x=>x.id===stair.upperFloorId);
-   const fromY=Number((up?lower:upper)?.elevation)||0,toY=Number((up?upper:lower)?.elevation)||0,x=Number(stair.origin?.[0])||0,z=Number(stair.origin?.[2])||0,run=Math.max(2.4,Number(stair.run)||3.6),angle=(Number(stair.direction)||0)*Math.PI/180,dx=Math.sin(angle),dz=-Math.cos(angle),startX=x+dx*(up?run/2:-run/2),startZ=z+dz*(up?run/2:-run/2),endX=x+dx*(up?-run/2:run/2),endZ=z+dz*(up?-run/2:run/2);
+   const fromY=Number((up?lower:upper)?.elevation)||0,toY=Number((up?upper:lower)?.elevation)||0,x=Number(stair.origin?.[0])||0,z=Number(stair.origin?.[2])||0,run=Math.max(2.4,Number(stair.run)||3.6),angle=(Number(stair.direction)||0)*Math.PI/180,dx=-Math.sin(angle),dz=-Math.cos(angle),startX=x+dx*(up?run/2:-run/2),startZ=z+dz*(up?run/2:-run/2),endX=x+dx*(up?-run/2:run/2),endZ=z+dz*(up?-run/2:run/2);
    if(!setActiveFloor(route.floorId))return false;
    person.visible=true;person.position.set(startX,fromY,startZ);target.set(endX,toY,endZ);
    stairTraversal={startX,startZ,endX,endZ,fromY,toY,run};
