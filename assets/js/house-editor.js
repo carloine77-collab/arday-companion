@@ -43,7 +43,7 @@ function rebuildRoomGeometry(floor,room){
  for(const side of sides){
   const wallId=room.id+'-wall-'+side,previous=floor.wallSegments.find(segment=>segment.roomId===room.id&&segment.legacySide===side&&segment.kind==='generated'),[start,end]=specs[side],segmentId=previous?.sourceSegmentId||previous?.id||wallId+'-segment-0';
   floor.wallSegments=floor.wallSegments.filter(segment=>!(segment.roomId===room.id&&segment.legacySide===side&&segment.kind==='generated'));
-  floor.wallSegments.push({id:segmentId,sourceSegmentId:segmentId,sourceT0:0,sourceT1:1,floorId:floor.id,start:start.slice(),end:end.slice(),startNodeId:null,endNodeId:null,sourceWallId:wallId,roomId:room.id,legacySide:side,segmentMode:'generated',kind:'generated',height,thickness:.2,material:previous?.material||null,suppressedBySharedBoundary:!!previous?.suppressedBySharedBoundary});
+  floor.wallSegments.push({id:segmentId,sourceSegmentId:segmentId,sourceT0:0,sourceT1:1,floorId:floor.id,start:start.slice(),end:end.slice(),startNodeId:null,endNodeId:null,sourceWallId:wallId,roomId:room.id,legacySide:side,segmentMode:'generated',kind:'generated',height,thickness:.2,material:previous?.material||null,suppressedBySharedBoundary:false});
   room.wallIds=Array.isArray(room.wallIds)?room.wallIds:[];if(!room.wallIds.includes(wallId))room.wallIds.push(wallId);
  }
  const polygons=Array.isArray(room.topologyPolygons)&&room.topologyPolygons.length?room.topologyPolygons.filter(poly=>Array.isArray(poly)&&poly.length>=3):Array.isArray(room.topologyPolygon)&&room.topologyPolygon.length>=3?[room.topologyPolygon]:[[[bounds.minX,bounds.minZ],[bounds.maxX,bounds.minZ],[bounds.maxX,bounds.maxZ],[bounds.minX,bounds.maxZ]]];
