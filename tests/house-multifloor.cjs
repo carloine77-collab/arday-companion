@@ -82,6 +82,43 @@ test("starter expansion pricing counts new 1.2m floor modules and uses marginal 
   assert.equal(context.ArdayHouseEditor.expansionCost(18),2820);
 });
 
+test("wall and floor expansion expose real polygon-area growth for billing", () => {
+  const polygon = (minX, maxX, minZ, maxZ) => [[minX,minZ],[maxX,minZ],[maxX,maxZ],[minX,maxZ]];
+  assert.equal(context.ArdayHouseEditor.countAddedFloorModules(
+    polygon(-3.6,3.6,-3.6,3.6),
+    polygon(-4.8,3.6,-3.6,3.6)
+  ), 6);
+
+  const state = createFreshState();
+  const house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  let floor = house.floors[0];
+  let room = floor.rooms.find(item => item.id === "living");
+  let surface = floor.floorSurfaces.find(item => item.roomId === room.id);
+  const beforeWallPolygon = surface.polygon.map(point => point.slice());
+  const beforeWallBounds = context.ArdayHouseEditor.roomRect(room);
+  editor.beginGroup();
+  const wallResult = editor.moveWall(room.id, "right", beforeWallBounds.maxX + 1.2);
+  assert.equal(wallResult.ok, true, wallResult.reason);
+  floor = house.floors[0];
+  room = floor.rooms.find(item => item.id === "living");
+  surface = floor.floorSurfaces.find(item => item.roomId === room.id);
+  assert.equal(context.ArdayHouseEditor.countAddedFloorModules(beforeWallPolygon, surface.polygon), 6);
+  editor.cancelGroup();
+
+  floor = house.floors[0];
+  room = floor.rooms.find(item => item.id === "living");
+  surface = floor.floorSurfaces.find(item => item.roomId === room.id);
+  const beforeFloorPolygon = surface.polygon.map(point => point.slice());
+  const edge = Math.max(...beforeFloorPolygon.map(point => point[0]));
+  const floorResult = editor.setFloorSlabEdge(room.id, "right", edge + 1.2);
+  assert.equal(floorResult.ok, true, floorResult.reason);
+  floor = house.floors[0];
+  room = floor.rooms.find(item => item.id === "living");
+  surface = floor.floorSurfaces.find(item => item.roomId === room.id);
+  assert.equal(context.ArdayHouseEditor.countAddedFloorModules(beforeFloorPolygon, surface.polygon), 6);
+});
+
 test("second, third and additional floors are generated with linked rooms and valid elevations", () => {
   const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
