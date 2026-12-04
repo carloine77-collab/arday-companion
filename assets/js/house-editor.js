@@ -287,12 +287,12 @@ function create(house,placed=[],onCommit=()=>{}){
    const upper=h.floors.filter(f=>finite(f.elevation)>finite(lower.elevation)).sort((a,b)=>finite(a.elevation)-finite(b.elevation))[0];
    if(!upper)return '请先增建上层';
    const room=lower.rooms.find(r=>r.id===lowerRoomId);if(!room)return '楼梯必须连接到当前房间';
-   const x=finite(origin?.[0]),z=finite(origin?.[2]),w=Math.max(.9,Math.min(2.4,finite(width,1.2))),length=Math.max(2.4,Math.min(5.4,finite(run,3.6))),b=roomRect(room);
-   if(x-w/2<b.minX+.3||x+w/2>b.maxX-.3||z-length/2<b.minZ+.3||z+length/2>b.maxZ-.3)return '楼梯及其平台必须完整位于房间内';
+   const x=finite(origin?.[0]),z=finite(origin?.[2]),w=Math.max(.9,Math.min(2.4,finite(width,1.2))),length=Math.max(2.4,Math.min(5.4,finite(run,3.6))),dir=[0,90,180,270].includes(Number(direction))?Number(direction):0,rotated=dir===90||dir===270,halfX=(rotated?length:w)/2,halfZ=(rotated?w:length)/2,b=roomRect(room);
+   if(x-halfX<b.minX+.3||x+halfX>b.maxX-.3||z-halfZ<b.minZ+.3||z+halfZ>b.maxZ-.3)return '楼梯及其平台必须完整位于房间内';
    const upperRoom=upper.rooms.find(r=>(r.legacySceneKey||r.id)===(room.legacySceneKey||room.id))||upper.rooms.find(r=>{const a=roomRect(r);return x>=a.minX&&x<=a.maxX&&z>=a.minZ&&z<=a.maxZ});
    if(!upperRoom)return '上层没有与楼梯位置对应的房间，无法开设楼板洞口';
-   const upperBounds=roomRect(upperRoom),holeWidth=w+.28,holeDepth=Math.min(length*.58,2.25),holeCenterZ=z-length*.22;
-   if(x-holeWidth/2<upperBounds.minX+.02||x+holeWidth/2>upperBounds.maxX-.02||holeCenterZ-holeDepth/2<upperBounds.minZ+.02||holeCenterZ+holeDepth/2>upperBounds.maxZ-.02)return '楼梯洞口超出上层楼板范围，请调整楼梯位置';
+   const upperBounds=roomRect(upperRoom),holeRun=Math.min(length*.58,2.25),holeWidth=rotated?holeRun:w+.28,holeDepth=rotated?w+.28:holeRun,angle=dir*Math.PI/180,holeCenterX=x-Math.sin(angle)*length*.22,holeCenterZ=z+Math.cos(angle)*length*.22;
+   if(holeCenterX-holeWidth/2<upperBounds.minX+.02||holeCenterX+holeWidth/2>upperBounds.maxX-.02||holeCenterZ-holeDepth/2<upperBounds.minZ+.02||holeCenterZ+holeDepth/2>upperBounds.maxZ-.02)return '楼梯洞口超出上层楼板范围，请调整楼梯位置';
    const overlaps=(a,b)=>a.minX<b.maxX-EPS&&a.maxX>b.minX+EPS&&a.minZ<b.maxZ-EPS&&a.maxZ>b.minZ+EPS;
    const stairBounds={minX:x-halfX-.14,maxX:x+halfX+.14,minZ:z-halfZ-.14,maxZ:z+halfZ+.14};
    if((h.stairs||[]).some(item=>{
