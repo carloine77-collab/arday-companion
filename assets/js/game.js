@@ -572,6 +572,7 @@ function setConstructionMode(next){
  constructionMode=next==='build'?'build':next==='decorate'?'decorate':'play';
  decorating=constructionMode!=='play';building=constructionMode==='build';
  $('stage').classList.toggle('editing',decorating);$('stage').classList.toggle('building-mode',building);
+ arday3D?.syncRoomVisibility?.();
  $('decorate').dataset.mode=next;
  $('decorate').textContent=next==='play'?'⌂ 装修/建造':next==='decorate'?'装修中 · 切换建造':'建造中 · 返回游玩';
  $('decorate').setAttribute('aria-label',next==='play'?'进入装修模式':next==='decorate'?'切换到建造模式':'退出建造模式');
