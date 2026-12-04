@@ -1,6 +1,7 @@
 (()=>{
 'use strict';
 const EPS=1e-4, MIN_SPAN=.6, GRID=.3, MAX_FLOORS=8;
+let activeHouse=null;
 const clone=value=>JSON.parse(JSON.stringify(value));
 const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
 const id=(prefix)=>prefix+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
@@ -74,6 +75,7 @@ function seedCanonicalRoomGeometry(floor,room,bounds,skipSide=null){
  floor.floorSurfaces.push({id:surfaceId,sourceSlabId:room.floorSlabId,floorId:floor.id,legacyRoomId:room.id,polygon:[[bounds.minX,bounds.minZ],[bounds.maxX,bounds.minZ],[bounds.maxX,bounds.maxZ],[bounds.minX,bounds.maxZ]],elevation:-.14,thickness:.28,structuralRole:'inter-floor-slab',openings:[],geometryEdited:true});
 }
 function create(house,placed=[],onCommit=()=>{}){
+ activeHouse=house;
  const history=[],future=[];let restoring=false,groupStart=null;
  const applySnapshot=snapshot=>{Object.keys(house).forEach(k=>delete house[k]);Object.assign(house,clone(snapshot.house));placed.splice(0,placed.length,...clone(snapshot.placed));onCommit({house,placed,label:'history'})};
  const commit=(label,mutator,affectedRoomIds=[])=>{
@@ -506,5 +508,6 @@ function mergeRooms(roomAId,roomBId){
  function redo(){if(!future.length)return {ok:false,reason:'没有可重做的操作'};const current={house:clone(house),placed:clone(placed)},next=future.pop();history.push(current);restoring=true;applySnapshot(next);restoring=false;return {ok:true}}
  return {resizeEdge,moveWall,moveOpening,moveObject,addWallSegment,updateWallSegment,deleteWallSegment,deleteFloorSlab,restoreFloorSlab,setFloorSlabEdge,setCeilingEdge,createRoom,createFloor,deleteFloor,createStaircase,updateStaircase,deleteStaircase,traverseStair,splitRoom,mergeRooms,validate,undo,redo,beginGroup,endGroup,cancelGroup,canUndo:()=>history.length>0,canRedo:()=>future.length>0};
 }
-window.ArdayHouseEditor={create,roomGeometryBounds,roomSurface,grid:GRID};
+function roomRect(room){const floor=(activeHouse?.floors||[]).find(item=>(item.rooms||[]).some(record=>record.id===room?.id));return floor?roomGeometryBounds(floor,room):{minX:0,maxX:0,minZ:0,maxZ:0}}
+window.ArdayHouseEditor={create,roomRect,roomGeometryBounds,roomSurface,grid:GRID};
 })();
