@@ -131,7 +131,10 @@ test("stair direction and dimensions update the opening and traversal route", ()
   assert.ok(Math.abs(opening.size[0] - Math.min(4.2 * 0.58, 2.25)) < 0.001);
   assert.ok(Math.abs(opening.size[1] - 1.78) < 0.001);
   const route = editor.traverseStair(stair.id, "up");
+  const reverseRoute = editor.traverseStair(stair.id, "down");
   assert.ok(route.target[0] < 0);
+  assert.deepEqual(Array.from(route.start), Array.from(reverseRoute.target));
+  assert.deepEqual(Array.from(route.target), Array.from(reverseRoute.start));
   assert.equal(editor.validate().ok, true);
 });
 
