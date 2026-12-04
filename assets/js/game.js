@@ -4372,7 +4372,7 @@ if(moving)phase+=dt*9;
   decorateTools.replaceChildren(buildHeader,buildPanel);
   Object.assign(decorateTools.style,{left:'8px',right:'8px',top:'8px',bottom:'auto',transform:'none',width:'auto',maxWidth:'none',maxHeight:'min(220px, calc(100% - 16px))',alignItems:'stretch',justifyContent:'flex-start',flexDirection:'column',flexWrap:'nowrap',gap:'6px',padding:'8px',background:'#fff9efed',border:'1px solid #dfcfb8',borderRadius:'14px',boxShadow:'var(--shadow)',boxSizing:'border-box'});
   ['pointer-events','background','border','box-shadow','padding','left','right','top','bottom','transform','z-index'].forEach((property)=>{const values={'pointer-events':'auto','background':'#fff9efed','border':'1px solid #dfcfb8','box-shadow':'var(--shadow)','padding':'8px','left':'8px','right':'8px','top':'8px','bottom':'auto','transform':'none','z-index':'96'};decorateTools.style.setProperty(property,values[property],'important')});
-  activateBuildTab('space');stage.appendChild(decorateTools);renderFloorButtons();
+  stage.appendChild(decorateTools);renderFloorButtons();
   stage.classList.add('three-ready');resize();setRoom('living');updateActivity(s.currentActivity||'idle');
   if(window.ResizeObserver){arday3D.ro=new ResizeObserver(resize);arday3D.ro.observe(stage)}window.addEventListener('resize',resize);
   arday3D.raf=requestAnimationFrame(frame);return true;
