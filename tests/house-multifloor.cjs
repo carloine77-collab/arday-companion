@@ -531,3 +531,25 @@ test("moving a floor polygon vertex moves connected wall endpoints and survives 
  assert.deepEqual(Array.from(restoredSurface.polygon[index]),next);
  assert.equal(context.ArdayHouseTopology.validateHouse(restored.house).ok,true);
 });
+
+
+test("normal, build and furnishing pointer events use mutually exclusive handlers",()=>{
+ const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(source,/const constructionPointerHandlers=\{play:\{beforeScene:handleNormalStairPointerDown,scene:handleNormalScenePointerDown\},build:\{scene:handleBuildModePointerDown\},decorate:\{scene:handleFurnishingModePointerDown\}\}/);
+ assert.match(source,/function handleBuildModePointerDown\(e\)/);
+ assert.match(source,/function handleFurnishingModePointerDown\(e\)/);
+ assert.match(source,/function handleNormalScenePointerDown\(e,hits,activeRoom\)/);
+ assert.match(source,/if\(hitFurniture\)\{e\.preventDefault\(\);return true\}/);
+ assert.match(source,/function handleFurnishingModePointerDown\(e\)\{if\(constructionMode!=='decorate'\)return false/);
+ const pointerdown=source.slice(source.indexOf("gestureSurface.addEventListener('pointerdown'"),source.indexOf("gestureSurface.addEventListener('pointermove'"));
+ assert.equal((pointerdown.match(/constructionPointerHandlers\[constructionMode\]\?\.scene/g)||[]).length,1);
+});
+
+test("build mode exposes polygon vertex handles and routes edits through the house editor",()=>{
+ const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(source,/className='house-floor-vertex-handle'/);
+ assert.match(source,/moveFloorVertex\?\.\(floorVertexDrag\.roomId,floorVertexDrag\.surfaceId,floorVertexDrag\.vertexIndex/);
+ assert.match(source,/floorVertexHandles\.forEach\(\(button,index\)=>\{const vertex=polygon\[index\]/);
+ assert.match(source,/if\(building\)return;if\(decorating\)\{selectFurniture\(item\)/);
+ assert.doesNotMatch(source,/house-build-header/);
+});
