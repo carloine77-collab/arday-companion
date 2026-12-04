@@ -686,6 +686,9 @@ test("staircase is offered as building furniture and placed through the architec
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(config,/"楼梯":\s*\[\s*\["室内楼梯","↗","buy-furniture-staircase"/);
  assert.match(game,/entity\.itemId==='buy-furniture-staircase'/);
+ assert.match(game,/entity\.name==='室内楼梯'\|\|entity\.itemId==='室内楼梯'/);
+ const inventory=fs.readFileSync(path.join(process.cwd(),"assets/js/inventory-system.js"),"utf8");
+ assert.match(inventory,/if\(id==='buy-furniture-staircase'\)acquired\.itemId=id/);
  assert.match(game,/houseEditor\?\.createStaircase/);
  assert.match(game,/pendingStairPlacement=\{entity\}/);
  assert.match(game,/constructionGridCenterPoint\(floorRoot\.userData\.houseRoomId,\[floorHit\.point\.x,floorHit\.point\.z\]\)/);
