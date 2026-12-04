@@ -224,6 +224,18 @@ test("custom wall segments can be edited and removed with history support", () =
 });
 
 
+test("moving a boundary wall endpoint updates its attached floor vertex", () => {
+  const state = createFreshState(), house = context.ArdayHouseData.migrate(state);
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  const floor = house.floors[0], surface = floor.floorSurfaces.find(item => item.roomId === "living");
+  assert.equal(editor.addWallSegment("living", [-5.4, -4.2], [5.4, -4.2]).ok, true);
+  const wall = floor.wallSegments.find(item => item.kind === "custom" && item.roomId === "living");
+  assert.ok(wall);
+  assert.equal(editor.updateWallSegment(wall.sourceWallId, [-5.4, -4.2], [5.4, -3.0]).ok, true);
+  const updated = floor.floorSurfaces.find(item => item.id === surface.id);
+  assert.ok(updated.polygon.some(point => Math.abs(point[0] - 5.4) < .001 && Math.abs(point[1] + 3.0) < .001));
+});
+
 test("generated room walls can be removed, disappear from topology, and be restored by undo", () => {
   const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
