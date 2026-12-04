@@ -252,7 +252,7 @@ function create(house,placed=[],onCommit=()=>{}){
    const overlaps=(a,b)=>a.minX<b.maxX-EPS&&a.maxX>b.minX+EPS&&a.minZ<b.maxZ-EPS&&a.maxZ>b.minZ+EPS;
    const stairBounds={minX:x-w/2-.14,maxX:x+w/2+.14,minZ:z-length/2-.14,maxZ:z+length/2+.14};
    if((h.stairs||[]).some(item=>{
-    const p=item.origin||[0,0,0],iw=finite(item.width,1.2),ir=finite(item.run,3.6);
+    const p=item.origin||[0,0,0],rotated=[90,270].includes(Number(item.direction)),iw=rotated?finite(item.run,3.6):finite(item.width,1.2),ir=rotated?finite(item.width,1.2):finite(item.run,3.6);
     return item.lowerFloorId===lower.id&&overlaps(stairBounds,{minX:finite(p[0])-iw/2-.14,maxX:finite(p[0])+iw/2+.14,minZ:finite(p[2])-ir/2-.14,maxZ:finite(p[2])+ir/2+.14});
    }))return '楼梯与本层已有楼梯发生重叠';
    if((h.stairs||[]).some(item=>item.upperRoomId===upperRoom.id))return '该房间已经有楼梯洞口，请先调整现有楼梯';
