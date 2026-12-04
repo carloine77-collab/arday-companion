@@ -635,6 +635,8 @@ test("floor picking resolves nearest semantic hit and reveals handles immediatel
 test("all four room walls return to their original boundaries after expansion and retraction",()=>{
  const state=createFreshState(),house=context.ArdayHouseData.migrate(state),roomId="living",editor=context.ArdayHouseEditor.create(house,state.placed);
  const sides=["back","front","left","right"];
+ // Older saves could carry stale shared-boundary flags on two original walls.
+ house.floors[0].wallSegments.filter(segment=>segment.roomId===roomId&&["back","left"].includes(segment.legacySide)).forEach(segment=>segment.suppressedBySharedBoundary=true);
  const edgeValue=(bounds,side)=>side==="back"?bounds.minZ:side==="front"?bounds.maxZ:side==="left"?bounds.minX:bounds.maxX;
  for(const side of sides){
   const before=context.ArdayHouseEditor.roomRect(house.floors[0].rooms.find(item=>item.id===roomId)),original=edgeValue(before,side),delta=side==="back"||side==="left"?-1.2:1.2;
@@ -790,7 +792,7 @@ test("floor switch is shared by play/build and room divider is an explicit toggl
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  const html=fs.readFileSync(path.join(process.cwd(),"index.html"),"utf8");
  assert.match(game,/const wallCreationButton=document\.createElement\('button'\)/);
- assert.match(game,/buildFloorSwitch\.append\(floorDisplayButton,createFloorButton,wallCreationButton\)/);
+ assert.match(game,/buildFloorSwitch\.append\(floorDisplayButton,wallCreationButton,createFloorButton\)/);
  assert.match(game,/const visible=roomMode!=='hall'&&!drawerOpen&&!calendarOpen;/);
  assert.match(game,/getRoomDividerLine\(state,point\)/);
  assert.match(game,/houseEditor\?\.splitRoom\?\.\(state\.roomId,line\.axis,line\.coordinate\)/);
@@ -814,4 +816,55 @@ test("bottom edit button cycles decorate, build, then play without a top mode ba
   assert.ok(game.includes("advanceEditTutorial('"+action+"')"),"tutorial action must be connected to a real edit: "+action);
  }
  assert.match(game,/if\(wallDrag\|\|furnitureDrag\|\|floorVertexDrag\|\|wallCreationDrag\)/);
+});
+
+
+test("coincident wall spans merge into one renderable wall",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0];
+ const source=floor.wallSegments.find(segment=>segment.roomId==="living"&&segment.legacySide==="back");
+ const duplicate={...source,id:"duplicate-back-segment",sourceSegmentId:"duplicate-back-segment",sourceWallId:"duplicate-back-wall",startNodeId:null,endNodeId:null,start:source.start.slice(),end:source.end.slice()};
+ floor.wallSegments.push(duplicate);
+ context.ArdayHouseTopology.syncHouse(house);
+ const a=source.start,b=source.end,key=points=>points.map(point=>point.join(",")).sort().join("|");
+ const matches=floor.wallSegments.filter(segment=>key([segment.start,segment.end])===key([a,b]));
+ assert.equal(matches.filter(segment=>!segment.suppressedByUser&&!segment.suppressedBySharedBoundary).length,1);
+ assert.equal(matches.filter(segment=>segment.suppressedBySharedBoundary).length,1);
+ assert.ok(matches.find(segment=>segment.suppressedBySharedBoundary)?.mergedIntoSegmentId);
+});
+
+test("indoor staircase placement succeeds between matching lower and upper room stacks",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed);
+ assert.equal(editor.createFloor("floor-1").ok,true);
+ const lower=house.floors.find(floor=>floor.id==="floor-1"),upper=house.floors.find(floor=>floor.id!=="floor-1");
+ const room=lower.rooms.find(item=>item.id==="living");
+ const result=editor.createStaircase(lower.id,room.id,[0,0,0],1.2,3.6,0);
+ assert.equal(result.ok,true,result.reason);
+ assert.equal(house.stairs.length,1);
+ const upperRoom=upper.rooms.find(item=>(item.roomStackId||item.id)===(room.roomStackId||room.id));
+ const slab=upper.floorSurfaces.find(item=>item.roomId===upperRoom.id);
+ assert.ok(slab.openings.some(opening=>opening.stairId===house.stairs[0].id));
+});
+
+test("stair placement closes the inventory drawer and can ray-pick a floor behind a wall hit",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(game,/if\(isStair\)\{\$\('drawer'\)\.classList\.remove\('open'\);return\}/);
+ assert.match(game,/if\(record\)\{wallMesh=wallNode;wallRecord=record;wallDragRoomId=ownerRoot\?\.userData\.houseRoomId;if\(!pendingStairPlacement\)break\}/);
+ assert.match(game,/if\(floorHit&&floorRoot&&\(!wallMesh\|\|pendingStairPlacement\)\)/);
+});
+
+test("architectural walls do not cast hard shadow-map polygons and static sun shadows are invalidated on change",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(game,/mesh\.castShadow=false;mesh\.receiveShadow=role!=='ceiling-surface'/);
+ assert.match(game,/if\(\['wall-segment','floor-surface','ceiling-surface'\]\.includes\(architecturalRole\)\)\{o\.castShadow=false/);
+ assert.match(game,/else if\(shadowMapDirty\)\{renderer\.shadowMap\.needsUpdate=true;shadowMapDirty=false\}/);
+ assert.doesNotMatch(game,/if\(sun\.castShadow\|\|lampShadow\.castShadow\)renderer\.shadowMap\.needsUpdate=true/);
+});
+
+test("floor controls remain in the lower-left strip with wall tool before the add-floor control",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ const css=fs.readFileSync(path.join(process.cwd(),"assets/css/game-panels.css"),"utf8");
+ const html=fs.readFileSync(path.join(process.cwd(),"index.html"),"utf8");
+ assert.match(game,/buildFloorSwitch\.append\(floorDisplayButton,wallCreationButton,createFloorButton\)/);
+ assert.match(css,/\.house-build-action-tools\{position:absolute;left:12px;right:auto;top:auto;bottom:12px;/);
+ assert.doesNotMatch(html,/id="roomLabel"|class="room-label"/);
 });
