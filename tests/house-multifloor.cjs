@@ -217,9 +217,11 @@ test("generated room walls can be removed, disappear from topology, and be resto
   assert.ok(wall);
   const wallId = wall.id;
   assert.equal(editor.deleteWallSegment(wallId).ok, true);
+  assert.equal(state.placed.some(item => item.id === "legacy-window"), false);
   assert.equal(house.floors[0].walls.find(item => item.id === wallId).suppressedByUser, true);
   assert.equal(house.floors[0].topology.edges.some(edge => edge.wallIds.includes(wallId)), false);
   assert.equal(editor.undo().ok, true);
+  assert.equal(state.placed.some(item => item.id === "legacy-window"), true);
   assert.equal(house.floors[0].walls.find(item => item.id === wallId).suppressedByUser, undefined);
   assert.equal(house.floors[0].topology.edges.some(edge => edge.wallIds.includes(wallId)), true);
 });

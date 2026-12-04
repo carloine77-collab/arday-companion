@@ -65,9 +65,14 @@ function create(house,placed=[],onCommit=()=>{}){
  const commit=(label,mutator,affectedRoomIds=[])=>{
   const before={house:clone(house),placed:clone(placed)};
   const nextHouse=clone(house),nextPlaced=clone(placed);
-  const result=mutator(nextHouse,nextPlaced);
-  if(result!==true)return {ok:false,reason:typeof result==='string'?result:'操作无效'};
-  window.ArdayHouseTopology?.syncHouse(nextHouse);
+  let result;
+  try{
+   result=mutator(nextHouse,nextPlaced);
+   if(result!==true)return {ok:false,reason:typeof result==='string'?result:'操作无效'};
+   window.ArdayHouseTopology?.syncHouse(nextHouse);
+  }catch(error){
+   return {ok:false,reason:error?.message||'建筑操作失败'};
+  }
   Object.keys(house).forEach(k=>delete house[k]);Object.assign(house,nextHouse);
   placed.splice(0,placed.length,...nextPlaced);
   if(!restoring){if(!groupStart)history.push(before);if(history.length>50)history.shift();future.length=0}
@@ -187,7 +192,7 @@ function create(house,placed=[],onCommit=()=>{}){
   });
  }
  function deleteWallSegment(wallId){
-  return commit('delete-wall-segment',(h)=>{
+  return commit('delete-wall-segment',(h,p)=>{
    for(const floor of h.floors||[]){const index=(floor.walls||[]).findIndex(w=>w.id===wallId);if(index<0)continue;const wall=floor.walls[index],room=floor.rooms.find(r=>r.id===wall.roomId);if(wall.side==='custom'){floor.walls.splice(index,1);if(room)room.wallIds=(room.wallIds||[]).filter(id=>id!==wallId);return true}if(sides.includes(wall.side)){const attached=(floor.openings||[]).filter(opening=>opening.wallId===wallId),objectIds=new Set(attached.map(opening=>opening.sourceObjectId).filter(Boolean));wall.suppressedByUser=true;floor.openings=(floor.openings||[]).filter(opening=>opening.wallId!==wallId);if(room)room.openingIds=(room.openingIds||[]).filter(id=>(floor.openings||[]).some(opening=>opening.id===id));for(let i=p.length-1;i>=0;i--)if(p[i]?.room===wall.roomId&&(objectIds.has(p[i].id)||p[i].wallSide===wall.side))p.splice(i,1);return true}return '当前墙段不可拆除'}
    return '找不到墙段';
   });
