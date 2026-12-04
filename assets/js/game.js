@@ -3698,7 +3698,7 @@ function persistFurniture(item){
    if(decorating){
     // Ignore scene occlusion while selecting furniture: a sofa can be covered
     // by another mesh but must remain directly selectable for repositioning.
-    const visibleRoomIds=new Set([...roomSceneRoots.values()].filter(root=>root.visible).map(root=>root.userData.houseRoomId));const roomFurniture=furnitureRegistry.filter(entry=>(visibleRoomIds.has(entry.room)||entry.room===roomMode)&&entry.group?.visible);
+    const roomFurniture=furnitureRegistry.filter(entry=>(visibleRoomIds.has(entry.room)||entry.room===roomMode)&&entry.group?.visible);
     const furnitureHits=raycaster.intersectObjects(roomFurniture.map(entry=>entry.group),true);
     let furniture=null,item=null;
     for(const hit of furnitureHits){
