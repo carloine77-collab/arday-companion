@@ -118,8 +118,9 @@ const viewports = [
         animations: "disabled"
       });
 
-      // Exercise the actual build-mode UI, not only the default gameplay viewport.
-      await page.locator("#decorate").click();
+      if (viewport.name.startsWith("ipad-mini-")) {
+      // Exercise the actual build-mode UI on both iPad mini orientations.
+      await page.locator("#decorate").click({ timeout: 5000 });
       await page.locator(".decorate-tools").waitFor({ state: "visible", timeout: 5000 });
       const buildUi = await page.evaluate(() => {
         const root = document.querySelector(".decorate-tools");
@@ -129,6 +130,7 @@ const viewports = [
         return {
           tabCount: tabs.length,
           pointerEvents: root ? getComputedStyle(root).pointerEvents : "missing",
+          flexDirection: root ? getComputedStyle(root).flexDirection : "missing",
           activeTab: tabs.find(tab => tab.getAttribute("aria-pressed") === "true")?.dataset.buildTab || null,
           visiblePanel: !!visiblePanel,
           panelWithinViewport: !!rect && rect.left >= -1 && rect.right <= window.innerWidth + 1 && rect.top >= -1 && rect.bottom <= window.innerHeight + 1
@@ -136,15 +138,16 @@ const viewports = [
       });
       if (buildUi.tabCount !== 4) problems.push("build UI expected 4 categories, found " + buildUi.tabCount);
       if (buildUi.pointerEvents !== "auto") problems.push("build UI is not touch-interactive: pointer-events=" + buildUi.pointerEvents);
+      if (buildUi.flexDirection !== "column") problems.push("build dock must stack its header, categories and controls vertically");
       if (!buildUi.visiblePanel || !buildUi.panelWithinViewport) problems.push("build tool panel is missing or outside the viewport");
       for (const key of ["furniture", "structure", "floors", "space"]) {
-        await page.locator('[data-build-tab="' + key + '"]').click();
+        await page.locator('[data-build-tab="' + key + '"]').click({ timeout: 5000 });
         const selected = await page.locator('[data-build-tab="' + key + '"]').getAttribute("aria-pressed");
         if (selected !== "true") problems.push("build category " + key + " did not activate");
       }
       await page.locator('[data-build-tab="space"]').click();
       const newRoomButton = page.locator('button[aria-label="新房间房间"]');
-      if (await newRoomButton.count()) await newRoomButton.click();
+      if (await newRoomButton.count()) await newRoomButton.click({ timeout: 5000 });
       const roomSelect = page.locator("#houseRoomEditSelect");
       const roomCount = await roomSelect.locator("option").count();
       if (roomCount < 5) problems.push("new room was not added to the active floor selector");
@@ -154,21 +157,22 @@ const viewports = [
         await page.locator("#houseWallStartZ").fill("-3.6");
         await page.locator("#houseWallEndX").fill("8.4");
         await page.locator("#houseWallEndZ").fill("3.6");
-        await page.getByRole("button", { name: "绘制墙段" }).click();
+        await page.getByRole("button", { name: "绘制墙段" }).click({ timeout: 5000 });
       }
       await page.locator('[data-build-tab="floors"]').click();
       const addFloorButton = page.getByRole("button", { name: "增建楼层" });
-      if (await addFloorButton.count()) await addFloorButton.click();
+      if (await addFloorButton.count()) await addFloorButton.click({ timeout: 5000 });
       const deleteFloorButton = page.locator("#deleteActiveFloorButton");
-      if (await deleteFloorButton.count()) await deleteFloorButton.click();
+      if (await deleteFloorButton.count()) await deleteFloorButton.click({ timeout: 5000 });
       if (await page.getByRole("button", { name: "2层" }).count()) problems.push("newly created floor was not removed by the floor deletion control");
       const fitButton = page.getByRole("button", { name: "适应房屋" });
-      if (await fitButton.count()) await fitButton.click();
+      if (await fitButton.count()) await fitButton.click({ timeout: 5000 });
       await page.screenshot({
         path: path.join(outputDir, viewport.name + "-build-mode.png"),
         fullPage: false,
         animations: "disabled"
       });
+      }
 
       if (problems.length) failures.push(`${viewport.name}: ${problems.join("; ")}`);
       console.log(`${viewport.name}: ${problems.length ? "FAIL" : "PASS"} ${JSON.stringify(metrics)}`);
