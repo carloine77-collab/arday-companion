@@ -3700,9 +3700,10 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
   }
   function applySavedRoomFinishesToRoot(root,room){
    if(!root||!room)return false;
-   const finishKey=room.roomStackId||room.id,finish=s.roomFinishes?.[finishKey]||s.roomFinishes?.[room.id]||{};
-   applyWallpaperToRoom(root,finish.wallpaper||'buy-wallpaper-warm-white');
-   applyFloorToRoom(root,finish.floor||'buy-floor-oak-plank');
+   const finishKey=room.roomStackId||room.id,finish=s.roomFinishes?.[finishKey]||s.roomFinishes?.[room.id]||null;
+   if(!finish&&getActiveHouseRoomRecord()?.id!==room.id)return false;
+   applyWallpaperToRoom(root,finish?.wallpaper||'buy-wallpaper-warm-white');
+   applyFloorToRoom(root,finish?.floor||'buy-floor-oak-plank');
    invalidateShadowMap();return true;
   }
   function setRoom(mode){
