@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v477-room-visibility18";
+const CACHE_NAME = "arday-shell-v478-interior-camera1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -52,7 +52,7 @@ const APP_SHELL = [
   "./assets/js/house-data.js?v=20261205-interior-wall-cull1",
   "./assets/js/house-editor.js?v=20261204-grid-rooms7",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261205-room-visibility18",
+  "./assets/js/game.js?v=20261205-interior-camera1",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
