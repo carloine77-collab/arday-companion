@@ -140,8 +140,10 @@ test("deleting a stair restores its upper floor slab and is undoable", () => {
   assert.equal(editor.createStaircase("floor-1", "living", [0, 0, 0], 1.2, 3.6).ok, true);
   const stair = house.stairs[0];
   const upper = house.floors.find(floor => floor.id === stair.upperFloorId);
+  const upperRoomId = stair.upperRoomId;
+  const slab = upper.floorSlabs.find(item => item.roomId === upperRoomId);
   assert.equal(slab.openings.some(item => item.stairId === stair.id), true);
-  const stairId = stair.id, upperFloorId = upper.id, upperRoomId = stair.upperRoomId;
+  const stairId = stair.id, upperFloorId = upper.id;
   assert.equal(editor.deleteStaircase(stairId).ok, true);
   assert.equal(house.stairs.length, 0);
   let currentSlab = house.floors.find(floor => floor.id === upperFloorId).floorSlabs.find(item => item.roomId === upperRoomId);
