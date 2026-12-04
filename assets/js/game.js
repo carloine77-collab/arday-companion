@@ -2705,7 +2705,13 @@ function initArday3D(){
    return mesh;
   }
   function buildFloorSlab(parent,record,material,role='floor-slab'){
-   const cutouts=Array.isArray(record?.openings)?record.openings.filter(x=>Array.isArray(x.center)&&Array.isArray(x.size)):[],group=new T.Group();parent.add(group);
+   const group=new T.Group();parent.add(group);
+   if(Array.isArray(record?.polygon)&&record.polygon.length>=3){
+    const polygon=record.polygon,shape=new T.Shape();shape.moveTo(polygon[0][0],-polygon[0][1]);for(let i=1;i<polygon.length;i++)shape.lineTo(polygon[i][0],-polygon[i][1]);shape.closePath();
+    for(const hole of record.openings||[]){if(!Array.isArray(hole.center)||!Array.isArray(hole.size))continue;const [x,z]=hole.center,[w,d]=hole.size,holePath=new T.Path();holePath.moveTo(x-w/2,-(z-d/2));holePath.lineTo(x-w/2,-(z+d/2));holePath.lineTo(x+w/2,-(z+d/2));holePath.lineTo(x+w/2,-(z-d/2));holePath.closePath();shape.holes.push(holePath)}
+    const thickness=Math.max(.02,Number(record.size?.[1])||.28),geometry=new T.ExtrudeGeometry(shape,{depth:thickness,bevelEnabled:false,curveSegments:1});geometry.rotateX(-Math.PI/2);const mesh=new T.Mesh(geometry,material);mesh.position.y=(Number(record.center?.[1])||0)-thickness/2;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);group.userData.architecturalRole=role;group.userData.architecturalId=record.id||null;return group;
+   }
+   const cutouts=Array.isArray(record?.openings)?record.openings.filter(x=>Array.isArray(x.center)&&Array.isArray(x.size)):[];
    if(!cutouts.length){buildArchitecturalBox(group,record,material,role);return group}
    const [cx,cy,cz]=record.center,[sx,thick,sz]=record.size,slab={minX:cx-sx/2,maxX:cx+sx/2,minZ:cz-sz/2,maxZ:cz+sz/2};
    for(const hole of cutouts){

@@ -52,7 +52,7 @@ const APP_SHELL = [
   "./assets/js/house-data.js?v=20261204-building-model1",
   "./assets/js/house-editor.js?v=20261204-phase1-fix1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261204-build-system-review2",
+  "./assets/js/game.js?v=20261204-canonical-surfaces1",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
