@@ -763,6 +763,15 @@ test("room geometry rebuild preserves multiple topology faces instead of filling
  assert.deepEqual(Array.from(surfaces[1].polygon,p=>Array.from(p)),room.topologyPolygons[1]);
 });
 
+test("split-room refuses irregular topology without changing its source geometry",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living");
+ room.topologyPolygons=[[[0,0],[6,0],[6,2],[2,2],[2,6],[0,6]]];
+ context.ArdayHouseEditor.rebuildRoomGeometry(floor,room);
+ const before=JSON.stringify(room.topologyPolygons),editor=context.ArdayHouseEditor.create(house,state.placed),result=editor.splitRoom(room.id,"x",3);
+ assert.equal(result.ok,false);
+ assert.match(result.reason,/不是完整矩形/);
+ assert.equal(JSON.stringify(house.floors[0].rooms.find(item=>item.id==="living").topologyPolygons),before);
+});
 test("split-room operation creates two independently editable room footprints and floor surfaces",()=>{
  const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living");
  const bounds=context.ArdayHouseEditor.roomRect(room),cut=(bounds.minX+bounds.maxX)/2,editor=context.ArdayHouseEditor.create(house,state.placed);
