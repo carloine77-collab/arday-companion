@@ -638,10 +638,10 @@ test("moving a shared room-boundary node also moves attached walls owned by anot
  floor.wallSegments.push({id:adjacentId,sourceSegmentId:adjacentId,sourceT0:0,sourceT1:1,floorId:floor.id,start:oldPoint.slice(),end:[oldPoint[0]-1.2,oldPoint[1]],startNodeId:"separate-legacy-node",endNodeId:"adjacent-shared-node-end",sourceWallId:adjacentId,roomId:null,legacySide:"custom",kind:"custom",height:4.8,thickness:.2});
  const editor=context.ArdayHouseEditor.create(house,state.placed);
  assert.equal(editor.moveWall(room.id,"back",originalBounds.minZ-1.2).ok,true);
- let linked=floor.wallSegments.find(segment=>segment.id===adjacentId);
+ let linked=house.floors.find(item=>item.id===floor.id).wallSegments.find(segment=>segment.id===adjacentId);
  assert.ok(Math.abs(linked.start[1]-(originalBounds.minZ-1.2))<.001);
  assert.equal(editor.moveWall(room.id,"back",originalBounds.minZ).ok,true);
- linked=floor.wallSegments.find(segment=>segment.id===adjacentId);
+ linked=house.floors.find(item=>item.id===floor.id).wallSegments.find(segment=>segment.id===adjacentId);
  assert.ok(Math.abs(linked.start[1]-originalBounds.minZ)<.001);
 });
 
