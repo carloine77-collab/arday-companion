@@ -615,6 +615,7 @@ test("build mode exposes floor-level controls, a persistent floor selector and a
  assert.match(game,/floorDisplayButton\.hidden=false/);
  assert.match(game,/createFloorButton\.hidden=constructionMode!=='build'/);
  assert.match(game,/wallCreationButton/);
+ assert.match(game,/wallCreationButton\.onclick=\(\)=>\{wallCreationToolActive=!wallCreationToolActive/);
  assert.match(game,/houseEditor\?\.splitRoom\?\.\(state\.roomId,line\.axis,line\.coordinate\)/);
  assert.match(game,/refreshHouseFloorSurface\(affectedRoomIds\?\.\[0\]\|\|selectedFloorRoomId\)/);
  assert.match(game,/wallCreationDrag/);
@@ -776,7 +777,7 @@ test("split-room operation creates two independently editable room footprints an
   assert.ok(Math.abs((b.maxX-b.minX)-item.footprint.width)<.001);
  }
 });
-test("floor switch is shared by play/build and room divider is an explicit one-shot tool",()=>{
+test("floor switch is shared by play/build and room divider is an explicit toggle tool",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  const html=fs.readFileSync(path.join(process.cwd(),"index.html"),"utf8");
  assert.match(game,/const wallCreationButton=document\.createElement\('button'\)/);
