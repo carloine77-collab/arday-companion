@@ -172,7 +172,6 @@ function create(house,placed=[],onCommit=()=>{}){
     const shares=[[x1,z1],[x2,z2]].some(p=>[a,d].some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<.08));
     if(!shares&&intersects([x1,z1],[x2,z2],a,d))return '墙段不能交叉；请让墙角端点准确连接';
    }
-   const hgt=finite(segment.size?.[1],4.8),thick=finite(segment.size?.[2],.2);
    Object.assign(segment,{start:[x1,z1],end:[x2,z2],center:[(x1+x2)/2,hgt/2,(z1+z2)/2],size:[length,hgt,thick],rotationY:Math.atan2(-dz,dx)});
    wall.center=segment.center.slice();wall.size=segment.size.slice();return true;
   });
