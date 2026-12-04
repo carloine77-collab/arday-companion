@@ -83,7 +83,7 @@ test("starter expansion pricing counts new 1.2m floor modules and uses marginal 
     "the first expansion beyond 6x6 must be billed");
   const legacyLarger={minX:-4.8,maxX:4.8,minZ:-4.8,maxZ:4.8};
   const legacyLargerAfter={minX:-6,maxX:4.8,minZ:-4.8,maxZ:4.8};
-  assert.equal(context.ArdayHouseEditor.countBillableAddedGridTiles(legacyLarger,legacyLargerAfter),9,
+  assert.equal(context.ArdayHouseEditor.countBillableAddedGridTiles(legacyLarger,legacyLargerAfter),8,
     "only the newly added area beyond the 6x6 free allowance is billed on a larger legacy room");
   assert.equal(context.ArdayHouseEditor.expansionCost(6),600);
   assert.equal(context.ArdayHouseEditor.expansionCost(12),1500);
