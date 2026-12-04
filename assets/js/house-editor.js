@@ -188,8 +188,8 @@ function create(house,placed=[],onCommit=()=>{}){
  }
  function deleteWallSegment(wallId){
   return commit('delete-wall-segment',(h)=>{
-   for(const floor of h.floors||[]){const index=(floor.walls||[]).findIndex(w=>w.id===wallId&&w.side==='custom');if(index<0)continue;const wall=floor.walls[index],room=floor.rooms.find(r=>r.id===wall.roomId);floor.walls.splice(index,1);if(room)room.wallIds=(room.wallIds||[]).filter(id=>id!==wallId);return true}
-   return '找不到自定义墙段';
+   for(const floor of h.floors||[]){const index=(floor.walls||[]).findIndex(w=>w.id===wallId);if(index<0)continue;const wall=floor.walls[index],room=floor.rooms.find(r=>r.id===wall.roomId);if(wall.side==='custom'){floor.walls.splice(index,1);if(room)room.wallIds=(room.wallIds||[]).filter(id=>id!==wallId);return true}if(sides.includes(wall.side)){wall.suppressedByUser=true;return true}return '当前墙段不可拆除'}
+   return '找不到墙段';
   });
  }
  function createRoom(floorId,name,origin,width=6,depth=6,template={}){
