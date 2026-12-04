@@ -648,3 +648,23 @@ test("camera visibility does not activate legacy shell geometry when canonical r
  assert.match(source,/const isActiveLegacy=g===activeRoot&&!hasCanonicalActiveRoom/);
  assert.ok(source.includes("const isActiveBuildRoom=canonicalRoots.has(g)"));
 });
+
+
+test("build grid segments stay inside a concave room polygon",()=>{
+ const polygon=[[0,0],[6,0],[6,2],[2,2],[2,6],[0,6]];
+ const segments=context.ArdayHouseEditor.gridSegments([polygon],1);
+ assert.ok(segments.length>0);
+ const inside=(point,poly)=>{let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>point[1])!==(b[1]>point[1])&&point[0]<(b[0]-a[0])*(point[1]-a[1])/(b[1]-a[1])+a[0])hit=!hit}return hit};
+ for(const [a,b] of segments){assert.equal(inside([(a[0]+b[0])/2,(a[1]+b[1])/2],polygon),true,"grid segment must not cross the concave cut-out");}
+ assert.equal(segments.some(([a,b])=>a[0]>2&&b[0]>2&&a[1]>2&&b[1]>2),false);
+});
+
+test("room geometry rebuild preserves multiple topology faces instead of filling their bounding box",()=>{
+ const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(x=>x.id==="living");
+ room.topologyPolygons=[[[0,0],[6,0],[6,2],[2,2],[2,6],[0,6]],[[8,0],[10,0],[10,2],[8,2]]];
+ context.ArdayHouseEditor.rebuildRoomGeometry(floor,room);
+ const surfaces=floor.floorSurfaces.filter(x=>x.legacyRoomId===room.id);
+ assert.equal(surfaces.length,2);
+ assert.deepEqual(Array.from(surfaces[0].polygon,p=>Array.from(p)),room.topologyPolygons[0]);
+ assert.deepEqual(Array.from(surfaces[1].polygon,p=>Array.from(p)),room.topologyPolygons[1]);
+});
