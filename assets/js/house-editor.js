@@ -42,7 +42,7 @@ function transact(target,operation){
  return {ok:true};
 }
 function createRoomRecord(floor,name,origin,width,depth,template={}){
- const roomId=id('room'),room={id:roomId,name:name||'新房间',floorId:floor.id,layoutMode:'rectilinear',origin:[finite(origin?.[0]),0,finite(origin?.[2])],footprint:{width,depth},bounds:{minX:-width/2,maxX:width/2,minZ:-depth/2,maxZ:depth/2},wallColor:template.wallColor??0xd5d1c9,floorColor:template.floorColor??0xc4a783,wallIds:[],openingIds:[],objectIds:[],floorSlabId:roomId+'-floor',ceilingId:roomId+'-ceiling'};
+ const roomId=id('room'),room={id:roomId,name:name||'新房间',floorId:floor.id,legacySceneKey:template.legacySceneKey||null,layoutMode:'rectilinear',origin:[finite(origin?.[0]),0,finite(origin?.[2])],footprint:{width,depth},bounds:{minX:-width/2,maxX:width/2,minZ:-depth/2,maxZ:depth/2},wallColor:template.wallColor??0xd5d1c9,floorColor:template.floorColor??0xc4a783,wallIds:[],openingIds:[],objectIds:[],floorSlabId:roomId+'-floor',ceilingId:roomId+'-ceiling'};
  floor.rooms.push(room);
  for(const side of sides){const wallId=roomId+'-wall-'+side;room.wallIds.push(wallId);floor.walls.push({id:wallId,roomId:roomId,side,center:[0,0,0],size:[1,1,1],segmentMode:'generated',segments:[]})}
  floor.floorSlabs.push({id:room.floorSlabId,roomId,center:[0,-.14,0],size:[width,.28,depth],structuralRole:'inter-floor-slab'});
@@ -102,11 +102,11 @@ function create(house,placed=[],onCommit=()=>{}){
   const b=roomRect(found.room),current=side==='back'?b.minZ:side==='front'?b.maxZ:side==='left'?b.minX:b.maxX;
   return resizeEdge(roomId,side,finite(worldCoordinate)-current);
  }
- function createRoom(floorId,name,origin,width=6,depth=6){
+ function createRoom(floorId,name,origin,width=6,depth=6,template={}){
   return commit('create-room',(h)=>{
    const floor=findFloor(h,floorId);if(!floor)return '找不到楼层';
    if(!Number.isFinite(width)||!Number.isFinite(depth)||width<MIN_SPAN||depth<MIN_SPAN||width>60||depth>60)return '房间尺寸无效';
-   const room=createRoomRecord(floor,name,origin,width,depth);
+   const room=createRoomRecord(floor,name,origin,width,depth,template);
    const b=roomRect(room);
    const collision=floor.rooms.some(other=>{if(other.id===room.id||other.layoutMode==='isolated-overlay')return false;const a=roomRect(other);return b.minX<a.maxX-EPS&&b.maxX>a.minX+EPS&&b.minZ<a.maxZ-EPS&&b.maxZ>a.minZ+EPS});
    if(collision)return '新房间与现有房间重叠';
