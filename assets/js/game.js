@@ -2870,7 +2870,8 @@ function initArday3D(){
     const owner=s.house?.floors?.find(floor=>floor.rooms?.some(room=>room.id===roomId)),ownerRoom=owner?.rooms?.find(room=>room.id===roomId);
     const sameRoomType=(ownerRoom?.legacySceneKey||ownerRoom?.id)===activeKey;
     const roomSelected=floorDisplayMode==='overview'?sameRoomType:!!activeRoomId&&roomId===activeRoomId&&owner?.id===activeFloorId;
-    const visible=!!roomSelected&&!!owner&&!!ownerRoom&&window.ArdayHouseData.isFloorVisible(owner.id,activeFloorId,floorDisplayMode)&&roomMode!=='hall';
+    const ownerElevation=Number(owner?.elevation)||0,elevationVisible=floorDisplayMode!=='overview'||ownerElevation<=activeElevation+.001;
+    const visible=!!roomSelected&&!!owner&&!!ownerRoom&&elevationVisible&&window.ArdayHouseData.isFloorVisible(owner.id,activeFloorId,floorDisplayMode)&&roomMode!=='hall';
     item.group.visible=visible;if(item.button)item.button.style.visibility=visible?'visible':'hidden';
    }
    return {record,root};
