@@ -88,6 +88,11 @@ test("wall and floor expansion expose real polygon-area growth for billing", () 
     polygon(-3.6,3.6,-3.6,3.6),
     polygon(-4.8,3.6,-3.6,3.6)
   ), 6);
+  const sameBoundsBefore = [[0,0],[2.4,0],[1.2,1.2],[0,2.4]];
+  const sameBoundsAfter = [[0,0],[2.4,0],[2.4,2.4],[0,2.4]];
+  const sameBounds = {minX:0,maxX:2.4,minZ:0,maxZ:2.4};
+  assert.equal(context.ArdayHouseEditor.countAddedGridTiles(sameBounds,sameBounds), 0);
+  assert.equal(context.ArdayHouseEditor.countAddedFloorModules(sameBoundsBefore,sameBoundsAfter), 2);
 
   const state = createFreshState();
   const house = context.ArdayHouseData.migrate(state);
