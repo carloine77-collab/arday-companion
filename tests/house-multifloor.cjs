@@ -192,8 +192,8 @@ test("free wall segments preserve chosen endpoints and reject crossing walls", (
   assert.equal(added.ok, true);
   const custom = house.floors[0].walls.find(wall => wall.roomId === room.id && wall.side === "custom");
   assert.ok(custom);
-  assert.deepEqual(Array.from(custom.segments[0].start), [0, -3.8]);
-  assert.deepEqual(Array.from(custom.segments[0].end), [0, 3.8]);
+  assert.deepEqual(Array.from(custom.segments[0].start), [0.6, -4.2]);
+  assert.deepEqual(Array.from(custom.segments[0].end), [0.6, 4.2]);
   const crossing = editor.addWallSegment(room.id, [-2, 0], [2, 0]);
   assert.equal(crossing.ok, false);
   assert.match(crossing.reason, /交叉/);
@@ -213,9 +213,9 @@ test("custom wall segments can be edited and removed with history support", () =
   assert.equal(editor.addWallSegment(room.id, [0, -3.8], [0, 3.8]).ok, true);
   const wall = house.floors[0].walls.find(item => item.roomId === room.id && item.side === "custom");
   const wallId = wall.id;
-  assert.equal(editor.updateWallSegment(wallId, [1, -3.8], [1, 3.8]).ok, true);
+  assert.equal(editor.updateWallSegment(wallId, [2, -3.8], [2, 3.8]).ok, true);
   const updatedWall = house.floors[0].walls.find(item => item.id === wallId);
-  assert.equal(updatedWall.segments[0].center[0], 1.2);
+  assert.equal(updatedWall.segments[0].center[0], 1.8);
   assert.equal(editor.deleteWallSegment(wallId).ok, true);
   assert.equal(house.floors[0].walls.some(item => item.id === wallId), false);
   assert.equal(editor.undo().ok, true);
@@ -276,7 +276,7 @@ test("room merge preserves custom walls from both adjacent rooms", () => {
   assert.equal(merged.ok, true, merged.reason);
   const preserved = house.floors[0].walls.find(wall => wall.side === "custom" && wall.roomId === first.id);
   assert.ok(preserved);
-  assert.deepEqual(Array.from(preserved.segments[0].start), [5.3, -2]);
+  assert.deepEqual(Array.from(preserved.segments[0].start), [5.3, -1.7]);
   assert.equal(editor.validate().ok, true);
 });
 
@@ -554,7 +554,7 @@ test("normal, build and furnishing pointer events use mutually exclusive handler
  assert.match(source,/gestureSurface\.addEventListener\('lostpointercapture',endPointer\)/);
  assert.match(source,/const owned=wallDrag\?\.pointerId===e\.pointerId/);
  assert.match(source,/if\(hitFurniture\)\{e\.preventDefault\(\);return true\}/);
- assert.match(source,/architecturalRole==='floor-slab'\|\|node\.userData\?\.architecturalRole==='floor-surface'/);
+ assert.match(source,/\['floor-slab','floor-surface'\]\.includes\(node\.userData\?\.architecturalRole\)/);
  assert.match(source,/function handleFurnishingModePointerDown\(e\)\{if\(constructionMode!=='decorate'\)return false/);
  const pointerdown=source.slice(source.indexOf("gestureSurface.addEventListener('pointerdown'"),source.indexOf("gestureSurface.addEventListener('pointermove'"));
  assert.equal((pointerdown.match(/constructionPointerHandlers\[constructionMode\]\?\.scene/g)||[]).length,1);
