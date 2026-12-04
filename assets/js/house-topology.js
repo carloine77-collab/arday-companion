@@ -77,8 +77,8 @@ function build(floor){
   if(Math.abs(den)>SNAP*SNAP){const t=cross(q,s)/den,u=cross(q,r)/den;if(t>SNAP&&t<1-SNAP&&u>-SNAP&&u<1+SNAP)sources[i].breaks.push(t);if(u>SNAP&&u<1-SNAP&&t>-SNAP&&t<1+SNAP)sources[j].breaks.push(u)}
   else{for(const p of [A.start,A.end])if(onSegment(p,B))sources[j].breaks.push(parameter(p,B));for(const p of [B.start,B.end])if(onSegment(p,A))sources[i].breaks.push(parameter(p,A))}
  }
- const points=new Map(),edges=new Map();
- const nodeFor=p=>{const x=Number((Math.round(p[0]/SNAP)*SNAP).toFixed(3)),z=Number((Math.round(p[1]/SNAP)*SNAP).toFixed(3)),k=keyPoint([x,z]);if(!points.has(k))points.set(k,{id:'node-'+cleanId(k),x,z,edgeIds:[]});return points.get(k)};
+ const points=new Map(),edges=new Map(),priorNodeIds=new Map((floor?.nodes||[]).map(node=>[keyPoint([finite(node.x),finite(node.z)]),node.id]));
+ const nodeFor=p=>{const x=Number((Math.round(p[0]/SNAP)*SNAP).toFixed(3)),z=Number((Math.round(p[1]/SNAP)*SNAP).toFixed(3)),k=keyPoint([x,z]);if(!points.has(k))points.set(k,{id:priorNodeIds.get(k)||'node-'+cleanId(k),x,z,edgeIds:[]});return points.get(k)};
  for(const source of sources){const values=[...new Set(source.breaks.map(t=>Math.max(0,Math.min(1,t))).sort((x,y)=>x-y))];for(let i=0;i<values.length-1;i++){
   const t0=values[i],t1=values[i+1],line=source.line,at=t=>[line.start[0]+(line.end[0]-line.start[0])*t,line.start[1]+(line.end[1]-line.start[1])*t],a=nodeFor(at(t0)),b=nodeFor(at(t1));if(a.id===b.id)continue;
   const key=edgeKey(a.id,b.id);let edge=edges.get(key);if(!edge){edge={id:'edge-'+cleanId(key),a:a.id,b:b.id,wallIds:[],roomIds:[],sourceKinds:[],sourceSegments:[]};edges.set(key,edge);a.edgeIds.push(edge.id);b.edgeIds.push(edge.id)}
