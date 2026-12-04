@@ -456,3 +456,46 @@ body.standalone .app{padding-top:calc(12px + env(safe-area-inset-top))}
 .inventory-view.is-recycling .inventory-recycle-button:active{background:#293d54}
 @media(max-width:430px){.inventory-navigation{gap:5px}.inventory-recycle-entry{min-height:33px;padding:0 9px;font-size:10px}.inventory-navigation .inventory-category{min-height:34px;font-size:10px}}
 @media(max-width:380px){.inventory-navigation{gap:4px}.inventory-recycle-entry{min-height:31px;padding:0 7px;font-size:9px}.inventory-navigation .inventory-category{min-height:32px;font-size:9px;letter-spacing:0}}
+
+
+/* Structured construction dock: override the legacy circular one-row decoration controls. */
+.stage.editing .decorate-tools.house-build-tools{
+ position:absolute!important;left:8px!important;right:8px!important;top:8px!important;bottom:auto!important;
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;
+ gap:6px!important;width:auto!important;max-width:none!important;max-height:min(220px,calc(100% - 16px))!important;
+ overflow:hidden!important;padding:8px!important;border:1px solid #dfcfb8!important;border-radius:14px!important;
+ background:#fff9efed!important;box-shadow:var(--shadow)!important;pointer-events:auto!important;
+}
+.stage.editing .decorate-tools.house-build-tools .house-build-header{display:flex!important;align-items:center!important;gap:6px!important;min-height:34px!important;flex-shrink:0!important}
+.stage.editing .decorate-tools.house-build-tools .house-build-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;flex-shrink:0!important}
+.stage.editing .decorate-tools.house-build-tools .house-build-panel{
+ display:none;align-items:center;align-content:flex-start;flex-wrap:wrap;gap:5px;min-width:0;max-height:112px;
+ overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;
+}
+.stage.editing .decorate-tools.house-build-tools .house-build-panel::-webkit-scrollbar{display:none}
+.stage.editing .decorate-tools.house-build-tools button:not(#rotateFurnitureButton){
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;place-items:initial!important;
+ width:auto!important;min-width:0!important;max-width:100%!important;height:36px!important;min-height:34px!important;max-height:36px!important;
+ padding:5px 9px!important;border-radius:8px!important;font-size:11px!important;line-height:1.2!important;
+ flex:0 0 auto!important;white-space:nowrap!important;box-shadow:none!important;
+}
+.stage.editing .decorate-tools.house-build-tools .house-build-tabs button{
+ display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:36px!important;
+ min-width:0!important;min-height:36px!important;max-height:36px!important;flex:1 1 0!important;padding:5px 3px!important;
+ border-radius:9px!important;font-size:11px!important;white-space:nowrap!important;
+}
+.stage.editing .decorate-tools.house-build-tools .house-build-header button{height:34px!important;min-height:34px!important;max-height:34px!important;min-width:46px!important;padding:4px 8px!important}
+.stage.editing .decorate-tools.house-build-tools .house-build-panel select{height:36px!important;min-height:34px!important;max-width:180px!important;font-size:11px!important}
+.stage.editing .decorate-tools.house-build-tools .house-build-panel input:not([type="range"]){height:34px!important;min-height:34px!important;width:58px!important;min-width:48px!important;padding:4px 5px!important;font-size:11px!important}
+.stage.editing .decorate-tools.house-build-tools .house-build-panel input[type="range"]{width:96px!important;min-width:70px!important}
+.stage.editing .decorate-tools.house-build-tools .house-build-panel span{margin:0!important;font-size:10px!important;white-space:nowrap!important}
+.stage.editing .decorate-tools.house-build-tools .furniture-dye-palette{width:auto!important;max-width:100%!important;max-height:100px!important;overflow-y:auto!important;padding:4px 6px!important}
+.stage.editing .decorate-tools.house-build-tools #rotateFurnitureButton{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 40px!important;
+ width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;max-height:40px!important;
+ padding:0!important;border-radius:50%!important;font-size:20px!important;
+}
+@media(max-width:700px){
+ .stage.editing .decorate-tools.house-build-tools{left:6px!important;right:6px!important;top:6px!important;bottom:auto!important;max-height:min(220px,calc(100% - 12px))!important;padding:7px!important}
+ .stage.editing .decorate-tools.house-build-tools .house-build-tabs button{font-size:10px!important}
+}
