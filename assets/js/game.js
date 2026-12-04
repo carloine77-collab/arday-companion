@@ -3326,7 +3326,7 @@ function persistFurniture(item){
    s.placed=s.placed||[];
    let saved=s.placed.find(x=>x.id===item.id);
    if(!saved){saved={id:item.id,name:item.name,room:item.room,kind:item.kind||(item.owned?'furniture':'scene'),itemId:item.kind==='furniture'?item.name.split('·')[0].trim():item.name,variant:item.kind==='furniture'?item.name.split('·').slice(1).join('·').trim():''};s.placed.push(saved)}
-   Object.assign(saved,{name:item.name,room:item.room,...(item.expiresAt?{expiresAt:item.expiresAt}:{}),...(item.preparedBy?{preparedBy:item.preparedBy}:{}),itemId:item.kind==='furniture'?item.name.split('·')[0].trim():item.name,variant:item.kind==='furniture'?item.name.split('·').slice(1).join('·').trim():'',x:item.group.position.x,y:item.group.position.y,z:item.group.position.z,rotation:item.group.rotation.y,scale:item.footprintScale||1,supportId:item.supportId||null});
+   Object.assign(saved,{name:item.name,room:item.room,...(item.expiresAt?{expiresAt:item.expiresAt}:{}),...(item.preparedBy?{preparedBy:item.preparedBy}:{}),itemId:item.kind==='furniture'?item.name.split('·')[0].trim():item.name,variant:item.kind==='furniture'?item.name.split('·').slice(1).join('·').trim():'',x:item.group.position.x,y:item.group.position.y,z:item.group.position.z,rotation:item.group.rotation.y,width:Number(item.width)||.3,depth:Number(item.depth)||.3,scale:item.footprintScale||1,supportId:item.supportId||null});
    if(item.dyeColor)saved.dyeColor=item.dyeColor;
    if(typeof item.lightOn==='boolean')saved.lightOn=item.lightOn;
    if(item.isDoor)saved.destination=item.doorDestination||'living';
@@ -3768,7 +3768,7 @@ function persistFurniture(item){
     const now=performance.now();if(now-wallDrag.lastUpdate<(isTouchDevice?28:18)){e.preventDefault();return}wallDrag.lastUpdate=now;
     const rect=stage.getBoundingClientRect();pointerNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointerNdc,camera);
     const point=raycaster.ray.intersectPlane(wallDrag.plane,new T.Vector3());
-    if(point){const delta=point[wallDrag.edgeAxis]-wallDrag.startPoint[wallDrag.edgeAxis],target=wallDrag.startEdge+delta;if(Math.abs(delta)>.08){wallDrag.moved=true;const result=arday3D.houseEditor.moveWall(wallDrag.roomId,wallDrag.side,target);if(!result.ok)toast(result.reason)}}
+    if(point){const delta=point[wallDrag.edgeAxis]-wallDrag.startPoint[wallDrag.edgeAxis],step=window.ArdayHouseEditor.grid||.3,target=wallDrag.startEdge+Math.round(delta/step)*step,room=s.house.floors.flatMap(f=>f.rooms||[]).find(r=>r.id===wallDrag.roomId),bounds=window.ArdayHouseEditor.roomRect(room),current=wallDrag.side==='back'?bounds.minZ:wallDrag.side==='front'?bounds.maxZ:wallDrag.side==='left'?bounds.minX:bounds.maxX;if(Math.abs(target-current)>=step*.49){const result=arday3D.houseEditor.moveWall(wallDrag.roomId,wallDrag.side,target);if(result.ok)wallDrag.moved=true;else toast(result.reason)}}
     e.preventDefault();return;
    }
    if(furnitureDrag&&furnitureDrag.pointerId===e.pointerId){
