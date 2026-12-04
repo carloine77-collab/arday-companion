@@ -739,5 +739,5 @@ test("bottom edit button cycles decorate, build, then play without a top mode ba
  for(const action of ["build-wall-selected","build-wall-resized","build-floor-selected","build-floor-resized","decorate-furniture-selected","decorate-furniture-moved"]){
   assert.ok(game.includes("advanceEditTutorial('"+action+"')"),"tutorial action must be connected to a real edit: "+action);
  }
- assert.match(game,/if\(wallDrag\|\|furnitureDrag\|\|floorVertexDrag\)/);
+ assert.match(game,/if\(wallDrag\|\|furnitureDrag\|\|floorVertexDrag\|\|wallCreationDrag\)/);
 });
