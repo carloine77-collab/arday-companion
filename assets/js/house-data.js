@@ -45,9 +45,9 @@ function getWallSegments(wall,openings=[]){
  return out;
 }
 function floorStep(floor){
- const room=floor?.rooms?.[0],slab=(floor?.floorSlabs||[]).find(item=>item.roomId===room?.id)||floor?.floorSlabs?.[0];
+ const room=floor?.rooms?.[0],surface=(floor?.floorSurfaces||[]).find(item=>item.legacyRoomId===room?.id||item.sourceSlabId===room?.floorSlabId)||floor?.floorSurfaces?.[0];
  const ceiling=(floor?.ceilings||[]).find(item=>item.roomId===room?.id)||floor?.ceilings?.[0];
- const slabThickness=Number(slab?.size?.[1])||.28,ceilingThickness=Number(ceiling?.size?.[1])||.12;
+ const slabThickness=Number(surface?.thickness)||.28,ceilingThickness=Number(ceiling?.size?.[1])||.12;
  return Number(floor?.wallHeight||4.8)+(slabThickness+ceilingThickness)/2;
 }
 function isFloorVisible(floorId,activeFloorId,mode='play'){if(mode==='overview')return true;return floorId===activeFloorId}
@@ -62,9 +62,22 @@ function linkCeilingSurfaces(house){
   const expected=Number(floor.nextFloorElevation??(Number(floor.elevation)+floorStep(floor)));
   const above=floors.find(f=>f.id!==floor.id&&Math.abs(Number(f.elevation)-expected)<.05);
   const upperRoom=above&&(above.rooms||[]).find(r=>r.id===room?.id||(r.legacySceneKey||r.id)===(room?.legacySceneKey||room?.id));
-  const slab=upperRoom&&(above.floorSlabs||[]).find(s=>s.id===upperRoom.floorSlabId);
-  ceiling.sourceSlabId=slab?.id||null;ceiling.sourceFloorId=slab?above.id:null;
-  ceiling.renderSource=slab?'upper-floor-slab':'standalone-ceiling';
+  const surface=upperRoom&&(above.floorSurfaces||[]).find(item=>item.legacyRoomId===upperRoom.id||item.sourceSlabId===upperRoom.floorSlabId);
+  ceiling.sourceSurfaceId=surface?.id||null;
+  ceiling.sourceSlabId=surface?.sourceSlabId||null;
+  ceiling.sourceFloorId=surface?above.id:null;
+  ceiling.renderSource=surface?'upper-floor-slab':'standalone-ceiling';
+ }
+}
+function syncStairOpenings(house){
+ for(const floor of house.floors||[])for(const surface of floor.floorSurfaces||[])surface.openings=(surface.openings||[]).filter(opening=>!opening.stairId);
+ for(const stair of house.stairs||[]){
+  const upper=house.floors.find(floor=>floor.id===stair.upperFloorId);
+  const room=upper?.rooms?.find(item=>item.id===stair.upperRoomId);
+  const surface=upper?.floorSurfaces?.find(item=>item.legacyRoomId===room?.id||item.sourceSlabId===room?.floorSlabId);
+  if(!surface)continue;
+  surface.openings=Array.isArray(surface.openings)?surface.openings:[];
+  surface.openings.push({stairId:stair.id,center:stair.opening?.center?.slice?.()||[stair.origin?.[0]||0,stair.origin?.[2]||0],size:[Number(stair.opening?.width)||Number(stair.width)||1.2,Number(stair.opening?.depth)||2.1]});
  }
 }
 function normalizeEditableHouse(house,placed,previousVersion=VERSION){
@@ -97,8 +110,8 @@ function normalizeEditableHouse(house,placed,previousVersion=VERSION){
    room.wallIds=room.wallIds.filter(id=>floor.walls.some(w=>w.id===id&&w.roomId===room.id));
    const slabId=room.floorSlabId||room.id+'-floor';room.floorSlabId=slabId;
    let slab=floor.floorSlabs.find(item=>item.id===slabId||item.roomId===room.id);
-   if(!slab){slab={id:slabId,roomId:room.id};floor.floorSlabs.push(slab)}
-   slab.roomId=room.id;if(!canonicalModel){slab.center=[ox,-.14,oz];slab.size=[width,.28,depth];slab.structuralRole='inter-floor-slab';}
+   if(!slab&&!canonicalModel){slab={id:slabId,roomId:room.id};floor.floorSlabs.push(slab)}
+   if(slab){slab.roomId=room.id;if(!canonicalModel){slab.center=[ox,-.14,oz];slab.size=[width,.28,depth];slab.structuralRole='inter-floor-slab';}}
    const ceilingId=room.ceilingId||room.id+'-ceiling';room.ceilingId=ceilingId;
    let ceiling=floor.ceilings.find(item=>item.id===ceilingId||item.roomId===room.id);
    if(!ceiling){ceiling={id:ceilingId,roomId:room.id};floor.ceilings.push(ceiling)}
@@ -150,9 +163,8 @@ function migrate(state){
  if(Number(house.buildingModel?.version)>=1){
   house.floors=existingFloors;house.stairs=Array.isArray(house.stairs)?house.stairs:[];
   for(const current of existingFloors){current.rooms=Array.isArray(current.rooms)?current.rooms:[];current.walls=Array.isArray(current.walls)?current.walls:[];current.floorSlabs=Array.isArray(current.floorSlabs)?current.floorSlabs:[];current.ceilings=Array.isArray(current.ceilings)?current.ceilings:[];current.openings=Array.isArray(current.openings)?current.openings:[];current.objects=Array.isArray(current.objects)?current.objects:[]}
-  normalizeEditableHouse(house,placed,previousSchemaVersion);house.schemaVersion=VERSION;house.coordinateSystem=house.coordinateSystem||'world-y-up';linkCeilingSurfaces(house);
-  for(const stair of house.stairs||[]){const upper=house.floors.find(f=>f.id===stair.upperFloorId),slab=upper?.floorSlabs.find(x=>x.roomId===stair.upperRoomId);if(slab){slab.openings=Array.isArray(slab.openings)?slab.openings:[];if(!slab.openings.some(x=>x.stairId===stair.id))slab.openings.push({stairId:stair.id,center:stair.opening?.center?.slice?.()||[stair.origin?.[0]||0,stair.origin?.[2]||0],size:[Number(stair.opening?.width)||Number(stair.width)||1.2,Number(stair.opening?.depth)||2.1]})}}
-  window.ArdayHouseTopology?.syncHouse(house);house.migration={...(house.migration||{}),canonicalBuildingModelV1:true,sourceSaveVersion:'arday-save-v2'};state.house=house;return house;
+  normalizeEditableHouse(house,placed,previousSchemaVersion);house.schemaVersion=VERSION;house.coordinateSystem=house.coordinateSystem||'world-y-up';
+  window.ArdayHouseTopology?.syncHouse(house);linkCeilingSurfaces(house);syncStairOpenings(house);window.ArdayHouseTopology?.syncHouse(house);house.migration={...(house.migration||{}),canonicalBuildingModelV1:true,sourceSaveVersion:'arday-save-v2'};state.house=house;return house;
  }
  for(const spec of ROOM_SPECS){
   let room=floor.rooms.find(item=>item&&item.id===spec.id);
@@ -205,9 +217,8 @@ function migrate(state){
  house.coordinateSystem=house.coordinateSystem||'world-y-up';
  house.layoutMode=house.layoutMode||'legacy-overlaid';
  house.floors=existingFloors;
- linkCeilingSurfaces(house);
  window.ArdayHouseTopology?.syncHouse(house);
- for(const stair of house.stairs||[]){const upper=house.floors.find(f=>f.id===stair.upperFloorId),slab=upper?.floorSlabs.find(x=>x.roomId===stair.upperRoomId);if(slab){slab.openings=Array.isArray(slab.openings)?slab.openings:[];if(!slab.openings.some(x=>x.stairId===stair.id))slab.openings.push({stairId:stair.id,center:stair.opening?.center?.slice?.()||[stair.origin?.[0]||0,stair.origin?.[2]||0],size:[Number(stair.opening?.width)||Number(stair.width)||1.2,Number(stair.opening?.depth)||2.1]})}}
+ linkCeilingSurfaces(house);syncStairOpenings(house);window.ArdayHouseTopology?.syncHouse(house);
  house.migration={...(house.migration||{}),legacyRoomsImported:true,editableHouseGeometryV6:true,canonicalBuildingModelV1:true,sourceSaveVersion:'arday-save-v2'};
  state.house=house;
  return house;

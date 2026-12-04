@@ -498,3 +498,97 @@ test("canonical wall segment API maintains node references",()=>{
  assert.equal(created.ok,true);assert.equal(house.floors[0].wallSegments.length,1);assert.equal(house.floors[0].nodes.length,2);assert.equal(house.floors[0].walls[0].side,'custom');assert.equal(house.floors[0].walls[0].segments.length,1);
  assert.equal(context.ArdayHouseTopology.removeWallSegment(house,"api","api-wall").ok,true);assert.equal(house.floors[0].wallSegments.length,0);
 });
+
+test("wall segment endpoint coordinates are projections of authoritative nodes",()=>{
+ const house={stairs:[],floors:[{id:"node-authority",wallHeight:4.8,rooms:[],walls:[],wallSegments:[],wallSegmentsVersion:1,floorSurfaces:[],floorSurfacesVersion:1,floorSlabs:[],ceilings:[],openings:[]}]};
+ assert.equal(context.ArdayHouseTopology.addWallSegment(house,"node-authority",[0,0],[4,0],{id:"authority-wall"}).ok,true);
+ const floor=house.floors[0],segment=floor.wallSegments[0],nodeId=segment.startNodeId,node=floor.nodes.find(item=>item.id===nodeId),expected=[node.x,node.z];
+ segment.start=[99,99];
+ context.ArdayHouseTopology.syncHouse(house);
+ assert.deepEqual(Array.from(floor.wallSegments.find(item=>item.sourceWallId==="authority-wall").start),expected);
+});
+test("moving a wall node updates every incident segment and preserves node identity",()=>{
+ const house={stairs:[],floors:[{id:"move-node",wallHeight:4.8,rooms:[],walls:[],wallSegments:[],wallSegmentsVersion:1,floorSurfaces:[],floorSurfacesVersion:1,floorSlabs:[],ceilings:[],openings:[]}]};
+ context.ArdayHouseTopology.addWallSegment(house,"move-node",[0,0],[4,0],{id:"move-h"});
+ context.ArdayHouseTopology.addWallSegment(house,"move-node",[2,-2],[2,2],{id:"move-v"});
+ const floor=house.floors[0],node=floor.nodes.find(item=>Math.abs(item.x-2)<.001&&Math.abs(item.z)<.001),nodeId=node.id;
+ const moved=context.ArdayHouseTopology.moveNode(house,"move-node",nodeId,[2.5,.5]);
+ assert.equal(moved.ok,true);assert.equal(moved.node.id,nodeId);
+ const incident=floor.wallSegments.filter(item=>item.startNodeId===nodeId||item.endNodeId===nodeId);
+ assert.equal(incident.length,4);
+ for(const segment of incident){const point=segment.startNodeId===nodeId?segment.start:segment.end;assert.deepEqual(Array.from(point),[2.5,.5])}
+ assert.equal(context.ArdayHouseTopology.validateHouse(house).ok,true);
+});
+test("wall segment splitting creates one shared node and preserves source parameter ranges",()=>{
+ const house={stairs:[],floors:[{id:"split-node",wallHeight:4.8,rooms:[],walls:[],wallSegments:[],wallSegmentsVersion:1,floorSurfaces:[],floorSurfacesVersion:1,floorSlabs:[],ceilings:[],openings:[]}]};
+ context.ArdayHouseTopology.addWallSegment(house,"split-node",[0,0],[4,0],{id:"split-wall"});
+ const result=context.ArdayHouseTopology.splitWallSegment(house,"split-node","split-wall",[2,0]);
+ assert.equal(result.ok,true);
+ const parts=house.floors[0].wallSegments.filter(item=>item.sourceSegmentId==="split-wall");
+ assert.equal(parts.length,2);
+ assert.equal(parts[0].endNodeId,parts[1].startNodeId);
+ assert.ok(Math.abs(parts[0].sourceT1-.5)<.001);
+ assert.ok(Math.abs(parts[1].sourceT0-.5)<.001);
+});
+test("merging wall nodes rewires every incident endpoint through the topology API",()=>{
+ const house={stairs:[],floors:[{id:"merge-node",wallHeight:4.8,rooms:[],walls:[],wallSegments:[],wallSegmentsVersion:1,floorSurfaces:[],floorSurfacesVersion:1,floorSlabs:[],ceilings:[],openings:[]}]};
+ context.ArdayHouseTopology.addWallSegment(house,"merge-node",[0,0],[1,0],{id:"merge-a"});
+ context.ArdayHouseTopology.addWallSegment(house,"merge-node",[1.1,0],[2,0],{id:"merge-b"});
+ const floor=house.floors[0],source=floor.nodes.find(node=>Math.abs(node.x-1.1)<.001),target=floor.nodes.find(node=>Math.abs(node.x-1)<.001);
+ const result=context.ArdayHouseTopology.mergeNodes(house,"merge-node",source.id,target.id);
+ assert.equal(result.ok,true);
+ const joined=floor.wallSegments.filter(segment=>segment.startNodeId===target.id||segment.endNodeId===target.id);
+ assert.equal(joined.length,2);
+ assert.equal(context.ArdayHouseTopology.validateHouse(house).ok,true);
+});
+test("floor elevation and ceiling links derive from canonical floor surfaces, not legacy slabs",()=>{
+ const floor={id:"base",elevation:0,wallHeight:4.8,rooms:[{id:"base-room",legacySceneKey:"living",floorSlabId:"legacy-base"}],floorSurfaces:[{id:"base-surface",legacyRoomId:"base-room",thickness:.6}],floorSlabs:[{id:"legacy-base",roomId:"base-room",size:[10,9,10]}],ceilings:[{roomId:"base-room",size:[10,.2,10]}]};
+ assert.ok(Math.abs(context.ArdayHouseData.floorStep(floor)-(4.8+(.6+.2)/2))<.001);
+ const upper={id:"upper",elevation:5.2,wallHeight:4.8,rooms:[{id:"upper-room",legacySceneKey:"living",floorSlabId:"legacy-upper"}],floorSurfaces:[{id:"upper-surface",legacyRoomId:"upper-room",sourceSlabId:"legacy-upper",thickness:.28}],floorSlabs:[{id:"legacy-upper",roomId:"upper-room",size:[10,9,10]}],ceilings:[]};
+ context.ArdayHouseData.linkCeilingSurfaces({floors:[floor,upper]});
+ assert.equal(floor.ceilings[0].sourceSurfaceId,"upper-surface");
+ assert.equal(floor.ceilings[0].sourceSlabId,"legacy-upper");
+});
+
+test("new floors clone canonical room polygons instead of reconstructing from Room footprint",()=>{
+ const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),source=house.floors[0],room=source.rooms.find(item=>item.id==="living"),surface=source.floorSurfaces.find(item=>item.legacyRoomId==="living");
+ const polygon=[[0,0],[4,0],[4,1],[1,1],[1,4],[0,4]];
+ surface.polygon=polygon.map(point=>point.slice());surface.geometryEdited=true;room.footprint={width:99,depth:99};
+ const editor=context.ArdayHouseEditor.create(house,state.placed);
+ assert.equal(editor.createFloor(source.id).ok,true);
+ const upper=house.floors.find(item=>item.id!==source.id),upperRoom=upper.rooms.find(item=>item.legacySceneKey==="living"),upperSurface=upper.floorSurfaces.find(item=>item.legacyRoomId===upperRoom.id);
+ assert.deepEqual(Array.from(upperSurface.polygon,point=>Array.from(point)),polygon);
+ assert.equal(upperSurface.openings.length,0);
+ assert.equal(editor.validate().ok,true);
+});
+test("editor room bounds and validation are derived from Floor Surface polygons",()=>{
+ const state=createLegacyState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),surface=floor.floorSurfaces.find(item=>item.legacyRoomId==="living");
+ room.footprint={width:40,depth:40};
+ const editor=context.ArdayHouseEditor.create(house,state.placed);
+ assert.equal(editor.validate().ok,true);
+ assert.equal(editor.resizeEdge(room.id,"right",.3).ok,true);
+ const currentFloor=house.floors.find(item=>item.id==="floor-1"),updated=currentFloor.floorSurfaces.find(item=>item.legacyRoomId==="living");
+ assert.equal(Math.max(...updated.polygon.map(point=>point[0])),5.7);
+});
+
+test("deleting a connected wall node requires explicit cascade and removes orphaned segments",()=>{
+ const house={stairs:[],floors:[{id:"delete-node",wallHeight:4.8,rooms:[],walls:[],wallSegments:[],wallSegmentsVersion:1,floorSurfaces:[],floorSurfacesVersion:1,floorSlabs:[],ceilings:[],openings:[]}]};
+ context.ArdayHouseTopology.addWallSegment(house,"delete-node",[0,0],[4,0],{id:"delete-wall"});
+ const floor=house.floors[0],nodeId=floor.nodes[0].id;
+ assert.equal(context.ArdayHouseTopology.deleteNode(house,"delete-node",nodeId).ok,false);
+ const result=context.ArdayHouseTopology.deleteNode(house,"delete-node",nodeId,{cascade:true});
+ assert.equal(result.ok,true);assert.equal(result.removedSegments,1);
+ assert.equal(floor.wallSegments.length,0);assert.equal(floor.nodes.length,0);
+});
+
+
+test("arbitrary line splits convex floor polygons into valid non-overlapping faces",()=>{
+ const polygon=[[0,0],[6,0],[6,4],[0,4]];
+ const result=context.ArdayHouseTopology.splitPolygonByLine(polygon,[1,-1],[5,5]);
+ assert.equal(result.ok,true,result.reason);
+ assert.equal(result.polygons.length,2);
+ for(const face of result.polygons)assert.deepEqual(Array.from(context.ArdayHouseTopology.validatePolygon(face)),[]);
+ const total=result.polygons.reduce((sum,face)=>sum+Math.abs(context.ArdayHouseTopology.polygonArea(face)),0);
+ assert.ok(Math.abs(total-24)<.01);
+});
+
