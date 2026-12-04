@@ -1,10 +1,10 @@
-const CACHE_NAME = "arday-shell-v452-topology-faces1";
+const CACHE_NAME = "arday-shell-v453-build-ui-cleanup1";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./assets/css/game.css?v=20261123-css-dedupe1",
-  "./assets/css/game-panels.css?v=20261204-build-dock1",
+  "./assets/css/game-panels.css?v=20261204-build-dock2",
   "./assets/css/game-interactions.css?v=20261123-balloon-poster1",
   "./assets/css/game-world.css?v=20261123-recruit-reply2",
   "./assets/css/game-career.css?v=20261130-guild-training1",
@@ -51,7 +51,7 @@ const APP_SHELL = [
   "./assets/js/house-topology.js?v=20261204-topology-core3",\n  "./assets/js/house-data.js?v=20261204-topology-core2",
   "./assets/js/house-editor.js?v=20261204-topology-core2",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261204-build-system-review1",
+  "./assets/js/game.js?v=20261204-build-system-review2",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
