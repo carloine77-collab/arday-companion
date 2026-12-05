@@ -949,6 +949,15 @@ test("built-in wall windows have canonical placed records before the editor can 
  assert.match(registration,/wallOffset:initialOffset/);
  assert.match(registration,/s\.placed\.push\(saved\)/);
 });
+test("starter door and built-in windows create full-height canonical wall openings",()=>{
+ const state=createFreshState();
+ state.placed.push({id:"default-door-living",name:"默认室内木门",room:"living",x:3.36,y:0,z:.45,isDoor:true,destination:"hall",wallSide:"right",wallOffset:.45});
+ const house=context.ArdayHouseData.migrate(state),floor=house.floors[0];
+ const door=floor.openings.find(item=>item.sourceObjectId==="default-door-living");
+ const windowOpening=floor.openings.find(item=>item.sourceObjectId==="legacy-window");
+ assert.ok(door);assert.equal(door.kind,"door");assert.equal(door.cutsWall,true);assert.equal(door.height,2.42);
+ assert.ok(windowOpening);assert.equal(windowOpening.kind,"window");assert.equal(windowOpening.cutsWall,true);assert.equal(windowOpening.sillHeight,1.675);
+});
 test("stair placement closes the inventory drawer and can ray-pick a floor behind a wall hit",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(game,/if\(isStair\)\{save\(\);\$\('drawer'\)\.classList\.remove\('open'\);return\}/);
@@ -990,7 +999,7 @@ assert.match(css,/\.house-payment-dialog:before/);
  assert.match(css,/position:fixed!important/);
  assert.match(html,/game-panels\.css\?v=20261205-payment-modal-fix1/);
  assert.match(html,/layout-system\.css\?v=20261205-payment-modal-fix1/);
- assert.match(sw,/arday-shell-v499-floor-material-unlock1/);
+ assert.match(sw,/arday-shell-v501-door-window-openings1/);
  assert.match(sw,/layout-system\.css\?v=20261205-payment-modal-fix1/);
  assert.match(layout,/body > \\.house-payment-backdrop\\s*\\{[\\s\\S]*z-index: 2147483647 !important/);
  assert.match(layout,/footer\\.bottom\\s*\\{\\s*z-index: 2147483000 !important/);
