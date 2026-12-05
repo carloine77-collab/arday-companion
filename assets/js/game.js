@@ -3281,7 +3281,7 @@ function initArday3D(){
    const rawOffset=saved?.wallOffset??saved?.offset??saved?.position??(savedSide==='back'||savedSide==='front'?group.position.x-roomOrigin[0]:group.position.z-roomOrigin[2]);
    const bounds=roomRecord?window.ArdayHouseEditor.roomRect(roomRecord):roomBounds;
    const halfSpan=(savedSide==='back'||savedSide==='front'?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2;
-   const objectWidth=id.includes('window')?2.1:Math.max(.1,Number(group.userData.furnitureWidth)||.35);
+   const objectWidth=id.includes('window')?2.2:Math.max(.1,Number(group.userData.furnitureWidth)||.35);
    const offsetLimit=Math.max(0,halfSpan-objectWidth/2-.02);
    const initialOffset=Math.max(-offsetLimit,Math.min(offsetLimit,Number(rawOffset)||0));
    wallTransform(group,savedSide,initialOffset,saved?.y??group.position.y,room);
