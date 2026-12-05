@@ -3277,8 +3277,13 @@ function initArday3D(){
    group.userData.furnitureKey=id;group.userData.roomKey=room;group.userData.wallObject=true;
    let saved=s.placed?.find(item=>item.id===id);
    const savedSide=saved?.wallSide||side||'back';
-   const roomOrigin=s.house?.floors?.flatMap(floor=>floor.rooms||[]).find(record=>record.id===room)?.origin||[0,0,0];
-   const initialOffset=saved?.wallOffset??saved?.offset??saved?.position??(savedSide==='back'||savedSide==='front'?group.position.x-roomOrigin[0]:group.position.z-roomOrigin[2]);
+   const roomRecord=s.house?.floors?.flatMap(floor=>floor.rooms||[]).find(record=>record.id===room),roomOrigin=roomRecord?.origin||[0,0,0];
+   const rawOffset=saved?.wallOffset??saved?.offset??saved?.position??(savedSide==='back'||savedSide==='front'?group.position.x-roomOrigin[0]:group.position.z-roomOrigin[2]);
+   const bounds=roomRecord?window.ArdayHouseEditor.roomRect(roomRecord):roomBounds;
+   const halfSpan=(savedSide==='back'||savedSide==='front'?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2;
+   const objectWidth=id.includes('window')?2.1:Math.max(.1,Number(group.userData.furnitureWidth)||.35);
+   const offsetLimit=Math.max(0,halfSpan-objectWidth/2-.02);
+   const initialOffset=Math.max(-offsetLimit,Math.min(offsetLimit,Number(rawOffset)||0));
    wallTransform(group,savedSide,initialOffset,saved?.y??group.position.y,room);
    // Built-in windows/doors need a canonical record before moveObject() is called.
    // The starter legacy window record has a different ID, so the editor previously
@@ -3289,8 +3294,9 @@ function initArday3D(){
     s.placed=s.placed||[];s.placed.push(saved);
    }else{
     saved.wallSide=savedSide;
-    if(!Number.isFinite(Number(saved.wallOffset)))saved.wallOffset=initialOffset;
    }
+   saved.wallOffset=initialOffset;
+   saved.x=group.position.x;saved.z=group.position.z;
    const button=document.createElement('button');button.className='hotspot furniture-hotspot wall-hotspot spot-'+id;button.type='button';button.textContent=id.includes('door')?'门':'窗';button.setAttribute('aria-label',name);button.dataset.object=name;button.dataset.furnitureId=id;stage.appendChild(button);
    const item={id,name,room,group,button,wallAxis:savedSide==='back'||savedSide==='front'?'x':'z',wallSide:savedSide,wallRange:range,anchor:anchor||[0,0],action,width:0,depth:0,wallAnchorY:(anchor?.[1]??2.55)-group.position.y};
    classifyFurnitureShadows(group,{name,width:0,depth:0,wallAxis:true});
