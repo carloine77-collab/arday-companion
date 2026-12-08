@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v508-wall-window-vertical-extent1";
+const CACHE_NAME = "arday-shell-v509-free-wall-tools1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -50,9 +50,9 @@ const APP_SHELL = [
   "./assets/js/goal-view.js?v=20261204-action-feedback4",
   "./assets/js/house-topology.js?v=20261205-legacy-wall-thickness-fix1",
   "./assets/js/house-data.js?v=20261209-wall-window-vertical-extent1",
-  "./assets/js/house-editor.js?v=20261208-wall-center3",
+  "./assets/js/house-editor.js?v=20261209-free-wall-tools1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261209-wall-window-vertical-extent1",
+  "./assets/js/game.js?v=20261209-free-wall-tools1",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
