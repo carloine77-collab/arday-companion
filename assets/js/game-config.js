@@ -861,6 +861,12 @@ window.ArdayGameConfig = {
    ['The Limits of Critique','📚','buy-reading-limits-of-critique','118','反思文学研究中怀疑阐释的主导地位，并提出后批评阅读的可能性。'],
    ['Hooked: Art and Attachment','📚','buy-reading-hooked-art-attachment','128','考察艺术作品如何通过依恋、识别与参与和读者建立关系。'],
    ['The Affect Theory Reader','📚','buy-reading-affect-theory-reader','158','汇集情感理论的重要路径，呈现身体、社会关系与文化经验之间的交织。'],
-   ['The Cambridge Companion to Literature and Economics','📚','buy-reading-cambridge-companion-literature-economics','168','梳理文学与经济学交叉研究的主要问题、方法及其学科发展方向。']
+   ['The Cambridge Companion to Literature and Economics','📚','buy-reading-cambridge-companion-literature-economics','168','梳理文学与经济学交叉研究的主要问题、方法及其学科发展方向。'],
+   ['Speculative Time: American Literature in an Age of Crisis','📚','buy-reading-speculative-time','168','以金融投机与经济危机的时间结构为线索，分析现代文学中的风险、预测与未来性。'],
+   ['The Affect Theory Reader 2: Worldings, Tensions, Futures','📚','buy-reading-affect-theory-reader-2','168','呈现情感理论的当代发展，讨论情感与资本再生产、媒介生态及社会差异的交叉。'],
+   ['Reading Sedgwick','📚','buy-reading-reading-sedgwick','148','从不同批评路径重读塞奇威克，追踪修复性阅读、情感与酷儿理论的学术影响。'],
+   ['The Matter of Capital: Poetry and Crisis in the American Century','📚','buy-reading-matter-of-capital','158','通过英语诗歌与资本主义的历史关系，考察文学如何表现经济危机、价值与文本物质性。'],
+   ['Infinity for Marxists: Essays on Poetry and Capital','📚','buy-reading-infinity-for-marxists','158','以诗歌批评重新思考马克思主义、资本与文学形式之间的关系。'],
+   ['After Marx: Literature, Theory, and Value in the Twenty-First Century','📚','buy-reading-after-marx','168','从马克思的价值理论出发，讨论当代文学批评中的资本主义、殖民主义与社会差异。']
   ]}
 };
