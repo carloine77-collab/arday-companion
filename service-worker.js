@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v501-door-window-openings1";
+const CACHE_NAME = "arday-shell-v502-wall-placement-persistence1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -30,7 +30,7 @@ const APP_SHELL = [
   "./assets/js/furniture-models-office.js?v=20261123-cabinet-top-surfaces2",
   "./assets/js/furniture-models-tables.js?v=20261123-table-builder-fix1",
   "./assets/js/furniture-models.js?v=20261129-carved-wooden-fish1",
-  "./assets/js/furniture-placement.js?v=20261129-support-footprint-fix2",
+  "./assets/js/furniture-placement.js?v=20261208-room-placement1",
   "./assets/js/economy.js?v=20261204-goal-rewards1",
   "./assets/js/chat-copy.js?v=20261119a",
   "./assets/js/chat-system.js?v=20261119a",
@@ -49,10 +49,10 @@ const APP_SHELL = [
   "./assets/js/organization-system.js?v=20261204-action-feedback4",
   "./assets/js/goal-view.js?v=20261204-action-feedback4",
   "./assets/js/house-topology.js?v=20261205-legacy-wall-thickness-fix1",
-  "./assets/js/house-data.js?v=20261205-door-window-openings1",
-  "./assets/js/house-editor.js?v=20261205-canonical-room-links1",
+  "./assets/js/house-data.js?v=20261208-wall-center1",
+  "./assets/js/house-editor.js?v=20261208-wall-center1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261205-wall-anchor-clamp1",
+  "./assets/js/game.js?v=20261208-inventory-placement1",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
