@@ -44,6 +44,13 @@
       const actualCost=isFloorFinish&&floorAlreadyOwned?0:starterFurnitureFree?0:(Number(cost)||0);
       if(state.money<actualCost){toast('¥不足');return}
       if(id.startsWith('buy-wallpaper-')||isFloorFinish){const scene=getScene();if(!scene?.applyRoomFinish){toast('房间装修系统尚未就绪');return}const room=scene.applyRoomFinish(id);if(!room){toast('请先进入需要装修的房间');return}state.money-=actualCost;if(isFloorFinish&&!state.unlockedFloorFinishes.includes(id))state.unlockedFloorFinishes.push(id);const roomLabel={living:'客厅',bedroom:'卧室',kitchen:'厨房',bathroom:'浴室'}[room]||'当前房间';const surface=isFloorFinish?'地板':'墙面';const firstUnlock=isFloorFinish&&!floorAlreadyOwned;addEvent(firstUnlock?'你解锁了一款地板':'你更换了房间饰面',firstUnlock?label+'已永久解锁。之后可以在商场免费更换，并用于其他房间。':roomLabel+'的'+surface+'已更换为'+label+'，其他房间保持原样。','player-action');remember('purchase',(firstUnlock?'解锁地板：':'房间装修：')+roomLabel+' / '+label,2);saySystem(firstUnlock?'这款地板已经记入收藏。以后想换就换，不用再付钱。':'已经把'+roomLabel+'的'+surface+'换好了。');const persisted=save();render();if(feedback&&feedbackBefore)feedback.success(firstUnlock?'地板已永久解锁':floorAlreadyOwned?'免费更换完成':'装修完成',feedbackBefore,persisted,roomLabel+surface);else toast(firstUnlock?'地板已永久解锁：'+label:floorAlreadyOwned?'免费更换完成：'+label:roomLabel+surface+'装修完成：'+label);openTab('商店',true);return}
+      if(id.startsWith('buy-reading-')){
+        state.readingBooks=Array.isArray(state.readingBooks)?state.readingBooks:[];
+        if(state.readingBooks.includes(id)){toast('这本书已经收藏');return}
+        state.money-=actualCost;state.readingBooks.push(id);
+        addEvent('你购入了一本书',label+'已加入藏书。','player-action');
+        remember('purchase','购入读物：'+label,2);const persisted=save();render();if(feedback&&feedbackBefore)feedback.success('已加入藏书',feedbackBefore,persisted);else toast('已收藏：'+label);openTab('商店',true);return;
+      }
       if(id.startsWith('buy-recipe-')){
         const recipeId=id.slice('buy-recipe-'.length);
         if(!recipes[recipeId]){toast('菜谱信息不存在');return}
