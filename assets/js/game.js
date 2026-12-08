@@ -3282,7 +3282,7 @@ function initArday3D(){
    group.userData.furnitureKey=id;group.userData.roomKey=room;group.userData.wallObject=true;
    let saved=s.placed?.find(item=>item.id===id);
    const savedSide=saved?.wallSide||side||'back';
-   const roomRecord=s.house?.floors?.flatMap(floor=>floor.rooms||[]).find(record=>record.id===room),roomOrigin=roomRecord?.origin||[0,0,0];
+   const roomRecord=s.house?.floors?.flatMap(floor=>floor.rooms||[]).find(record=>record.id===room);
    const wallCenter=getWallAxisCenter(room,savedSide,roomRecord),rawOffset=saved?.wallOffset??saved?.offset??saved?.position??(savedSide==='back'||savedSide==='front'?group.position.x-wallCenter:group.position.z-wallCenter);
    const bounds=roomRecord?window.ArdayHouseEditor.roomRect(roomRecord):roomBounds;
    const halfSpan=(savedSide==='back'||savedSide==='front'?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2;
@@ -3470,7 +3470,7 @@ function initArday3D(){
      if(surfaceType==='tabletop'){item.supportId=null;group.position.y=0}
      const rug=furnitureRegistry.find(it=>it.room===room&&it.surfaceType==='rug');
      const rugSpots=surfaceType==='floor'&&name!=='地毯'?window.ArdayFurniturePlacement.rugCandidates(rug):[];
-     const roomRecord=s.house?.floors?.flatMap(f=>f.rooms||[]).find(entry=>entry.id===room),outerBounds=roomRecord?window.ArdayHouseEditor.roomRect(roomRecord):roomBounds,placementBounds=roomRecord?{minX:outerBounds.minX+.26,maxX:outerBounds.maxX-.26,minZ:outerBounds.minZ+.28,maxZ:outerBounds.maxZ-.28}:outerBounds,centerX=(placementBounds.minX+placementBounds.maxX)/2,centerZ=(placementBounds.minZ+placementBounds.maxZ)/2,spreadX=Math.min(2.3,Math.max(.35,(placementBounds.maxX-placementBounds.minX)*.28)),spreadZ=Math.min(2.1,Math.max(.35,(placementBounds.maxZ-placementBounds.minZ)*.28);
+     const roomRecord=s.house?.floors?.flatMap(f=>f.rooms||[]).find(entry=>entry.id===room),outerBounds=roomRecord?window.ArdayHouseEditor.roomRect(roomRecord):roomBounds,placementBounds=roomRecord?{minX:outerBounds.minX+.26,maxX:outerBounds.maxX-.26,minZ:outerBounds.minZ+.28,maxZ:outerBounds.maxZ-.28}:outerBounds,centerX=(placementBounds.minX+placementBounds.maxX)/2,centerZ=(placementBounds.minZ+placementBounds.maxZ)/2,spreadX=Math.min(2.3,Math.max(.35,(placementBounds.maxX-placementBounds.minX)*.28)),spreadZ=Math.min(2.1,Math.max(.35,(placementBounds.maxZ-placementBounds.minZ)*.28));
      const fallbackSpots=modelName==='壁画'?[[centerX-spreadX,outerBounds.minZ+.18],[centerX,outerBounds.minZ+.18],[centerX+spreadX,outerBounds.minZ+.18]]:[[centerX,centerZ],[centerX-spreadX,centerZ],[centerX+spreadX,centerZ],[centerX,centerZ+spreadZ],[centerX,centerZ-spreadZ],[centerX-spreadX,centerZ-spreadZ],[centerX+spreadX,centerZ+spreadZ]];
      const candidates=wallAxis?fallbackSpots:[...rugSpots,...fallbackSpots];
      if(wallAxis){
