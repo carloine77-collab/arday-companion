@@ -92,10 +92,10 @@ function rebuildRoomGeometry(floor,room){
 function floorStairsForRoom(floor,roomId){return (floor?.stairs||[]).filter(stair=>stair.lowerRoomId===roomId||stair.upperRoomId===roomId)}
  function canonicalWallSegments(floor,roomId,side){return (floor?.wallSegments||[]).filter(segment=>segment.roomId===roomId&&segment.legacySide===side&&!segment.suppressedByUser&&!segment.suppressedBySharedBoundary)}
  function openingWallSide(floor,opening){return (floor?.wallSegments||[]).find(segment=>segment.sourceWallId===opening?.wallId||segment.id===opening?.wallId)?.legacySide||'back'}
- function canonicalWallSpan(floor,roomId,side){const segments=canonicalWallSegments(floor,roomId,side);if(!segments.length)return null;const axis=side==='back'||side==='front'?0:1,values=segments.flatMap(segment=>[segment.start,segment.end]).filter(Boolean).map(point=>finite(point[axis]));return values.length?{id:segments[0].sourceWallId||segments[0].id,span:Math.max(...values)-Math.min(...values)}:null}
+ function canonicalWallSpan(floor,roomId,side){const segments=canonicalWallSegments(floor,roomId,side);if(!segments.length)return null;const axis=side==='back'||side==='front'?0:1,values=segments.flatMap(segment=>[segment.start,segment.end]).filter(Boolean).map(point=>finite(point[axis]));if(!values.length)return null;const min=Math.min(...values),max=Math.max(...values);return {id:segments[0].sourceWallId||segments[0].id,span:max-min,min,max,center:(min+max)/2}}
  function canonicalWallSegments(floor,roomId,side){return (floor?.wallSegments||[]).filter(segment=>segment.roomId===roomId&&segment.legacySide===side&&!segment.suppressedByUser&&!segment.suppressedBySharedBoundary)}
  function openingWallSide(floor,opening){return (floor?.wallSegments||[]).find(segment=>segment.sourceWallId===opening?.wallId||segment.id===opening?.wallId)?.legacySide||'back'}
- function canonicalWallSpan(floor,roomId,side){const segments=canonicalWallSegments(floor,roomId,side);if(!segments.length)return null;const axis=side==='back'||side==='front'?0:1,values=segments.flatMap(segment=>[segment.start,segment.end]).filter(Boolean).map(point=>finite(point[axis]));return values.length?{id:segments[0].sourceWallId||segments[0].id,span:Math.max(...values)-Math.min(...values)}:null}
+ function canonicalWallSpan(floor,roomId,side){const segments=canonicalWallSegments(floor,roomId,side);if(!segments.length)return null;const axis=side==='back'||side==='front'?0:1,values=segments.flatMap(segment=>[segment.start,segment.end]).filter(Boolean).map(point=>finite(point[axis]));if(!values.length)return null;const min=Math.min(...values),max=Math.max(...values);return {id:segments[0].sourceWallId||segments[0].id,span:max-min,min,max,center:(min+max)/2}}
 function segmentIntersectsBounds(x1,z1,x2,z2,b){
  const dx=x2-x1,dz=z2-z1,p=[-dx,dx,-dz,dz],q=[x1-b.minX,b.maxX-x1,z1-b.minZ,b.maxZ-z1];let lo=0,hi=1;
  for(let i=0;i<4;i++){if(Math.abs(p[i])<EPS){if(q[i]<0)return false;continue}const t=q[i]/p[i];if(p[i]<0){if(t>hi)return false;if(t>lo)lo=t}else{if(t<lo)return false;if(t<hi)hi=t}}
@@ -442,10 +442,10 @@ function mergeRooms(roomAId,roomBId){
    const item=p.find(x=>x.id===opening.sourceObjectId);
    if(item){
     item.wallSide=side;item.wallOffset=next;
-    if(side==='back'){item.x=room.origin[0]+next;item.z=roomRect(room).minZ-.11}
-    if(side==='front'){item.x=room.origin[0]+next;item.z=roomRect(room).maxZ+.11}
-    if(side==='left'){item.x=roomRect(room).minX-.11;item.z=room.origin[2]+next}
-    if(side==='right'){item.x=roomRect(room).maxX+.11;item.z=room.origin[2]+next}
+    if(side==='back'){item.x=wall.center+next;item.z=roomRect(room).minZ+.31}
+    if(side==='front'){item.x=wall.center+next;item.z=roomRect(room).maxZ-.31}
+    if(side==='left'){item.x=roomRect(room).minX+.24;item.z=wall.center+next}
+    if(side==='right'){item.x=roomRect(room).maxX-.24;item.z=wall.center+next}
     item.y=sill;
    }
    return true;
@@ -463,10 +463,10 @@ function mergeRooms(roomAId,roomBId){
     const alongX=side==='back'||side==='front',half=wall.span/2,offset=finite(transform.wallOffset,finite(item.wallOffset)),objectWidth=item.isDoor?1.24:item.id?.includes('window')?2.1:Math.max(.1,finite(item.width,.3));
     if(Math.abs(offset)>half-objectWidth/2-.02)return '家具超出墙体边界';
     item.wallSide=side;item.wallOffset=offset;item.y=Math.max(0,Math.min(finite(found.floor.wallHeight,4.8),finite(transform.y,item.y)));
-    if(side==='back'){item.x=room.origin[0]+offset;item.z=b.minZ+.31}
-    if(side==='front'){item.x=room.origin[0]+offset;item.z=b.maxZ-.31}
-    if(side==='left'){item.x=b.minX+.24;item.z=room.origin[2]+offset}
-    if(side==='right'){item.x=b.maxX-.24;item.z=room.origin[2]+offset}
+    if(side==='back'){item.x=wall.center+offset;item.z=b.minZ+.31}
+    if(side==='front'){item.x=wall.center+offset;item.z=b.maxZ-.31}
+    if(side==='left'){item.x=b.minX+.24;item.z=wall.center+offset}
+    if(side==='right'){item.x=b.maxX-.24;item.z=wall.center+offset}
     const opening=found.floor.openings?.find(x=>x.sourceObjectId===objectId);
     if(opening){opening.wallId=wall.id;opening.offset=offset;opening.sillHeight=Math.max(0,finite(item.y));}
    }else{
