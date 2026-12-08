@@ -4168,7 +4168,9 @@ if(wallMesh&&wallRecord){
    }return false;}
   function handleNormalStairPointerDown(e){if(constructionMode!=='play'||roomMode==='hall')return false;if(!decorating&&roomMode!=='hall'){const stairHits=raycaster.intersectObjects([...stairSceneRoots.values()].filter(root=>root.visible),true);let stairNode=stairHits[0]?.object;while(stairNode&&!stairNode.userData?.stairId)stairNode=stairNode.parent;if(stairNode?.userData?.stairId){const stair=s.house.stairs.find(x=>x.id===stairNode.userData.stairId),direction=stair?.lowerFloorId===activeFloorId?'up':'down';if(stair)climbStair(stair.id,direction);gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return}}return false;}
   function handleNormalScenePointerDown(e,hits,activeRoom){if(constructionMode!=='play')return false;const visibleRoomIds=new Set([...roomSceneRoots.values()].filter(root=>root.visible).map(root=>root.userData.houseRoomId));let targetRoom=null,hallAction=null,hallFloorHit=null;
-   for(const hit of hits){let node=hit.object;while(node&&node!==activeRoom){if(node.userData?.roomTarget){targetRoom=node.userData.roomTarget;break}if(node.userData?.hallAction){hallAction=node.userData.hallAction;break}if(node.userData?.hallFloor){hallFloorHit=hit;break}node=node.parent}if(targetRoom||hallAction||hallFloorHit)break}
+   // Door meshes are scene-root furniture, separate from the active room hierarchy. Raycast them independently so room walls or other room meshes cannot mask their interaction target.
+   if(roomMode!=='hall'&&!decorating){const doors=furnitureRegistry.filter(item=>item.isDoor&&item.group?.visible);const doorHits=raycaster.intersectObjects(doors.map(item=>item.group),true);if(doorHits.length){let node=doorHits[0].object;while(node&&!node.userData?.roomTarget)node=node.parent;const door=doors.find(item=>item.group===node);targetRoom=node?.userData?.roomTarget||door?.destination||null;}}
+   if(!targetRoom)for(const hit of hits){let node=hit.object;while(node&&node!==activeRoom){if(node.userData?.roomTarget){targetRoom=node.userData.roomTarget;break}if(node.userData?.hallAction){hallAction=node.userData.hallAction;break}if(node.userData?.hallFloor){hallFloorHit=hit;break}node=node.parent}if(targetRoom||hallAction||hallFloorHit)break}
    furnitureTap=null;characterTap=null;
    if(!decorating){
     for(const hit of hits){
@@ -4330,13 +4332,7 @@ if(wallMesh&&wallRecord){
    if(doorTap&&doorTap.pointerId===e.pointerId){
     const tap=doorTap,dist=Math.hypot(e.clientX-tap.x,e.clientY-tap.y);doorTap=null;sceneDismissTap=null;
     if(e.type==='pointerup'&&dist<18){
-     stage.classList.remove('calendar-mode','kitchen-mode','bedroom-mode','bathroom-mode','hall-mode');
-     if(tap.target==='kitchen')stage.classList.add('kitchen-mode');
-     if(tap.target==='bedroom')stage.classList.add('bedroom-mode');
-     if(tap.target==='bathroom')stage.classList.add('bathroom-mode');
-     if(tap.target==='hall'){stage.classList.add('hall-mode');person.position.set(hallScene.spawn.x,0,hallScene.spawn.z);target.copy(person.position);activeActivity='idle';}
-     if(tap.target==='living'&&roomMode==='hall'){person.position.set(-4.25,0,0);target.copy(person.position);}
-     $('drawer').classList.remove('open');document.querySelectorAll('.tool').forEach(b=>b.classList.remove('active'));updateArday3D();
+     enterRoomFromDoor(tap.target);
     }
     return;
    }
