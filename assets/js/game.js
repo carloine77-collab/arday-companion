@@ -3319,6 +3319,9 @@ function initArday3D(){
     saved.wallSide=savedSide;
    }
    saved.wallOffset=initialOffset;saved.width=objectWidth;saved.depth=.2;
+   // The movable window group is an anchor; its visible frame is built 1.625m above it.
+   // Persist that local bottom offset so wall openings follow the rendered frame vertically.
+   saved.openingSillOffset=1.625;saved.openingHeight=1.95;
    saved.x=group.position.x;saved.z=group.position.z;
    const button=document.createElement('button');button.className='hotspot furniture-hotspot wall-hotspot spot-'+id;button.type='button';button.textContent=id.includes('door')?'门':'窗';button.setAttribute('aria-label',name);button.dataset.object=name;button.dataset.furnitureId=id;stage.appendChild(button);
    const item={id,name,room,group,button,wallAxis:savedSide==='back'||savedSide==='front'?'x':'z',wallSide:savedSide,wallRange:range,anchor:anchor||[0,0],action,width:objectWidth,depth:.2,wallAnchorY:(anchor?.[1]??2.55)-group.position.y};
