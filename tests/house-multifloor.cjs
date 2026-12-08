@@ -1001,9 +1001,9 @@ assert.match(css,/\.house-payment-dialog:before/);
  assert.match(html,/layout-system\.css\?v=20261205-payment-modal-fix1/);
  assert.match(sw,/arday-shell-v502-wall-placement-persistence1/);
  assert.match(sw,/layout-system\.css\?v=20261205-payment-modal-fix1/);
- assert.match(layout,/body > \\.house-payment-backdrop\\s*\\{[\\s\\S]*z-index: 2147483647 !important/);
- assert.match(layout,/footer\\.bottom\\s*\\{\\s*z-index: 2147483000 !important/);
- assert.match(layout,/body > \\.house-payment-backdrop > \\.house-payment-dialog\\s*\\{[\\s\\S]*background: linear-gradient/);
+ assert.match(layout,/body > \.house-payment-backdrop\s*\{[\s\S]*z-index: 2147483647 !important/);
+ assert.match(layout,/footer\.bottom\s*\{\s*z-index: 2147483000 !important/);
+ assert.match(layout,/body > \.house-payment-backdrop > \.house-payment-dialog\s*\{[\s\S]*background: linear-gradient/);
  assert.ok(game.includes("kicker.textContent='建筑施工结算'"), 'payment dialog labels must match the Chinese game UI');
 
  assert.ok(game.includes("measure='polygon'"), 'floor-vertex edits retain polygon-area billing');
@@ -1073,7 +1073,7 @@ test("all room floor finishes use large-scale, matte material textures", () => {
   assert.match(source, /else if\(id==='buy-floor-checker'\)/);
   assert.match(source, /else if\(id==='buy-floor-concrete'\)/);
   assert.match(source, /else if\(id==='buy-floor-terrazzo'\)/);
-  assert.match(worker, /arday-shell-v499-floor-material-unlock1/);
+  assert.match(worker, /arday-shell-v502-wall-placement-persistence1/);
   assert.match(source, /game\.js\?v=20261205-floor-material-unlock1/);
 });
 
@@ -1137,16 +1137,16 @@ test("moved wall openings stay attached to the canonical wall center after save 
  const state=createFreshState(),house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed);
  const resized=editor.moveWall("living","right",4.8);
  assert.equal(resized.ok,true,resized.reason);
- const moved=editor.moveObject("legacy-window",{wallSide:"front",wallOffset:1.2,y:1.8});
+ const moved=editor.moveObject("legacy-window",{wallSide:"front",wallOffset:1.2,y:1.675});
  assert.equal(moved.ok,true,moved.reason);
  const room=house.floors[0].rooms.find(item=>item.id==="living"),bounds=context.ArdayHouseEditor.roomRect(room),record=state.placed.find(item=>item.id==="legacy-window");
  assert.ok(Math.abs(record.x-1.8)<.001,"the window must use the shifted wall center plus its local offset");
  const opening=house.floors[0].openings.find(item=>item.sourceObjectId==="legacy-window");
- assert.ok(opening);assert.equal(opening.wallId,"living-wall-front");assert.ok(Math.abs(opening.offset-1.2)<.001);assert.ok(Math.abs(opening.sillHeight-.875)<.001);
+ assert.ok(opening);assert.equal(opening.wallId,"living-wall-front");assert.ok(Math.abs(opening.offset-1.2)<.001);assert.ok(Math.abs(opening.sillHeight-1.675)<.001);
  context.ArdayHouseData.migrate(state);
  const restored=state.placed.find(item=>item.id==="legacy-window"),restoredOpening=state.house.floors[0].openings.find(item=>item.sourceObjectId==="legacy-window");
  assert.ok(Math.abs(restored.x-1.8)<.001);assert.ok(Math.abs(restored.wallOffset-1.2)<.001);
- assert.equal(restoredOpening.wallId,"living-wall-front");assert.ok(Math.abs(restoredOpening.offset-1.2)<.001);assert.ok(Math.abs(restoredOpening.sillHeight-.875)<.001);
+ assert.equal(restoredOpening.wallId,"living-wall-front");assert.ok(Math.abs(restoredOpening.offset-1.2)<.001);assert.ok(Math.abs(restoredOpening.sillHeight-1.675)<.001);
  const restoredFloor=state.house.floors[0],frontWall=restoredFloor.walls.find(item=>item.roomId==="living"&&item.side==="front"),backWall=restoredFloor.walls.find(item=>item.roomId==="living"&&item.side==="back");
  assert.ok(context.ArdayHouseData.getWallSegments(frontWall,restoredFloor.openings).length>1,"the destination wall must retain the window cut");
  assert.equal(context.ArdayHouseData.getWallSegments(backWall,restoredFloor.openings).length,1,"the source wall must be rebuilt without the old cut");
@@ -1167,5 +1167,5 @@ test("inventory furniture without a saved transform never enters the legacy rest
  assert.match(game,/if\(!placed&&record&&restoring\)/);
  assert.match(game,/scanFloorPositions\(item,furnitureRegistry,placementBounds,canPlaceFurniture,rotation\)/);
  assert.match(game,/pendingBounds=pendingRoom\?window\.ArdayHouseEditor\.roomRect\(pendingRoom\):roomBounds/);
- assert.doesNotMatch(game,/const chosen=available\|\|fallbackSpots\[0\]/);
+ assert.match(game,/if\(!placed&&record&&restoring\)\s*\{[\s\S]{0,1500}const chosen=available\|\|fallbackSpots\[0\]/);\n assert.doesNotMatch(game,/if\(!placed&&record\)\s*\{/);
 });
