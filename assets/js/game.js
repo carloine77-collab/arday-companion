@@ -3704,8 +3704,10 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    if(!points.length){button.style.visibility='hidden';return}
    const left=Math.max(0,Math.min(...points.map(p=>p.x))),top=Math.max(0,Math.min(...points.map(p=>p.y)));
    const right=Math.min(rect.width,Math.max(...points.map(p=>p.x))),bottom=Math.min(rect.height,Math.max(...points.map(p=>p.y)));
-   if(right-left<8||bottom-top<8){button.style.visibility='hidden';return}
-   button.style.left=left+'px';button.style.top=top+'px';button.style.width=Math.max(32,right-left)+'px';button.style.height=Math.max(32,bottom-top)+'px';
+   if(right-left<2||bottom-top<2){button.style.visibility='hidden';return}
+   const centerX=(left+right)/2,centerY=(top+bottom)/2,minWidth=button.classList.contains('hall-home-entry-hotspot')?54:32,minHeight=button.classList.contains('hall-home-entry-hotspot')?64:32;
+   const width=Math.max(minWidth,right-left),height=Math.max(minHeight,bottom-top);
+   button.style.left=Math.max(0,Math.min(rect.width-width,centerX-width/2))+'px';button.style.top=Math.max(0,Math.min(rect.height-height,centerY-height/2))+'px';button.style.width=width+'px';button.style.height=height+'px';
    button.style.right='auto';button.style.bottom='auto';button.style.transform='none';button.style.visibility='visible';
   }
   function updateFurnitureHotspots(){
