@@ -111,10 +111,11 @@ function normalizeEditableHouse(house,placed){
     opening.roomId=room.id;opening.wallId=wall.id;opening.kind=item.isDoor||/门/.test(String(item.name||''))?'door':'window';
     const defaultOpeningWidth=opening.kind==='door'?1.24:2.2,storedOpeningWidth=Number(opening.width),storedObjectWidth=Number(item.width);
     opening.width=Number.isFinite(storedOpeningWidth)&&storedOpeningWidth>=.6?storedOpeningWidth:Number.isFinite(storedObjectWidth)&&storedObjectWidth>=.6?storedObjectWidth:defaultOpeningWidth;
-    opening.height=Number(opening.height)||(opening.kind==='door'?2.42:1.85);
+    opening.height=Number(item.openingHeight)||Number(opening.height)||(opening.kind==='door'?2.42:1.85);
     if(opening.kind==='door'&&String(item.id||'').startsWith('default-door-'))opening.height=2.42;
     opening.offset=canonicalOffset;
-    opening.sillHeight=opening.kind==='door'?Math.max(0,Number(item.y)||0):Math.max(0,Number(item.windowSillHeight??1.675)||1.675);
+    const openingSillOffset=Number(item.openingSillOffset);
+    opening.sillHeight=Number.isFinite(openingSillOffset)?Math.max(0,(Number(item.y)||0)+openingSillOffset):opening.kind==='door'?Math.max(0,Number(item.y)||0):Math.max(0,Number(item.windowSillHeight??1.675)||1.675);
     opening.cutsWall=true;
     room.openingIds.push(opening.id);
    }
