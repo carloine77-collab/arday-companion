@@ -457,7 +457,7 @@ function mergeRooms(roomAId,roomBId){
    if(item.wallSide){
     const side=transform.wallSide||item.wallSide;if(!sides.includes(side))return '未知墙面';
     const wall=canonicalWallSpan(found.floor,room.id,side);if(!wall)return '目标墙体不存在';
-    const alongX=side==='back'||side==='front',half=wall.span/2,opening=found.floor.openings?.find(x=>x.sourceObjectId===objectId),isDoor=item.isDoor||opening?.kind==='door'||item.destination||/门/.test(String(item.name||'')),offset=finite(transform.wallOffset,finite(item.wallOffset)),objectWidth=opening?finite(opening.width,isDoor?1.24:2.1):isDoor?1.24:item.id?.includes('window')||/窗/.test(String(item.name||''))?2.1:Math.max(.1,finite(item.width,.3));
+    const half=wall.span/2,opening=found.floor.openings?.find(x=>x.sourceObjectId===objectId),isDoor=item.isDoor||opening?.kind==='door'||item.destination||/门/.test(String(item.name||'')),offset=finite(transform.wallOffset,finite(item.wallOffset)),objectWidth=opening?finite(opening.width,isDoor?1.24:2.1):isDoor?1.24:item.id?.includes('window')||/窗/.test(String(item.name||''))?2.1:Math.max(.1,finite(item.width,.3));
     if(Math.abs(offset)>half-objectWidth/2-.02)return '家具超出墙体边界';
     item.wallSide=side;item.wallOffset=offset;item.y=Math.max(0,Math.min(finite(found.floor.wallHeight,4.8),finite(transform.y,item.y)));
     if(side==='back'){item.x=wall.center+offset;item.z=b.minZ+.31}
