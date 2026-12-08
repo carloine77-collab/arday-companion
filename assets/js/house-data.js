@@ -120,8 +120,9 @@ function normalizeEditableHouse(house,placed){
    }
    for(const opening of floor.openings.filter(item=>item&&item.roomId===room.id))if(!room.openingIds.includes(opening.id))room.openingIds.push(opening.id);
   }
-  const ids=new Set(floor.rooms.map(room=>room.id));
-  floor.openings=floor.openings.filter(opening=>opening&&ids.has(opening.roomId));
+  const ids=new Set(floor.rooms.map(room=>room.id)),placedIds=new Set(placed.filter(item=>item&&typeof item.id==='string').map(item=>item.id));
+  floor.openings=floor.openings.filter(opening=>opening&&ids.has(opening.roomId)&&(!opening.sourceObjectId||placedIds.has(opening.sourceObjectId)));
+  for(const room of floor.rooms)room.openingIds=floor.openings.filter(opening=>opening.roomId===room.id).map(opening=>opening.id);
   floor.objects=placed.filter(item=>item&&ids.has(item.room)&&typeof item.id==='string').map(item=>({id:item.id,roomId:item.room,kind:item.kind||'furniture'}));
  }
  house.objects=placed.filter(item=>item&&typeof item.id==='string'&&floors.some(f=>f.rooms.some(room=>room.id===item.room))).map(item=>({id:item.id,roomId:item.room,kind:item.kind||'furniture'}));
