@@ -2820,7 +2820,6 @@ function initArday3D(){
    const a=segment.start||[],b=segment.end||[],dx=Number(b[0])-Number(a[0]),dz=Number(b[1])-Number(a[1]),length=Math.hypot(dx,dz);if(!Number.isFinite(length)||length<.001)return [];
    const height=Math.max(.1,Number(segment.height)||4.8),thickness=Math.max(.04,Number(segment.thickness)||.2),center=[(a[0]+b[0])/2,height/2,(a[1]+b[1])/2],sourceId=segment.sourceWallId||segment.id,linked=openings.filter(item=>item.wallId===sourceId&&item.cutsWall===true);
    if(linked.length&&segment.legacySide&&['back','front','left','right'].includes(segment.legacySide)&&(Math.abs(dx)<1e-4||Math.abs(dz)<1e-4)){
-    const record={id:sourceId,side:segment.legacySide,center,size:[Math.abs(dx)<1e-4?thickness:length,height,Math.abs(dz)<1e-4?thickness:length]};
     return window.ArdayHouseData.getWallSegmentsForSegment(segment,wallSegments,linked).map(part=>buildArchitecturalBox(parent,part,material,'wall-segment'));
    }
    const mesh=buildArchitecturalBox(parent,{id:segment.id,sourceWallId:sourceId,center,size:[length,height,thickness]},material,'wall-segment');mesh.rotation.y=Math.atan2(-dz,dx);mesh.userData.architecturalRoomId=segment.roomId||null;return [mesh];
@@ -2909,7 +2908,7 @@ function initArday3D(){
    root.userData.wallMeshes=[];root.userData.wallVisibilityRecords=[];
    const wallMaterials={back:base,front:base.clone(),left:base.clone(),right:base.clone(),custom:base.clone()};for(const material of Object.values(wallMaterials))if(material!==base)material.userData.houseOwnedMaterial=true;
    for(const segment of (floor.wallSegments||[]).filter(item=>item.roomId===room.id)){
-    const side=['back','front','left','right'].includes(segment.legacySide)?segment.legacySide:'custom',container=groups[side],meshes=buildCanonicalWallSegment(container,segment,wallMaterials[side],openings,houseFloor?.wallSegments||[]);root.userData.wallMeshes.push(...meshes);
+    const side=['back','front','left','right'].includes(segment.legacySide)?segment.legacySide:'custom',container=groups[side],meshes=buildCanonicalWallSegment(container,segment,wallMaterials[side],openings,floor.wallSegments||[]);root.userData.wallMeshes.push(...meshes);
     if(meshes.length){const record=createWallVisibilityRecord(segment,room);root.userData.wallVisibilityRecords.push({side,container,record,meshes})}
    }
    applySavedRoomFinishesToRoot(root,room);
