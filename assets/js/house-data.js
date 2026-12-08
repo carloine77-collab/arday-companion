@@ -9,6 +9,7 @@ function inferWall(item){
 }
 
 function wallNormal(side){return side==='back'?[0,0,1]:side==='front'?[0,0,-1]:side==='left'?[1,0,0]:[-1,0,0]}
+function wallAxisCenter(floor,roomId,side,origin=[0,0,0]){const axis=side==='back'||side==='front'?0:1,segments=(floor.wallSegments||[]).filter(segment=>segment.roomId===roomId&&segment.legacySide===side&&!segment.suppressedByUser&&!segment.suppressedBySharedBoundary),values=segments.flatMap(segment=>[segment.start?.[axis],segment.end?.[axis]]).map(Number).filter(Number.isFinite);if(values.length)return (Math.min(...values)+Math.max(...values))/2;const wall=(floor.walls||[]).find(item=>item.roomId===roomId&&item.side===side),index=axis===0?0:2;return Number.isFinite(Number(wall?.center?.[index]))?Number(wall.center[index]):Number(origin[index])||0}
 function getWallSegments(wall,openings=[]){
  if(!wall)return [];
  const [cx,cy,cz]=wall.center,[sx,sy,sz]=wall.size,alongX=wall.side==='back'||wall.side==='front';
@@ -84,12 +85,15 @@ function normalizeEditableHouse(house,placed){
     const side=inferWall(item);if(!side)continue;
     const openingId='opening-'+item.id,wall=floor.walls.find(w=>w.roomId===room.id&&w.side===side);
     if(!wall)continue;
+    const alongX=side==='back'||side==='front',axisKey=alongX?'x':'z',center=wallAxisCenter(floor,room.id,side,room.origin),coordinate=Number(item[axisKey]);
+    if(Number.isFinite(coordinate))item.wallOffset=coordinate-center;
+    else if(!Number.isFinite(Number(item.wallOffset)))item.wallOffset=0;
     let opening=floor.openings.find(x=>x.id===openingId||x.sourceObjectId===item.id);
     if(!opening){opening={id:openingId,sourceObjectId:item.id};floor.openings.push(opening)}
     opening.roomId=room.id;opening.wallId=wall.id;opening.kind=item.isDoor||/门/.test(String(item.name||''))?'door':'window';
     opening.width=Number(opening.width)||Number(item.width)||(opening.kind==='door'?1.24:2.1);opening.height=Number(opening.height)||(opening.kind==='door'?2.42:1.85);
     if(opening.kind==='door'&&String(item.id||'').startsWith('default-door-'))opening.height=2.42;
-    opening.offset=Number.isFinite(Number(item.wallOffset))?Number(item.wallOffset):(side==='back'||side==='front'?Number(item.x||0)-ox:Number(item.z||0)-oz);
+    opening.offset=Number(item.wallOffset)||0;
     opening.sillHeight=opening.kind==='door'?Math.max(0,Number(item.y)||0):Math.max(0,Number(item.windowSillHeight??1.675)||1.675);
     opening.cutsWall=true;
     room.openingIds.push(opening.id);
