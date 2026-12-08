@@ -65,13 +65,14 @@
  function scanFloorPositions(item,registry,bounds,canPlace,preferredAngle=item.group.rotation.y){
   const angles=[preferredAngle,preferredAngle+Math.PI/2,preferredAngle+Math.PI,preferredAngle+Math.PI*1.5],step=Math.max(.22,Math.min(.42,Math.min(item.width,item.depth)*.42)),points=[];
   for(let z=bounds.minZ+item.depth/2;z<=bounds.maxZ-item.depth/2+.001;z+=step)for(let x=bounds.minX+item.width/2;x<=bounds.maxX-item.width/2+.001;x+=step)points.push([x,z]);
-  points.sort((a,b)=>Math.hypot(a[0],a[1])-Math.hypot(b[0],b[1]));
+  const centerX=(bounds.minX+bounds.maxX)/2,centerZ=(bounds.minZ+bounds.maxZ)/2;
+  points.sort((a,b)=>Math.hypot(a[0]-centerX,a[1]-centerZ)-Math.hypot(b[0]-centerX,b[1]-centerZ));
   for(const angle of angles)for(const [x,z] of points)if(canPlace(item,x,z,angle))return {x,z,angle};
   return null;
  }
- function scanWallPositions(item,sides,canPlaceOnWall,step=.22){
+ function scanWallPositions(item,sides,canPlaceOnWall,step=.22,bounds=null){
   for(const side of sides){
-   const limit=(side==='back'||side==='front'?5:3.65)-(Number(item.width)||.35)/2,offsets=[];
+   const half=bounds?((side==='back'||side==='front'?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2):(side==='back'||side==='front'?5:3.65),limit=Math.max(0,half-(Number(item.width)||.35)/2-.02),offsets=[];
    for(let n=0;n<=Math.ceil(limit/step);n++){const v=n*step;if(v<=limit){offsets.push(v);if(v)offsets.push(-v)}}
    for(const offset of offsets)if(canPlaceOnWall(item,side,offset))return {side,offset};
   }return null;
