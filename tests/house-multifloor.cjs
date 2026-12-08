@@ -1014,7 +1014,7 @@ test("floor controls remain in the lower-left strip with wall tool before the ad
  const layout=fs.readFileSync(path.join(process.cwd(),"assets/css/layout-system.css"),"utf8");
  const sw=fs.readFileSync(path.join(process.cwd(),"service-worker.js"),"utf8");
  const html=fs.readFileSync(path.join(process.cwd(),"index.html"),"utf8");
- assert.match(game,/buildFloorSwitch\.append\(floorDisplayButton,wallCreationButton,createFloorButton\)/);
+ assert.match(game,/buildFloorSwitch\.append\(floorDisplayButton,wallCreationButton,wallDeletionButton,createFloorButton\)/);
  assert.match(css,/\.house-build-action-tools\{position:absolute!important;left:12px!important;right:auto!important;top:auto!important;bottom:12px!important;/);
  assert.match(game,/stage\.appendChild\(buildActionTools\)/);
  assert.ok(game.includes('function finishPaidFloorExpansion'));
@@ -1032,7 +1032,7 @@ assert.match(css,/\.house-payment-dialog:before/);
  assert.match(css,/position:fixed!important/);
  assert.match(html,/game-panels\.css\?v=20261205-payment-modal-fix1/);
  assert.match(html,/layout-system\.css\?v=20261205-payment-modal-fix1/);
- assert.match(sw,/arday-shell-v509-free-wall-tools1/);
+ assert.match(sw,/arday-shell-v510-free-wall-tools2/);
  assert.match(sw,/layout-system\.css\?v=20261205-payment-modal-fix1/);
  assert.match(layout,/body > \.house-payment-backdrop\s*\{[\s\S]*z-index: 2147483647 !important/);
  assert.match(layout,/footer\.bottom\s*\{\s*z-index: 2147483000 !important/);
@@ -1107,7 +1107,7 @@ test("all room floor finishes use large-scale, matte material textures", () => {
   assert.match(source, /else if\(id==='buy-floor-checker'\)/);
   assert.match(source, /else if\(id==='buy-floor-concrete'\)/);
   assert.match(source, /else if\(id==='buy-floor-terrazzo'\)/);
-  assert.match(worker, /arday-shell-v509-free-wall-tools1/);
+  assert.match(worker, /arday-shell-v510-free-wall-tools2/);
   assert.match(html, /game\.js\?v=20261209-wall-window-vertical-extent1/);
 });
 
