@@ -7,7 +7,7 @@ const path = require("node:path");
 const context = { console, Date, Math, JSON };
 context.window = context;
 vm.createContext(context);
-for (const file of ["assets/js/house-topology.js", "assets/js/house-data.js", "assets/js/house-editor.js", "assets/js/inventory-system.js"]) {
+for (const file of ["assets/js/house-topology.js", "assets/js/house-data.js", "assets/js/house-editor.js", "assets/js/furniture-placement.js", "assets/js/inventory-system.js"]) {
   const source = fs.readFileSync(path.join(process.cwd(), file), "utf8");
   vm.runInContext(source, context, { filename: file });
 }
@@ -1130,4 +1130,39 @@ test("floor finishes already present in legacy room saves are treated as unlocke
   system.purchase("buy-floor-oak-plank", "白橡木地板", 2020);
   assert.equal(state.money, 5000, "legacy-used floors must not be charged again");
   assert.ok(state.unlockedFloorFinishes.includes("buy-floor-oak-plank"));
+});
+
+
+test("moved wall openings stay attached to the canonical wall center after save migration",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed);
+ const resized=editor.moveWall("living","left",-2.4);
+ assert.equal(resized.ok,true,resized.reason);
+ const moved=editor.moveObject("legacy-window",{wallSide:"front",wallOffset:1.2,y:1.8});
+ assert.equal(moved.ok,true,moved.reason);
+ const room=house.floors[0].rooms.find(item=>item.id==="living"),bounds=context.ArdayHouseEditor.roomRect(room),record=state.placed.find(item=>item.id==="legacy-window");
+ assert.ok(Math.abs(record.x-1.8)<.001,"the window must use the shifted wall center plus its local offset");
+ const opening=house.floors[0].openings.find(item=>item.sourceObjectId==="legacy-window");
+ assert.ok(opening);assert.equal(opening.wallId,"living-wall-front");assert.ok(Math.abs(opening.offset-1.2)<.001);
+ context.ArdayHouseData.migrate(state);
+ const restored=state.placed.find(item=>item.id==="legacy-window"),restoredOpening=state.house.floors[0].openings.find(item=>item.sourceObjectId==="legacy-window");
+ assert.ok(Math.abs(restored.x-1.8)<.001);assert.ok(Math.abs(restored.wallOffset-1.2)<.001);
+ assert.equal(restoredOpening.wallId,"living-wall-front");assert.ok(Math.abs(restoredOpening.offset-1.2)<.001);
+ assert.ok(bounds.maxX>bounds.minX);
+});
+
+test("floor furniture search uses the owning room bounds rather than world origin",()=>{
+ const placement=context.ArdayFurniturePlacement,item={width:.6,depth:.6,group:{position:{x:0,z:0},rotation:{y:0}}},bounds={minX:10,maxX:14,minZ:-4,maxZ:2};
+ const result=placement.scanFloorPositions(item,[],bounds,(candidate,x,z)=>x>=bounds.minX&&x<=bounds.maxX&&z>=bounds.minZ&&z<=bounds.maxZ,0);
+ assert.ok(result);
+ assert.ok(result.x>=bounds.minX+.3&&result.x<=bounds.maxX-.3);
+ assert.ok(result.z>=bounds.minZ+.3&&result.z<=bounds.maxZ-.3);
+ assert.ok(Math.hypot(result.x-12,result.z+1)<.6,"search should start near the room center");
+});
+
+test("inventory furniture without a saved transform never enters the legacy restore fallback",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(game,/if\(!placed&&record&&restoring\)/);
+ assert.match(game,/scanFloorPositions\(item,furnitureRegistry,placementBounds,canPlaceFurniture,rotation\)/);
+ assert.match(game,/pendingBounds=pendingRoom\?window\.ArdayHouseEditor\.roomRect\(pendingRoom\):roomBounds/);
+ assert.doesNotMatch(game,/const chosen=available\|\|fallbackSpots\[0\]/);
 });
