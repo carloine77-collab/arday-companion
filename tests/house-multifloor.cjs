@@ -1075,7 +1075,7 @@ test("all room floor finishes use large-scale, matte material textures", () => {
   assert.match(source, /else if\(id==='buy-floor-concrete'\)/);
   assert.match(source, /else if\(id==='buy-floor-terrazzo'\)/);
   assert.match(worker, /arday-shell-v505-wall-opening-authority1/);
-  assert.match(html, /game\.js\?v=20261208-inventory-placement2/);
+  assert.match(html, /game\.js\?v=20261209-wall-segment-opening1/);
 });
 
 
