@@ -999,7 +999,7 @@ assert.match(css,/\.house-payment-dialog:before/);
  assert.match(css,/position:fixed!important/);
  assert.match(html,/game-panels\.css\?v=20261205-payment-modal-fix1/);
  assert.match(html,/layout-system\.css\?v=20261205-payment-modal-fix1/);
- assert.match(sw,/arday-shell-v501-door-window-openings1/);
+ assert.match(sw,/arday-shell-v502-wall-placement-persistence1/);
  assert.match(sw,/layout-system\.css\?v=20261205-payment-modal-fix1/);
  assert.match(layout,/body > \\.house-payment-backdrop\\s*\\{[\\s\\S]*z-index: 2147483647 !important/);
  assert.match(layout,/footer\\.bottom\\s*\\{\\s*z-index: 2147483000 !important/);
