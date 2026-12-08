@@ -999,7 +999,7 @@ assert.match(css,/\.house-payment-dialog:before/);
  assert.match(css,/position:fixed!important/);
  assert.match(html,/game-panels\.css\?v=20261205-payment-modal-fix1/);
  assert.match(html,/layout-system\.css\?v=20261205-payment-modal-fix1/);
- assert.match(sw,/arday-shell-v506-wall-window-alias2/);
+ assert.match(sw,/arday-shell-v507-wall-window-rebuild1/);
  assert.match(sw,/layout-system\.css\?v=20261205-payment-modal-fix1/);
  assert.match(layout,/body > \.house-payment-backdrop\s*\{[\s\S]*z-index: 2147483647 !important/);
  assert.match(layout,/footer\.bottom\s*\{\s*z-index: 2147483000 !important/);
@@ -1074,10 +1074,43 @@ test("all room floor finishes use large-scale, matte material textures", () => {
   assert.match(source, /else if\(id==='buy-floor-checker'\)/);
   assert.match(source, /else if\(id==='buy-floor-concrete'\)/);
   assert.match(source, /else if\(id==='buy-floor-terrazzo'\)/);
-  assert.match(worker, /arday-shell-v506-wall-window-alias2/);
-  assert.match(html, /game\.js\?v=20261209-wall-window-alias2/);
+  assert.match(worker, /arday-shell-v507-wall-window-rebuild1/);
+  assert.match(html, /game\.js\?v=20261209-wall-window-commit-refresh1/);
 });
 
+
+test("completed wall-mounted furniture drags rebuild wall geometry before the final save", () => {
+ const game = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
+ assert.ok(game.includes("else if(label==='group-commit'&&operation==='move-object')refreshHouseArchitecture(affectedRoomIds)"));
+ assert.ok(game.includes("if(!preview)save()"));
+});
+
+test("moving a wall-mounted opening in an editor group survives the group commit and migration", () => {
+ const state = createFreshState();
+ const house = context.ArdayHouseData.migrate(state);
+ const events = [];
+ const editor = context.ArdayHouseEditor.create(house, state.placed, event => events.push(event));
+ editor.beginGroup();
+ const moved = editor.moveObject("legacy-window", { wallSide: "front", wallOffset: 1.2, y: 1.675 });
+ assert.equal(moved.ok, true, moved.reason);
+ assert.equal(events.at(-1).preview, true);
+ editor.endGroup();
+ assert.equal(events.at(-1).label, "group-commit");
+ assert.equal(events.at(-1).operationLabel, "move-object");
+ assert.deepEqual(Array.from(events.at(-1).affectedRoomIds), ["living"]);
+ context.ArdayHouseData.sync(state);
+ const record = state.placed.find(item => item.id === "legacy-window");
+ const floor = state.house.floors[0];
+ const opening = floor.openings.find(item => item.sourceObjectId === "legacy-window");
+ assert.equal(record.wallSide, "front");
+ assert.ok(Math.abs(record.wallOffset - 1.2) < .001);
+ assert.equal(opening.wallId, "living-wall-front");
+ assert.ok(Math.abs(opening.offset - 1.2) < .001);
+ const front = floor.walls.find(item => item.id === "living-wall-front");
+ const back = floor.walls.find(item => item.id === "living-wall-back");
+ assert.ok(context.ArdayHouseData.getWallSegments(front, floor.openings).length > 1);
+ assert.equal(context.ArdayHouseData.getWallSegments(back, floor.openings).length, 1);
+});
 
 test("floor finish textures use distinct large-scale material patterns", () => {
   const game = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
