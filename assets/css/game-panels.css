@@ -502,3 +502,9 @@ body>.house-payment-backdrop .house-payment-dialog{position:relative!important;d
 .house-payment-actions button.primary{border-color:#963f36;background:#963f36;color:#fff2df;box-shadow:0 3px 0 #632a25}
 .house-payment-actions button.primary:active{box-shadow:0 1px 0 #632a25}
 .house-payment-actions button:disabled{border-color:#c9bda9;background:#d9cfbf;color:#958878;box-shadow:none;opacity:1}
+
+
+/* Shop presentation without divider strokes. */
+.shop-content *{border:0!important;}
+.shop-content *::before,.shop-content *::after{display:none!important;}
+.shop-content .shop-product-card{box-shadow:none!important;}
