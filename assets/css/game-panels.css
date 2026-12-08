@@ -504,12 +504,11 @@ body>.house-payment-backdrop .house-payment-dialog{position:relative!important;d
 .house-payment-actions button:disabled{border-color:#c9bda9;background:#d9cfbf;color:#958878;box-shadow:none;opacity:1}
 
 
-/* Shop presentation without divider strokes. */
-.shop-content *{border:0!important;}
-.shop-content *::before,.shop-content *::after{display:none!important;}
-.shop-content .shop-product-card{box-shadow:none!important;}
-
-.shop-drawer .drawer-head{border:0!important;}
-.shop-drawer .drawer-head:after{display:none!important;}
-.shop-content .academic-book-card{grid-template-rows:auto auto!important;min-height:98px!important;}
-.shop-content .academic-book-card .shop-product-icon{grid-row:1/3!important;}
+/* Book shop: text-led catalogue with no divider rules. */
+.shop-drawer,.shop-drawer .drawer-head,.shop-content,.shop-content .shop-categories,.shop-content .shop-level-two,.shop-content .shop-product-grid,.shop-content .shop-product-card,.shop-content .shop-search{border:0!important;box-shadow:none!important;}
+.shop-drawer .drawer-head:after,.shop-content .shop-category:after,.shop-content .shop-product-card:before,.shop-content .shop-product-card:after{display:none!important;content:none!important;}
+.shop-content .academic-book-card{grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;column-gap:12px!important;row-gap:6px!important;min-height:0!important;padding:15px 12px!important;background:linear-gradient(135deg,#f3e9da,#e8dbc8)!important;}
+.shop-content .academic-book-card .shop-product-info{grid-column:1;grid-row:1/3;align-self:center;}
+.shop-content .academic-book-card .shop-product-info strong{font-size:14px!important;line-height:1.4!important;}
+.shop-content .academic-book-card .shop-product-info small{display:block;margin-top:5px;color:#766451;font-size:11px;line-height:1.55;}
+.shop-content .academic-book-card .shop-product-price{grid-column:2;grid-row:1/3;align-self:center;font-size:15px!important;}
