@@ -1181,3 +1181,37 @@ test("door movement respects the canonical opening width instead of a missing le
  const result=editor.moveObject("test-door",{wallSide:"back",wallOffset:3.2,y:0});
  assert.equal(result.ok,false);assert.match(result.reason,/超出墙体边界/);
 });
+
+
+test("persisted wall offset remains authoritative when legacy world coordinates are stale",()=>{
+ const state=createFreshState();
+ const house=context.ArdayHouseData.migrate(state),record=state.placed.find(item=>item.id==="legacy-window");
+ record.wallOffset=1.2;record.x=-2.7;
+ context.ArdayHouseData.migrate(state);
+ const restored=state.placed.find(item=>item.id==="legacy-window"),opening=state.house.floors[0].openings.find(item=>item.sourceObjectId==="legacy-window");
+ assert.ok(Math.abs(restored.wallOffset-1.2)<.001);
+ assert.ok(Math.abs(restored.x-1.2)<.001,"world X must be projected from the canonical wall offset");
+ assert.ok(Math.abs(opening.offset-1.2)<.001);
+});
+
+test("legacy built-in window width is repaired instead of persisting the zero-width registry fallback",()=>{
+ const state=createFreshState();
+ state.placed.push({id:"living-window",name:"客厅窗户",room:"living",kind:"scene",wallSide:"back",wallOffset:.4,x:.4,y:0,z:-3.29,width:.3,depth:.2});
+ const house=context.ArdayHouseData.migrate(state),opening=house.floors[0].openings.find(item=>item.sourceObjectId==="living-window");
+ assert.ok(opening);
+ assert.equal(opening.width,2.2);
+});
+
+test("opening offset is converted from source-wall center to each split topology segment",()=>{
+ const segments=[
+  {id:"wall-left",sourceWallId:"wall-back",roomId:"living",legacySide:"back",start:[-3,-3],end:[-1,-3],height:4.8,thickness:.2},
+  {id:"wall-right",sourceWallId:"wall-back",roomId:"living",legacySide:"back",start:[-1,-3],end:[3,-3],height:4.8,thickness:.2}
+ ];
+ const opening={id:"window-opening",wallId:"wall-back",offset:1.5,width:2.2,height:1.85,sillHeight:1.675,cutsWall:true};
+ const parts=context.ArdayHouseData.getWallSegmentsForSegment(segments[1],segments,[opening]);
+ const pointCovered=parts.some(part=>{
+  const [x,y,z]=part.center,[w,h]=[part.size[0],part.size[1]];
+  return 1.5>=x-w/2-.001&&1.5<=x+w/2+.001&&2.5>=y-h/2-.001&&2.5<=y+h/2+.001&&Math.abs(z+3)<.001;
+ });
+ assert.equal(pointCovered,false,"the center of the window opening must remain empty on the split wall segment");
+});
