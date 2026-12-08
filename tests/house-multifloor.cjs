@@ -999,7 +999,7 @@ assert.match(css,/\.house-payment-dialog:before/);
  assert.match(css,/position:fixed!important/);
  assert.match(html,/game-panels\.css\?v=20261205-payment-modal-fix1/);
  assert.match(html,/layout-system\.css\?v=20261205-payment-modal-fix1/);
- assert.match(sw,/arday-shell-v505-wall-opening-authority1/);
+ assert.match(sw,/arday-shell-v506-wall-window-alias2/);
  assert.match(sw,/layout-system\.css\?v=20261205-payment-modal-fix1/);
  assert.match(layout,/body > \.house-payment-backdrop\s*\{[\s\S]*z-index: 2147483647 !important/);
  assert.match(layout,/footer\.bottom\s*\{\s*z-index: 2147483000 !important/);
@@ -1074,8 +1074,8 @@ test("all room floor finishes use large-scale, matte material textures", () => {
   assert.match(source, /else if\(id==='buy-floor-checker'\)/);
   assert.match(source, /else if\(id==='buy-floor-concrete'\)/);
   assert.match(source, /else if\(id==='buy-floor-terrazzo'\)/);
-  assert.match(worker, /arday-shell-v505-wall-opening-authority1/);
-  assert.match(html, /game\.js\?v=20261209-wall-segment-opening1/);
+  assert.match(worker, /arday-shell-v506-wall-window-alias2/);
+  assert.match(html, /game\.js\?v=20261209-wall-window-alias2/);
 });
 
 
