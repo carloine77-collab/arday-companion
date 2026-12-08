@@ -1215,3 +1215,13 @@ test("opening offset is converted from source-wall center to each split topology
  });
  assert.equal(pointCovered,false,"the center of the window opening must remain empty on the split wall segment");
 });
+
+
+test("house migration removes orphaned openings after legacy window aliases are retired",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms[0];
+ floor.openings.push({id:"opening-retired-window",sourceObjectId:"retired-window",roomId:"living",wallId:"living-wall-back",kind:"window",width:2.2,height:1.85,offset:-1.4,sillHeight:1.675,cutsWall:true});
+ room.openingIds.push("opening-retired-window");
+ context.ArdayHouseData.migrate(state);
+ assert.equal(floor.openings.some(opening=>opening.id==="opening-retired-window"),false);
+ assert.equal(room.openingIds.includes("opening-retired-window"),false);
+});
