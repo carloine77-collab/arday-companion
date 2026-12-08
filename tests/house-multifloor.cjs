@@ -1167,5 +1167,6 @@ test("inventory furniture without a saved transform never enters the legacy rest
  assert.match(game,/if\(!placed&&record&&restoring\)/);
  assert.match(game,/scanFloorPositions\(item,furnitureRegistry,placementBounds,canPlaceFurniture,rotation\)/);
  assert.match(game,/pendingBounds=pendingRoom\?window\.ArdayHouseEditor\.roomRect\(pendingRoom\):roomBounds/);
- assert.match(game,/if\(!placed&&record&&restoring\)\s*\{[\s\S]{0,1500}const chosen=available\|\|fallbackSpots\[0\]/);\n assert.doesNotMatch(game,/if\(!placed&&record\)\s*\{/);
+ assert.match(game,/if\(!placed&&record&&restoring\)\s*\{[\s\S]{0,1500}const chosen=available\|\|fallbackSpots\[0\]/);
+ assert.doesNotMatch(game,/if\(!placed&&record\)\s*\{/);
 });
