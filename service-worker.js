@@ -1,10 +1,10 @@
-const CACHE_NAME = "arday-shell-v512-reading-books2";
+const CACHE_NAME = "arday-shell-v513-reading-books3";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./assets/css/game.css?v=20261123-css-dedupe1",
-  "./assets/css/game-panels.css?v=20261209-reading-books2",
+  "./assets/css/game-panels.css?v=20261209-reading-books3",
   "./assets/css/game-interactions.css?v=20261123-balloon-poster1",
   "./assets/css/game-world.css?v=20261123-recruit-reply2",
   "./assets/css/game-career.css?v=20261130-guild-training1",
@@ -14,7 +14,7 @@ const APP_SHELL = [
   "./assets/css/dungeon-board.css?v=20261123-board-css-dedupe1",
   "./assets/css/ui-foundation.css?v=20261204-layout-tokens1",
   "./assets/css/layout-system.css?v=20261205-payment-modal-fix1",
-  "./assets/js/game-config.js?v=20261209-reading-books2",
+  "./assets/js/game-config.js?v=20261209-reading-books3",
   "./assets/js/furniture-catalog.js?v=20261129-functional-furniture1",
   "./assets/js/game-data/dungeon-data.js?v=20261121-long-progression1",
   "./assets/js/commission-data.js?v=20261129-special-task-expansion1",
@@ -42,7 +42,7 @@ const APP_SHELL = [
   "./assets/js/dungeon-board.js?v=20261121-global-balance4",
   "./assets/js/game-data/exchange-data.js?v=20261122-exchange-terminal1",
   "./assets/js/action-feedback.js?v=20261204-action-feedback4",
-  "./assets/js/inventory-system.js?v=20261209-reading-books2",
+  "./assets/js/inventory-system.js?v=20261209-reading-books3",
   "./assets/js/mailbox-view.js?v=20261204-feature-modules1",
   "./assets/js/career-rules.js?v=20261204-feature-modules1",
   "./assets/js/exchange-system.js?v=20261204-action-feedback4",
@@ -52,7 +52,7 @@ const APP_SHELL = [
   "./assets/js/house-data.js?v=20261209-wall-window-vertical-extent1",
   "./assets/js/house-editor.js?v=20261209-free-wall-tools1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261209-reading-books2",
+  "./assets/js/game.js?v=20261209-reading-books3",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
