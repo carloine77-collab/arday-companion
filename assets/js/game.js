@@ -4202,7 +4202,10 @@ if(wallMesh&&wallRecord){
    if(constructionPointerHandlers[constructionMode]?.beforeScene?.(e))return;
    const activeRoom=roomMode==='hall'?hall:(getActiveHouseRoomRoot()||(roomMode==='bedroom'?bedroom:roomMode==='kitchen'?kitchen:roomMode==='bathroom'?bathroom:living));
    // Arday is attached to the scene root, not to any room group. Include the character explicitly so its meshes can receive tap hits in every room.
-   const hits=raycaster.intersectObjects(roomMode==='hall'?hallRaycastTargets:[...activeRoom.children,person],true);
+   // Movable furniture (including the default doors) is parented to the scene, not the room root.
+   // Include visible furniture roots in room raycasts so tapping the actual door mesh can change rooms.
+   const roomFurnitureRoots=roomMode==='hall'?[]:furnitureRegistry.filter(item=>item.group?.visible).map(item=>item.group);
+   const hits=raycaster.intersectObjects(roomMode==='hall'?hallRaycastTargets:[...activeRoom.children,...roomFurnitureRoots,person],true);
    const visibleRoomIds=new Set([...roomSceneRoots.values()].filter(root=>root.visible).map(root=>root.userData.houseRoomId));
    if(constructionPointerHandlers[constructionMode]?.scene?.(e,hits,activeRoom))return;
    doorTap=null;inertiaTheta=0;inertiaPhi=0;
