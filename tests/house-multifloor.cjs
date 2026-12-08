@@ -288,13 +288,13 @@ test("free wall segments preserve chosen endpoints and reject crossing walls", (
   assert.deepEqual(Array.from(custom.segments[0].start), [0, -3.2]);
   assert.deepEqual(Array.from(custom.segments[0].end), [0, 3.2]);
   const crossing = editor.addWallSegment(room.id, [-2, 0], [2, 0]);
-  assert.equal(crossing.ok, false);
-  assert.match(crossing.reason, /交叉/);
-  assert.equal(house.floors[0].walls.filter(wall => wall.roomId === room.id && wall.side === "custom").length, 1);
+  assert.equal(crossing.ok, true, crossing.reason);
+  assert.equal(house.floors[0].walls.filter(wall => wall.roomId === room.id && wall.side === "custom").length, 2);
+  assert.ok(house.floors[0].topology.nodes.some(node => Math.abs(node.x)<.001&&Math.abs(node.z)<.001),"intersections must become shared topology nodes");
   assert.equal(editor.undo().ok, true);
-  assert.equal(house.floors[0].walls.some(wall => wall.roomId === room.id && wall.side === "custom"), false);
+  assert.equal(house.floors[0].walls.filter(wall => wall.roomId === room.id && wall.side === "custom").length, 1);
   assert.equal(editor.redo().ok, true);
-  assert.equal(house.floors[0].walls.some(wall => wall.roomId === room.id && wall.side === "custom"), true);
+  assert.equal(house.floors[0].walls.filter(wall => wall.roomId === room.id && wall.side === "custom").length, 2);
 });
 
 
@@ -382,6 +382,33 @@ test("resizing a room cannot strand a custom wall outside its new bounds", () =>
   assert.equal(result.ok, false);
   assert.match(result.reason, /自定义墙段/);
   assert.equal(editor.validate().ok, true);
+});
+
+test("freehand interior walls accept arbitrary angles, return a stable source ID, and can be demolished",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed);
+ const added=editor.addWallSegment("living",[0,-2.4],[2.4,0]);
+ assert.equal(added.ok,true,added.reason);
+ assert.ok(added.wallId);
+ const wall=house.floors[0].walls.find(item=>item.id===added.wallId);
+ assert.ok(wall);
+ assert.deepEqual(Array.from(wall.segments[0].start),[0,-2.4]);
+ assert.deepEqual(Array.from(wall.segments[0].end),[2.4,0]);
+ assert.equal(editor.deleteWallSegment(added.wallId).ok,true);
+ assert.equal(house.floors[0].walls.some(item=>item.id===added.wallId),false);
+ assert.equal(editor.undo().ok,true);
+ assert.equal(house.floors[0].walls.some(item=>item.id===added.wallId),true);
+ assert.equal(editor.validate().ok,true);
+});
+
+test("freehand walls cannot leave an irregular room polygon even when still inside its bounding box",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),room=house.floors[0].rooms.find(item=>item.id==="living"),editor=context.ArdayHouseEditor.create(house,state.placed);
+ const concave=[[-3,-3],[3,-3],[3,-1],[-1,-1],[-1,3],[-3,3]];
+ room.topologyPolygons=[concave];room.topologyPolygon=null;
+ const surface=house.floors[0].floorSurfaces.find(item=>item.roomId===room.id);surface.polygon=concave.map(point=>point.slice());
+ const result=editor.addWallSegment(room.id,[1,1],[2,2]);
+ assert.equal(result.ok,false);
+ assert.match(result.reason,/房间内部/);
+ assert.equal(house.floors[0].walls.some(item=>item.side==="custom"),false);
 });
 
 test("wall endpoint inputs reject blank numeric values instead of coercing them to zero", () => {
@@ -884,14 +911,20 @@ test("split-room operation creates two independently editable room footprints an
   assert.ok(Math.abs((b.maxX-b.minX)-item.footprint.width)<.001);
  }
 });
-test("floor switch is shared by play/build and room divider is an explicit toggle tool",()=>{
+test("build tools provide freehand interior walls and a neighboring demolition tool",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  const html=fs.readFileSync(path.join(process.cwd(),"index.html"),"utf8");
  assert.match(game,/const wallCreationButton=document\.createElement\('button'\)/);
- assert.match(game,/buildFloorSwitch\.append\(floorDisplayButton,wallCreationButton,createFloorButton\)/);
+ assert.match(game,/const wallDeletionButton=document\.createElement\('button'\)/);
+ assert.match(game,/wallDeletionButton\.textContent='删'/);
+ assert.match(game,/buildFloorSwitch\.append\(floorDisplayButton,wallCreationButton,wallDeletionButton,createFloorButton\)/);
+ assert.match(game,/wallDeletionButton\.hidden=constructionMode!=='build'/);
+ assert.match(game,/getCustomWallLine\(state,point\)/);
+ assert.match(game,/houseEditor\?\.addWallSegment\?\.\(state\.roomId,line\.start,line\.end\)/);
+ assert.match(game,/houseEditor\?\.deleteWallSegment\?\.\(wallRecord\.id\)/);
+ assert.match(game,/getFullRoomDivider\(state\.roomId,line\)/);
+ assert.match(game,/houseEditor\?\.splitRoom\?\.\(state\.roomId,divider\.axis,divider\.coordinate\)/);
  assert.match(game,/const visible=roomMode!=='hall'&&!drawerOpen&&!calendarOpen;/);
- assert.match(game,/getRoomDividerLine\(state,point\)/);
- assert.match(game,/houseEditor\?\.splitRoom\?\.\(state\.roomId,line\.axis,line\.coordinate\)/);
  assert.doesNotMatch(game,/doorDestination|openDoorWheel|updateDoorDestinationLabel/);
  assert.doesNotMatch(html,/id="roomLabel"|class="room-label"/);
  assert.match(game,/getFurnitureParent:roomId=>roomSceneRoots\.has\(roomId\)\?scene:null/);
@@ -999,7 +1032,7 @@ assert.match(css,/\.house-payment-dialog:before/);
  assert.match(css,/position:fixed!important/);
  assert.match(html,/game-panels\.css\?v=20261205-payment-modal-fix1/);
  assert.match(html,/layout-system\.css\?v=20261205-payment-modal-fix1/);
- assert.match(sw,/arday-shell-v508-wall-window-vertical-extent1/);
+ assert.match(sw,/arday-shell-v509-free-wall-tools1/);
  assert.match(sw,/layout-system\.css\?v=20261205-payment-modal-fix1/);
  assert.match(layout,/body > \.house-payment-backdrop\s*\{[\s\S]*z-index: 2147483647 !important/);
  assert.match(layout,/footer\.bottom\s*\{\s*z-index: 2147483000 !important/);
@@ -1074,7 +1107,7 @@ test("all room floor finishes use large-scale, matte material textures", () => {
   assert.match(source, /else if\(id==='buy-floor-checker'\)/);
   assert.match(source, /else if\(id==='buy-floor-concrete'\)/);
   assert.match(source, /else if\(id==='buy-floor-terrazzo'\)/);
-  assert.match(worker, /arday-shell-v508-wall-window-vertical-extent1/);
+  assert.match(worker, /arday-shell-v509-free-wall-tools1/);
   assert.match(html, /game\.js\?v=20261209-wall-window-vertical-extent1/);
 });
 
