@@ -1109,3 +1109,37 @@ header.top{position:relative}
 #drawer.settings-fullscreen .settings-module:not(.is-collapsed)>.settings-module-content{visibility:visible!important;pointer-events:auto!important}
 
 #drawer.settings-fullscreen .settings-reset-module>.settings-module-content{display:flex!important}
+
+/* Restore the shop's editorial poster and give every academic title its own illustrated cover. */
+.shop-content .shop-masthead{display:flex!important}
+.shop-content .academic-book-card{
+ display:grid!important;grid-template-columns:68px minmax(0,1fr) auto!important;grid-template-rows:1fr!important;
+ align-items:center!important;column-gap:13px!important;row-gap:0!important;min-height:112px!important;
+ padding:10px 12px!important;border:0!important;border-radius:3px!important;
+ background:linear-gradient(120deg,#f4ecdf,#e7ddce)!important;box-shadow:0 4px 12px #28334312!important;
+}
+.shop-content .academic-book-card:before,.shop-content .academic-book-card:after{display:none!important;content:none!important}
+.shop-content .academic-book-card .shop-book-cover{
+ grid-column:1!important;grid-row:1!important;display:block!important;width:66px!important;height:90px!important;
+ overflow:hidden!important;background:#34475c!important;box-shadow:3px 4px 8px #29384930,1px 0 0 #ffffff70 inset!important;
+}
+.shop-content .academic-book-card .shop-book-cover svg{display:block!important;width:100%!important;height:100%!important}
+.shop-content .academic-book-card .shop-product-info{grid-column:2!important;grid-row:1!important;align-self:center!important;min-width:0!important;padding:0!important}
+.shop-content .academic-book-card .shop-product-info strong{display:block!important;color:#26384b!important;font:600 13px/1.35 Georgia,"Noto Serif SC",serif!important;overflow-wrap:anywhere!important}
+.shop-content .academic-book-card .shop-product-info small{display:block!important;margin-top:6px!important;color:#766f64!important;font:10px/1.5 "Noto Serif SC",serif!important}
+.shop-content .academic-book-card .shop-product-price{grid-column:3!important;grid-row:1!important;align-self:center!important;padding:0!important;color:#a45e43!important;font:italic 14px Georgia,serif!important;white-space:nowrap!important}
+.shop-content .shop-product-grid:has(.academic-book-card){grid-template-columns:1fr!important;gap:9px!important}
+@media(min-width:700px){
+ .shop-content .shop-product-grid:has(.academic-book-card){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:13px!important}
+ .shop-content .academic-book-card{grid-template-columns:72px minmax(0,1fr) auto!important;min-height:124px!important;padding:12px!important}
+ .shop-content .academic-book-card .shop-book-cover{width:70px!important;height:100px!important}
+ .shop-content .academic-book-card .shop-product-info strong{font-size:14px!important}
+ .shop-content .academic-book-card .shop-product-info small{font-size:10px!important}
+}
+@media(max-width:430px){
+ .shop-content .academic-book-card{grid-template-columns:58px minmax(0,1fr) auto!important;column-gap:9px!important;min-height:102px!important;padding:8px!important}
+ .shop-content .academic-book-card .shop-book-cover{width:56px!important;height:78px!important}
+ .shop-content .academic-book-card .shop-product-info strong{font-size:11px!important}
+ .shop-content .academic-book-card .shop-product-info small{font-size:9px!important;line-height:1.4!important}
+ .shop-content .academic-book-card .shop-product-price{font-size:12px!important}
+}
