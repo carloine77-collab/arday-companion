@@ -3220,16 +3220,21 @@ function initArday3D(){
   window.ArdayGetFurnitureHotspot=(id)=>{const item=furnitureRegistry.find(entry=>String(entry.id)===String(id));if(!item?.button)return null;item.button.__furnitureItem=item;return item.button};
   // Use the actual inner faces of all four room walls; previous bounds left 20–33 cm unusable margins.
   const roomBounds={minX:-3.34,maxX:3.34,minZ:-3.34,maxZ:3.34};
+  function getWallAxisCenter(roomId,side,roomRecord=null){
+   const room=roomRecord||s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===roomId),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds,floor=s.house?.floors?.find(record=>record.rooms?.some(entry=>entry.id===roomId)),axis=side==='back'||side==='front'?0:1;
+   const segments=(floor?.wallSegments||[]).filter(segment=>segment.roomId===roomId&&segment.legacySide===side&&!segment.suppressedByUser&&!segment.suppressedBySharedBoundary),values=segments.flatMap(segment=>[segment.start?.[axis],segment.end?.[axis]]).map(Number).filter(Number.isFinite);
+   return values.length?(Math.min(...values)+Math.max(...values))/2:(axis===0?(bounds.minX+bounds.maxX)/2:(bounds.minZ+bounds.maxZ)/2);
+  }
   function wallTransform(group,side,offset,y=0,roomId=null){
    const item=furnitureRegistry.find(entry=>entry.group===group),ownerRoom=item?.room||roomId||group.userData.roomKey,room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===ownerRoom),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;
-   const alongX=side==='back'||side==='front',half=(alongX?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2;
+   const alongX=side==='back'||side==='front',half=(alongX?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2,center=getWallAxisCenter(ownerRoom,side,room);
    const width=item?.isDoor?1.24:item?.id?.includes('window')?2.1:(Number(item?.width)||Number(group.userData.furnitureWidth)||.35),limit=Math.max(0,half-width/2-.02),clamped=Math.max(-limit,Math.min(limit,Number(offset)||0));
-   if(side==='back'){group.position.set((room?.origin?.[0]||0)+clamped,y,bounds.minZ+.31);group.rotation.y=0}
-   else if(side==='front'){group.position.set((room?.origin?.[0]||0)+clamped,y,bounds.maxZ-.31);group.rotation.y=Math.PI}
-   else if(side==='left'){group.position.set(bounds.minX+.24,y,(room?.origin?.[2]||0)+clamped);group.rotation.y=Math.PI/2}
-   else if(side==='right'){group.position.set(bounds.maxX-.24,y,(room?.origin?.[2]||0)+clamped);group.rotation.y=-Math.PI/2}
+   if(side==='back'){group.position.set(center+clamped,y,bounds.minZ+.31);group.rotation.y=0}
+   else if(side==='front'){group.position.set(center+clamped,y,bounds.maxZ-.31);group.rotation.y=Math.PI}
+   else if(side==='left'){group.position.set(bounds.minX+.24,y,center+clamped);group.rotation.y=Math.PI/2}
+   else if(side==='right'){group.position.set(bounds.maxX-.24,y,center+clamped);group.rotation.y=-Math.PI/2}
   }
-  function wallOffset(item){const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===item.room),origin=room?.origin||[0,0,0];return item.wallSide==='back'||item.wallSide==='front'?item.group.position.x-origin[0]:item.group.position.z-origin[2]}
+  function wallOffset(item){const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===item.room),center=getWallAxisCenter(item.room,item.wallSide,room);return item.wallSide==='back'||item.wallSide==='front'?item.group.position.x-center:item.group.position.z-center}
   function canPlaceOnWall(item,side,offset){
    // Validate the full wall-mounted object's span, not only its center.
    // Wall-mounted cabinets were previously allowed to overhang room edges.
@@ -3252,8 +3257,8 @@ function initArday3D(){
    const saved=record||s.placed?.find(item=>item.id===id);
    if(wallAxis){
     const side=saved?.wallSide||wallSide||(wallAxis==='x'?'back':'right');
-    const roomRecord=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===room),origin=roomRecord?.origin||[0,0,0];
-    const offset=saved?.wallOffset??saved?.offset??saved?.position??(side==='back'||side==='front'?(Number(saved?.x??group.position.x)-origin[0]):(Number(saved?.z??group.position.z)-origin[2]));
+    const roomRecord=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===room),center=getWallAxisCenter(room,side,roomRecord);
+    const offset=saved?.wallOffset??saved?.offset??saved?.position??(side==='back'||side==='front'?(Number(saved?.x??group.position.x)-center):(Number(saved?.z??group.position.z)-center));
     wallTransform(group,side,offset,saved?.y??group.position.y,room);wallSide=side;wallAxis=side==='back'||side==='front'?'x':'z';
    }else if(saved){group.position.set(saved.x??0,saved.y??0,saved.z??0);group.rotation.y=saved.rotation||0}
    else{
@@ -3278,7 +3283,7 @@ function initArday3D(){
    let saved=s.placed?.find(item=>item.id===id);
    const savedSide=saved?.wallSide||side||'back';
    const roomRecord=s.house?.floors?.flatMap(floor=>floor.rooms||[]).find(record=>record.id===room),roomOrigin=roomRecord?.origin||[0,0,0];
-   const rawOffset=saved?.wallOffset??saved?.offset??saved?.position??(savedSide==='back'||savedSide==='front'?group.position.x-roomOrigin[0]:group.position.z-roomOrigin[2]);
+   const wallCenter=getWallAxisCenter(room,savedSide,roomRecord),rawOffset=saved?.wallOffset??saved?.offset??saved?.position??(savedSide==='back'||savedSide==='front'?group.position.x-wallCenter:group.position.z-wallCenter);
    const bounds=roomRecord?window.ArdayHouseEditor.roomRect(roomRecord):roomBounds;
    const halfSpan=(savedSide==='back'||savedSide==='front'?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2;
    const objectWidth=id.includes('window')?2.2:Math.max(.1,Number(group.userData.furnitureWidth)||.35);
@@ -3465,14 +3470,15 @@ function initArday3D(){
      if(surfaceType==='tabletop'){item.supportId=null;group.position.y=0}
      const rug=furnitureRegistry.find(it=>it.room===room&&it.surfaceType==='rug');
      const rugSpots=surfaceType==='floor'&&name!=='地毯'?window.ArdayFurniturePlacement.rugCandidates(rug):[];
-     const fallbackSpots=modelName==='壁画'?[[-2.1,-3.78],[0,-3.78],[2.1,-3.78]]:[[0,0],[-2.3,.2],[2.2,.2],[0,2.2],[0,-2.1],[-2,-2],[2,2]];
+     const roomRecord=s.house?.floors?.flatMap(f=>f.rooms||[]).find(entry=>entry.id===room),outerBounds=roomRecord?window.ArdayHouseEditor.roomRect(roomRecord):roomBounds,placementBounds=roomRecord?{minX:outerBounds.minX+.26,maxX:outerBounds.maxX-.26,minZ:outerBounds.minZ+.28,maxZ:outerBounds.maxZ-.28}:outerBounds,centerX=(placementBounds.minX+placementBounds.maxX)/2,centerZ=(placementBounds.minZ+placementBounds.maxZ)/2,spreadX=Math.min(2.3,Math.max(.35,(placementBounds.maxX-placementBounds.minX)*.28)),spreadZ=Math.min(2.1,Math.max(.35,(placementBounds.maxZ-placementBounds.minZ)*.28);
+     const fallbackSpots=modelName==='壁画'?[[centerX-spreadX,outerBounds.minZ+.18],[centerX,outerBounds.minZ+.18],[centerX+spreadX,outerBounds.minZ+.18]]:[[centerX,centerZ],[centerX-spreadX,centerZ],[centerX+spreadX,centerZ],[centerX,centerZ+spreadZ],[centerX,centerZ-spreadZ],[centerX-spreadX,centerZ-spreadZ],[centerX+spreadX,centerZ+spreadZ]];
      const candidates=wallAxis?fallbackSpots:[...rugSpots,...fallbackSpots];
      if(wallAxis){
-      const wallFit=window.ArdayFurniturePlacement.scanWallPositions(item,['back','front','left','right'],canPlaceOnWall);
+      const wallFit=window.ArdayFurniturePlacement.scanWallPositions(item,['back','front','left','right'],canPlaceOnWall,.22,outerBounds);
       if(wallFit){wallTransform(group,wallFit.side,wallFit.offset,group.position.y);item.wallSide=wallFit.side;item.wallAxis=wallFit.side==='back'||wallFit.side==='front'?'x':'z';placed=true;}
      }else{
       for(const point of candidates){if(canPlaceFurniture(item,point[0],point[1],rotation)){group.position.x=point[0];group.position.z=point[1];placed=true;break}}
-      if(!placed){const fit=window.ArdayFurniturePlacement.scanFloorPositions(item,furnitureRegistry,roomBounds,canPlaceFurniture,rotation);if(fit){group.position.set(fit.x,group.position.y,fit.z);group.rotation.y=fit.angle;placed=true;}}
+      if(!placed){const fit=window.ArdayFurniturePlacement.scanFloorPositions(item,furnitureRegistry,placementBounds,canPlaceFurniture,rotation);if(fit){group.position.set(fit.x,group.position.y,fit.z);group.rotation.y=fit.angle;placed=true;}}
      }
     }
     if(!placed&&surfaceType==='tabletop'){
@@ -3482,7 +3488,7 @@ function initArday3D(){
      const floorSpots=[...window.ArdayFurniturePlacement.rugCandidates(rug),[0,0],[-2.3,.2],[2.2,.2],[0,2.2],[0,-2.1],[-2,-2],[2,2]];
      for(const point of floorSpots){if(canPlaceFurniture(item,point[0],point[1],rotation)){group.position.x=point[0];group.position.z=point[1];placed=true;break}}
     }
-    if(!placed&&record){
+    if(!placed&&record&&restoring){
      // A saved furniture record must never be discarded merely because current
      // collision rules cannot find a free slot. Legacy records often lack a
      // transform; use a deterministic fallback so the object remains visible.
@@ -3500,7 +3506,12 @@ function initArday3D(){
      placed=true;
      console.warn('[Arday furniture restore fallback]',{id,name,room});
     }
-    if(!placed&&!restoring){item.pendingPlacement=true;item.pendingValid=false;item.supportId=null;group.position.set(0,0,0);group.rotation.y=rotation;}
+    if(!placed&&!restoring){
+     item.pendingPlacement=true;item.pendingValid=false;item.supportId=null;
+     const pendingRoom=s.house?.floors?.flatMap(f=>f.rooms||[]).find(entry=>entry.id===room),pendingBounds=pendingRoom?window.ArdayHouseEditor.roomRect(pendingRoom):roomBounds,pendingX=(pendingBounds.minX+pendingBounds.maxX)/2,pendingZ=(pendingBounds.minZ+pendingBounds.maxZ)/2;
+     if(wallAxis){const side=wallSide||'back';wallTransform(group,side,0,defaultWallY,room);item.wallSide=side;item.wallAxis=side==='back'||side==='front'?'x':'z'}else group.position.set(pendingX,0,pendingZ);
+     group.rotation.y=rotation;
+    }
     else if(!placed){console.error('[Arday furniture restore failed]',{id,name,room,record});disposeFurnitureResources(group);parent.remove(group);item.button?.remove();furnitureRegistry.splice(furnitureRegistry.indexOf(item),1);return null}
    }
    const roomFloorElevation=floorElevationForRoom(room);group.position.y+=roomFloorElevation;
@@ -3562,7 +3573,8 @@ function initArday3D(){
   if(defaultDoorsChanged){s.defaultDoorSetupVersion=3;save();}
   const furnitureCorners=(...args)=>window.ArdayFurniturePlacement.corners(...args);
   const rectsOverlap=(...args)=>window.ArdayFurniturePlacement.rectsOverlap(...args);
-  const canPlaceFurniture=(item,x,z,angle=item.group.rotation.y)=>{const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(r=>r.id===item.room),outer=room?window.ArdayHouseEditor.roomRect(room):roomBounds,bounds=room?{minX:outer.minX+.26,maxX:outer.maxX-.26,minZ:outer.minZ+.28,maxZ:outer.maxZ-.28}:outer;return window.ArdayFurniturePlacement.canPlaceFurniture(item,x,z,angle,furnitureRegistry,bounds,canPlaceOnWall)};
+  function furniturePlacementBounds(roomId){const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(entry=>entry.id===roomId),outer=room?window.ArdayHouseEditor.roomRect(room):roomBounds;return room?{minX:outer.minX+.26,maxX:outer.maxX-.26,minZ:outer.minZ+.28,maxZ:outer.maxZ-.28}:outer}
+  const canPlaceFurniture=(item,x,z,angle=item.group.rotation.y)=>window.ArdayFurniturePlacement.canPlaceFurniture(item,x,z,angle,furnitureRegistry,furniturePlacementBounds(item.room),canPlaceOnWall);
   // A support surface and everything resting on it form one placement unit.
   // Validate attached objects at their prospective transforms before moving
   // the parent, otherwise a clear tabletop can carry a lamp/computer through
