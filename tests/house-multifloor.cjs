@@ -1062,6 +1062,7 @@ test("construction mode cancels stair placement through the scene bridge and res
 test("all room floor finishes use large-scale, matte material textures", () => {
   const source = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
   const worker = fs.readFileSync(path.join(process.cwd(), "service-worker.js"), "utf8");
+  const html = fs.readFileSync(path.join(process.cwd(), "index.html"), "utf8");
   assert.match(source, /texture\.repeat\.set\(type==='floor'\?\.72:2\.5,type==='floor'\?\.72:1\)/);
   assert.match(source, /bumpMap:type==='floor'\?texture:null,bumpScale:type==='floor'\?\.0018:0/);
   assert.match(source, /roughness:type==='floor'\?\.98:\.96,metalness:0/);
@@ -1074,7 +1075,7 @@ test("all room floor finishes use large-scale, matte material textures", () => {
   assert.match(source, /else if\(id==='buy-floor-concrete'\)/);
   assert.match(source, /else if\(id==='buy-floor-terrazzo'\)/);
   assert.match(worker, /arday-shell-v504-wall-placement-persistence3/);
-  assert.match(source, /game\.js\?v=20261205-floor-material-unlock1/);
+  assert.match(html, /game\.js\?v=20261208-inventory-placement2/);
 });
 
 
