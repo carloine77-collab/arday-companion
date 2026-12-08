@@ -3156,6 +3156,7 @@ function initArday3D(){
   // All room doors are now instances of the same owned, movable furniture model.
   const hallScene=window.ArdayHallScene?.create(T,scene,M,box,{lowPower:isTouchDevice});if(!hallScene)throw new Error('Public hall scene failed to initialize');
   const hall=hallScene.group;hall.visible=false;
+  const hallHomeButton=document.createElement('button');hallHomeButton.type='button';hallHomeButton.className='hotspot furniture-hotspot door-entry-hotspot hall-home-entry-hotspot';hallHomeButton.setAttribute('aria-label','返回居所');hallHomeButton.title='返回居所';hallHomeButton.onclick=()=>{if(!building&&!decorating)enterRoomFromDoor('living')};stage.appendChild(hallHomeButton);
   // Tiled bathroom shell; no sanitary fixtures are pre-installed.
   const bathroom=new T.Group();scene.add(bathroom);roomShell(bathroom,0xd7d8d4,0xb8b6aa,'bathroom');
   const bathroomTile=M(0xd9d7cf,.96);
@@ -3690,13 +3691,36 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    if(!moved?.ok){arday3D?.houseEditor?.cancelGroup?.();toast(moved?.reason||'家具位置无法保存');return}
    persistFurniture(item);persistSupportedChildren(item);arday3D?.houseEditor?.endGroup?.();updateFurnitureHotspots();advanceEditTutorial('decorate-furniture-rotated');
   };
+  function projectDoorHitArea(group,button,rect){
+   if(!group){button.style.visibility='hidden';return}
+   group.updateWorldMatrix(true,true);
+   const bounds=new T.Box3().setFromObject(group);
+   if(bounds.isEmpty()){button.style.visibility='hidden';return}
+   const points=[];
+   for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]){
+    const p=new T.Vector3(x,y,z).project(camera);
+    if(p.z>=-1&&p.z<=1&&Math.abs(p.x)<=1.2&&Math.abs(p.y)<=1.2)points.push({x:(p.x+1)*.5*rect.width,y:(1-p.y)*.5*rect.height});
+   }
+   if(!points.length){button.style.visibility='hidden';return}
+   const left=Math.max(0,Math.min(...points.map(p=>p.x))),top=Math.max(0,Math.min(...points.map(p=>p.y)));
+   const right=Math.min(rect.width,Math.max(...points.map(p=>p.x))),bottom=Math.min(rect.height,Math.max(...points.map(p=>p.y)));
+   if(right-left<8||bottom-top<8){button.style.visibility='hidden';return}
+   button.style.left=left+'px';button.style.top=top+'px';button.style.width=Math.max(32,right-left)+'px';button.style.height=Math.max(32,bottom-top)+'px';
+   button.style.right='auto';button.style.bottom='auto';button.style.transform='none';button.style.visibility='visible';
+  }
   function updateFurnitureHotspots(){
-   if(roomMode==='hall')return;
    const now=performance.now();if(now-lastHotspotUpdate<33)return;lastHotspotUpdate=now;
    const rect=stage.getBoundingClientRect();
+   if(roomMode==='hall'){
+    furnitureRegistry.forEach(item=>{if(item.button)item.button.style.visibility='hidden'});
+    projectDoorHitArea(hallScene.homePortal,hallHomeButton,rect);
+    return;
+   }
+   hallHomeButton.style.visibility='hidden';
    for(const item of furnitureRegistry){
     const b=item.button;if(!b)continue;
     if(decorating||(!roomSceneRoots.get(item.room)?.visible&&item.room!==roomMode)||!item.group.visible){b.style.visibility='hidden';continue}
+    if(item.isDoor){projectDoorHitArea(item.group,b,rect);continue}
     item.group.updateWorldMatrix(true,false);
     if(item.wallAxis){
      const wallY=item.group.position.y+(item.wallAnchorY??(item.anchor[1]||2.55));
