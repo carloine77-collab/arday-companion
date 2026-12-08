@@ -3294,6 +3294,8 @@ function initArday3D(){
    /* Rebind on every scene rebuild: existing hotspot DOM nodes otherwise retain stale closures or no action. */
    item.button.onclick=()=>{if(building)return;if(decorating){selectFurniture(item);return}if(item.isDoor){const roomRecord=s.house?.floors?.flatMap(floor=>floor.rooms||[]).find(entry=>entry.id===item.room),stack=roomRecord?.roomStackId||roomRecord?.id||item.room;enterRoomFromDoor(item.destination||(stack==='living'?'hall':'living'));return}invokeFurnitureAction(item)};
    item.button.dataset.object=name;item.button.dataset.furnitureId=id;item.button.setAttribute('aria-label',name);
+   // Door hotspots are the primary accessible click target in play mode; the 3D canvas is intentionally click-through.
+   if(item.isDoor){item.button.classList.add('door-entry-hotspot');item.button.textContent='进入';item.button.setAttribute('aria-label',item.destination==='hall'?'进入游戏大厅':'进入相邻房间');}
    furnitureRegistry.push(item);return item;
   }
   function registerWallObject({id,name,room,group,axis,side,range,anchor,action}){
