@@ -814,6 +814,9 @@ function renderProfile(){
  $('choices').innerHTML='<div class="dossier-hero"><div class="dossier-monogram">A</div><div class="dossier-name"><span>CHARACTER FILE</span><h2>Arday <i>·</i> 阿尔</h2></div></div>';
  const stats=s.dungeonStats?.byTier||{},tierRecords=DUNGEON_TIERS.map(t=>{const x=stats[t]||{attempts:0,clears:0,ratings:{},recent:[]},ratings=['SS','S','A','B','C','D'].filter(r=>x.ratings?.[r]).map(r=>'<span class="dungeon-rating-chip rating-'+r+'">'+r+' <b>'+x.ratings[r]+'</b></span>').join(''),recent=(x.recent||[]).slice(0,4).map(r=>'<i class="dungeon-result-mark '+(r.success?'is-clear':'is-fail')+'">'+r.rating+'</i>').join('');return '<article class="dossier-tier-record"><div class="dossier-tier-code">'+t+'</div><div class="dossier-tier-main"><div class="dossier-tier-numbers"><b>'+x.attempts+'</b><small>次挑战</small><span>通关 '+x.clears+'</span></div><div class="dossier-tier-ratings">'+(ratings||'<small class="no-rating">暂无评级</small>')+'</div></div><div class="dossier-tier-recent">'+(recent||'<small>—</small>')+'</div></article>'}).join('');
  $('choices').innerHTML+='<details class="dossier-dungeon-records"><summary><span>DUNGEON RECORD</span><b>副本挑战记录</b><small>累计 '+DUNGEON_TIERS.reduce((n,t)=>n+(stats[t]?.attempts||0),0)+' 次　＋</small></summary><div class="dossier-tier-list">'+tierRecords+'</div></details>';
+ const readingCatalog=bookCategories?.['读物']||[],readingProgress=s.readingProgress||{},ownedReading=readingCatalog.filter(book=>(s.readingBooks||[]).includes(book[2]));
+ const readingRows=ownedReading.map(book=>{const record=readingProgress[book[2]]||{},progress=Math.max(0,Math.min(100,Number(record.progress)||0)),count=Math.max(0,Math.floor(Number(record.readCount)||0));return '<article class="dossier-tier-record"><div class="dossier-tier-code">BOOK</div><div class="dossier-tier-main"><div class="dossier-tier-numbers"><b>'+count+'</b><small>次读完</small><span>'+progress+'% 阅读进度</span></div><div class="dossier-tier-ratings"><small>'+esc(book[0])+'</small></div></div></article>'}).join('');
+ $('choices').innerHTML+='<details class="dossier-dungeon-records"><summary><span>READING RECORD</span><b>阅读次数</b><small>累计 '+Math.max(0,Math.floor(Number(s.readingCount)||0))+' 次　＋</small></summary><div class="dossier-tier-list">'+(readingRows||'<article class="dossier-tier-record"><div class="dossier-tier-main"><small>暂无阅读记录</small></div></article>')+'</div></details>';
  $('drawer').classList.add('open');
 }
 function openCalendar(){selectedCalendarDay=0;ensureSchedule();$('drawer').classList.remove('open','profile-expanded');$('stage').classList.add('calendar-mode');$('stage').style.touchAction='pan-y';renderCalendar();document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('active',b.dataset.tab==='日程'))}
@@ -1423,6 +1426,29 @@ function deliverMoneyGiftLetter(at=Date.now()){
  s.ardayLetterHistory.unshift(letter.id);s.ardayLetterHistory=s.ardayLetterHistory.slice(0,12);
  return true;
 }
+function recordReadingSession(event,at=Date.now()){
+ const owned=(s.readingBooks||[]).filter(id=>typeof id==='string'&&id.startsWith('buy-reading-'));
+ if(!owned.length)return null;
+ const catalog=bookCategories?.['读物']||[];
+ const books=owned.map(id=>catalog.find(book=>book[2]===id)).filter(Boolean);
+ if(!books.length)return null;
+ const selected=books[Math.floor(Math.random()*books.length)],id=selected[2];
+ s.readingProgress=s.readingProgress&&typeof s.readingProgress==='object'?s.readingProgress:{};
+ const record=s.readingProgress[id]&&typeof s.readingProgress[id]==='object'?s.readingProgress[id]:(s.readingProgress[id]={progress:0,readCount:0});
+ record.progress=Math.max(0,Math.min(100,Number(record.progress)||0)+20);
+ if(event){event.readingBookId=id;event.title='阅读《'+selected[0]+'》'}
+ let completed=false;
+ if(record.progress>=100){
+  record.progress=0;record.readCount=Math.max(0,Math.floor(Number(record.readCount)||0))+1;
+  s.readingCount=Math.max(0,Math.floor(Number(s.readingCount)||0))+1;
+  s.attributes=s.attributes&&typeof s.attributes==='object'?s.attributes:{agility:15,strength:15,intelligence:15,perception:15,willpower:15};
+  s.attributes.intelligence=Math.min(100,Math.max(0,Number(s.attributes.intelligence)||0)+1);
+  s.combat=Math.round(['agility','strength','intelligence','perception','willpower'].reduce((sum,key)=>sum+(Number(s.attributes[key])||0),0)/5);
+  completed=true;remember('reading','读完《'+selected[0]+'》',2);
+  addEvent('完成了一本书','《'+selected[0]+'》已完整阅读。智力 +1。','system-action');
+ }
+ return {id,title:selected[0],progress:record.progress,readCount:record.readCount,completed,at};
+}
 function processActivityAt(value,options={}){
  const offlineReplay=!!options.offlineReplay;
  const d=new Date(value),hour=d.getHours(),key=ensureScheduleAt(d),hourKey=key+'-'+hour;
@@ -1478,6 +1504,7 @@ function processActivityAt(value,options={}){
   // Scene presentation is applied once after the authoritative state is committed.
  }
  if(sessionStart&&!s.activeInteraction){
+  if(activity==='read')recordReadingSession(ev,d.getTime());
   if(activity==='combatTraining')grantCombatTrainingAttribute(d.getTime());
   if(activity==='walk')discoverSpecialCommission(d.getTime());
   if(ev?.kind==='autonomous'){
