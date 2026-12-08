@@ -1143,3 +1143,5 @@ header.top{position:relative}
  .shop-content .academic-book-card .shop-product-info small{font-size:9px!important;line-height:1.4!important}
  .shop-content .academic-book-card .shop-product-price{font-size:12px!important}
 }
+
+.shop-content .shop-cover-stamp{display:grid!important}
