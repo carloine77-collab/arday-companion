@@ -443,7 +443,7 @@ function mergeRooms(roomAId,roomBId){
     if(side==='front'){item.x=wall.center+next;item.z=roomRect(room).maxZ-.31}
     if(side==='left'){item.x=roomRect(room).minX+.24;item.z=wall.center+next}
     if(side==='right'){item.x=roomRect(room).maxX-.24;item.z=wall.center+next}
-    item.y=sill+hgt/2;
+    item.y=sill;
    }
    return true;
   });
@@ -465,7 +465,7 @@ function mergeRooms(roomAId,roomBId){
     if(side==='left'){item.x=b.minX+.24;item.z=wall.center+offset}
     if(side==='right'){item.x=b.maxX-.24;item.z=wall.center+offset}
     const opening=found.floor.openings?.find(x=>x.sourceObjectId===objectId);
-    if(opening){opening.wallId=wall.id;opening.offset=offset;opening.sillHeight=Math.max(0,finite(item.y)-finite(opening.height,1.85)/2);}
+    if(opening){opening.wallId=wall.id;opening.offset=offset;opening.sillHeight=Math.max(0,finite(item.y));}
    }else{
     const x=finite(transform.x,item.x),z=finite(transform.z,item.z);
     if(x<b.minX+.26||x>b.maxX-.26||z<b.minZ+.28||z>b.maxZ-.28)return '家具位置超出房间范围';
