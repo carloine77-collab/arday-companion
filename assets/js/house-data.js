@@ -30,6 +30,21 @@ function getWallSegments(wall,openings=[]){
  }
  return out;
 }
+
+function getWallSegmentsForSegment(segment,wallSegments=[],openings=[]){
+ if(!segment||!Array.isArray(segment.start)||!Array.isArray(segment.end))return [];
+ const a=segment.start,b=segment.end,dx=Number(b[0])-Number(a[0]),dz=Number(b[1])-Number(a[1]),alongX=Math.abs(dx)>=Math.abs(dz),axis=alongX?0:1;
+ if(Math.abs(dx)<1e-4&&Math.abs(dz)<1e-4)return [];
+ const sourceId=segment.sourceWallId||segment.id,side=segment.legacySide;
+ if(!['back','front','left','right'].includes(side))return [];
+ const members=(wallSegments||[]).filter(item=>(item.sourceWallId||item.id)===sourceId&&!item.suppressedByUser&&!item.suppressedBySharedBoundary);
+ const coordinates=members.flatMap(item=>[item.start?.[axis],item.end?.[axis]]).map(Number).filter(Number.isFinite);
+ const sourceCenter=coordinates.length?(Math.min(...coordinates)+Math.max(...coordinates))/2:(a[axis]+b[axis])/2;
+ const segmentCenter=(a[axis]+b[axis])/2,height=Math.max(.1,Number(segment.height)||4.8),thickness=Math.max(.04,Number(segment.thickness)||.2),length=Math.hypot(dx,dz);
+ const localOpenings=(openings||[]).filter(item=>item.wallId===sourceId&&item.cutsWall===true).map(item=>({...item,offset:(Number(item.offset)||0)+sourceCenter-segmentCenter}));
+ const record={id:sourceId,side,center:[(a[0]+b[0])/2,height/2,(a[1]+b[1])/2],size:alongX?[length,height,thickness]:[thickness,height,length]};
+ return getWallSegments(record,localOpenings);
+}
 function floorStep(floor){
  const room=floor?.rooms?.[0],slab=(floor?.floorSlabs||[]).find(item=>item.roomId===room?.id)||floor?.floorSlabs?.[0];
  const ceiling=(floor?.ceilings||[]).find(item=>item.roomId===room?.id)||floor?.ceilings?.[0];
@@ -85,15 +100,20 @@ function normalizeEditableHouse(house,placed){
     const side=inferWall(item);if(!side)continue;
     const openingId='opening-'+item.id,wall=floor.walls.find(w=>w.roomId===room.id&&w.side===side);
     if(!wall)continue;
-    const alongX=side==='back'||side==='front',axisKey=alongX?'x':'z',center=wallAxisCenter(floor,room.id,side,room.origin),coordinate=Number(item[axisKey]);
-    if(Number.isFinite(coordinate))item.wallOffset=coordinate-center;
-    else if(!Number.isFinite(Number(item.wallOffset)))item.wallOffset=0;
+    const alongX=side==='back'||side==='front',axisKey=alongX?'x':'z',center=wallAxisCenter(floor,room.id,side,room.origin);
+    if(!Number.isFinite(Number(item.wallOffset))){
+     const coordinate=Number(item[axisKey]);item.wallOffset=Number.isFinite(coordinate)?coordinate-center:0;
+    }
+    const canonicalOffset=Number(item.wallOffset)||0;
+    item[axisKey]=center+canonicalOffset;
     let opening=floor.openings.find(x=>x.id===openingId||x.sourceObjectId===item.id);
     if(!opening){opening={id:openingId,sourceObjectId:item.id};floor.openings.push(opening)}
     opening.roomId=room.id;opening.wallId=wall.id;opening.kind=item.isDoor||/门/.test(String(item.name||''))?'door':'window';
-    opening.width=Number(opening.width)||Number(item.width)||(opening.kind==='door'?1.24:2.1);opening.height=Number(opening.height)||(opening.kind==='door'?2.42:1.85);
+    const defaultOpeningWidth=opening.kind==='door'?1.24:2.2,storedOpeningWidth=Number(opening.width),storedObjectWidth=Number(item.width);
+    opening.width=Number.isFinite(storedOpeningWidth)&&storedOpeningWidth>=.6?storedOpeningWidth:Number.isFinite(storedObjectWidth)&&storedObjectWidth>=.6?storedObjectWidth:defaultOpeningWidth;
+    opening.height=Number(opening.height)||(opening.kind==='door'?2.42:1.85);
     if(opening.kind==='door'&&String(item.id||'').startsWith('default-door-'))opening.height=2.42;
-    opening.offset=Number(item.wallOffset)||0;
+    opening.offset=canonicalOffset;
     opening.sillHeight=opening.kind==='door'?Math.max(0,Number(item.y)||0):Math.max(0,Number(item.windowSillHeight??1.675)||1.675);
     opening.cutsWall=true;
     room.openingIds.push(opening.id);
@@ -134,5 +154,5 @@ function migrate(state){
  state.house=house;
  return house;
 }
-window.ArdayHouseData={version:VERSION,migrate,sync:migrate,getWallSegments,shouldShowWall,linkCeilingSurfaces,isFloorVisible,floorStep};
+window.ArdayHouseData={version:VERSION,migrate,sync:migrate,getWallSegments,getWallSegmentsForSegment,shouldShowWall,linkCeilingSurfaces,isFloorVisible,floorStep};
 })();
