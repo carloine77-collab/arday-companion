@@ -1,11 +1,11 @@
-const CACHE_NAME = "arday-shell-v515-reading-progression1";
+const CACHE_NAME = "arday-shell-v516-shop-poster-book-covers1";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./assets/css/game.css?v=20261123-css-dedupe1",
   "./assets/css/game-panels.css?v=20261209-reading-books4",
-  "./assets/css/game-interactions.css?v=20261123-balloon-poster1",
+  "./assets/css/game-interactions.css?v=20261209-shop-poster-book-covers1",
   "./assets/css/game-world.css?v=20261123-recruit-reply2",
   "./assets/css/game-career.css?v=20261130-guild-training1",
   "./assets/css/exchange.css?v=20261123-exchange-owned1",
@@ -52,7 +52,7 @@ const APP_SHELL = [
   "./assets/js/house-data.js?v=20261209-wall-window-vertical-extent1",
   "./assets/js/house-editor.js?v=20261209-free-wall-tools1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261209-reading-progression1",
+  "./assets/js/game.js?v=20261209-shop-poster-book-covers1",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
