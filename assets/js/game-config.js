@@ -848,5 +848,19 @@ window.ArdayGameConfig = {
    ['草莓奶油松饼','📖','buy-recipe-strawberryPancake','48','解锁草莓奶油松饼的制作方法'],
    ['奶油鸡肉蘑菇意面','📖','buy-recipe-chickenMushroomPasta','64','解锁奶油鸡肉蘑菇意面的制作方法'],
    ['芝士玉米焗饭','📖','buy-recipe-cornCheeseRice','56','解锁芝士玉米焗饭的制作方法']
+  ],
+  '读物':[
+   ['Modernism and Finance Capital: British Literature, 1870–1940','📚','buy-reading-modernism-finance-capital','168','从现代主义的历史语境出发，考察金融资本、现代公司、职业阶层与情感价值之间的关系。'],
+   ['Joseph Conrad: Slow Modernism','📚','buy-reading-conrad-slow-modernism','148','借助慢现代主义重新理解康拉德的叙事形式、时间经验与主体性问题。'],
+   ['The New Economic Criticism: Studies at the Interface of Literature and Economics','📚','buy-reading-new-economic-criticism','158','汇集文学与经济学交叉研究，讨论语言、货币、市场、作者身份与现代主义之间的联系。'],
+   ['Literature and Capital','📚','buy-reading-literature-and-capital','138','追溯文学制度与资本关系的历史变化，分析文学如何抵抗又参与经济价值体系。'],
+   ['The Long Twentieth Century: Money, Power, and the Origins of Our Times','📚','buy-reading-long-twentieth-century','158','以资本积累周期和世界体系为线索，解释金融扩张与全球权力结构的历史变迁。'],
+   ['The Political Unconscious: Narrative as a Socially Symbolic Act','📚','buy-reading-political-unconscious','148','以马克思主义阐释学分析叙事形式如何承载历史矛盾与社会总体性。'],
+   ['The Antinomies of Realism','📚','buy-reading-antinomies-realism','138','从历史与情感形式出发，重审现实主义小说及其向现代主义转变的内在矛盾。'],
+   ['Touching Feeling: Affect, Pedagogy, Performativity','📚','buy-reading-touching-feeling','128','通过情感理论与修复性阅读，探索羞耻、表演性及非二元思维的批评方法。'],
+   ['The Limits of Critique','📚','buy-reading-limits-of-critique','118','反思文学研究中怀疑阐释的主导地位，并提出后批评阅读的可能性。'],
+   ['Hooked: Art and Attachment','📚','buy-reading-hooked-art-attachment','128','考察艺术作品如何通过依恋、识别与参与和读者建立关系。'],
+   ['The Affect Theory Reader','📚','buy-reading-affect-theory-reader','158','汇集情感理论的重要路径，呈现身体、社会关系与文化经验之间的交织。'],
+   ['The Cambridge Companion to Literature and Economics','📚','buy-reading-cambridge-companion-literature-economics','168','梳理文学与经济学交叉研究的主要问题、方法及其学科发展方向。']
   ]}
 };
