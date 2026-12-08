@@ -227,6 +227,25 @@ for(const roomName of ['living','bedroom','kitchen','bathroom']){
 delete s.roomFinishes.wallpaper;
 s.unlockedFloorFinishes=Array.isArray(s.unlockedFloorFinishes)?[...new Set(s.unlockedFloorFinishes.filter(id=>typeof id==='string'&&id.startsWith('buy-floor-')) )]:[];
 Object.values(s.roomFinishes||{}).forEach(finish=>{const id=finish?.floor;if(typeof id==='string'&&id.startsWith('buy-floor-')&&!s.unlockedFloorFinishes.includes(id))s.unlockedFloorFinishes.push(id)});
+ // Collapse legacy scene-window aliases into the one canonical wall object per room.
+ // Keeping both records would recreate the old opening after the visible window had moved.
+const builtInWindowSpecs=[
+ {room:'living',id:'living-window',name:'客厅窗户'},
+ {room:'bedroom',id:'bedroom-window',name:'卧室窗户'},
+ {room:'kitchen',id:'kitchen-window',name:'厨房窗户'}
+];
+for(const spec of builtInWindowSpecs){
+ const legacy=(s.placed||[]).filter(record=>record&&record.room===spec.room&&record.id!==spec.id&&(record.name==='窗户'||(record.kind==='scene'&&/窗/.test(String(record.name||'')))));
+ const canonical=(s.placed||[]).find(record=>record?.id===spec.id);
+ if(!canonical&&legacy.length){
+  const source=legacy.find(record=>Number.isFinite(Number(record.wallOffset)))||legacy[0];
+  source.id=spec.id;source.name=spec.name;source.itemId=spec.name;source.variant='';source.kind='scene';
+  if(!Number.isFinite(Number(source.width))||Number(source.width)<.6)source.width=2.2;
+  if(!Number.isFinite(Number(source.depth))||Number(source.depth)<.05)source.depth=.2;
+ }
+ const keepId=canonical?.id||spec.id;
+ s.placed=(s.placed||[]).filter(record=>!legacy.includes(record)||record.id===keepId);
+}
  // Canonical architectural data is migrated after legacy furniture/room normalization.
 window.ArdayHouseData?.migrate(s);
 s.pantry=s.pantry&&typeof s.pantry==='object'?s.pantry:{};if(isFreshInstall)s.pantry={};Object.keys(ingredientNames).forEach(key=>{if(!Number.isFinite(Number(s.pantry[key])))s.pantry[key]=0});s.unlockedRecipes=Array.isArray(s.unlockedRecipes)?s.unlockedRecipes:['eggRice','tomatoEgg','vegetableSoup'];s.room=s.room||{sofa:0,window:0,table:0};s.activityLog=s.activityLog||[];s.revealedTraits=s.revealedTraits||[];
@@ -3524,7 +3543,7 @@ function initArday3D(){
   // Keep saved door records intact; the canonical door setup below repairs missing defaults.
   const starterSceneNames=new Set(['吊灯']);
   const obsoleteStarterSceneNames=new Set(['茶几','植物','盆栽','冰箱','灶台','水槽']);
-  const restoredFurnitureRecords=(s.placed||[]).filter(record=>record&&typeof record==='object'&&typeof record.name==='string'&&record.name!=='窗户'&&(record.kind!=='scene'||starterSceneNames.has(record.name)||record.name.startsWith('门')||!String(record.id||'').startsWith('scene-default-')||!obsoleteStarterSceneNames.has(record.name)));
+  const restoredFurnitureRecords=(s.placed||[]).filter(record=>record&&typeof record==='object'&&typeof record.name==='string'&&record.name!=='窗户'&&!['living-window','bedroom-window','kitchen-window'].includes(String(record.id))&&(record.kind!=='scene'||starterSceneNames.has(record.name)||record.name.startsWith('门')||!String(record.id||'').startsWith('scene-default-')||!obsoleteStarterSceneNames.has(record.name)));
   restoredFurnitureRecords.forEach(record=>createOwnedFurniture(record.name,record));
   // Resolve support relationships after every saved item exists. The old
   // one-pass restore silently detached tabletop objects when their table
