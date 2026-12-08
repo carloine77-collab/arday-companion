@@ -1135,7 +1135,7 @@ test("floor finishes already present in legacy room saves are treated as unlocke
 
 test("moved wall openings stay attached to the canonical wall center after save migration",()=>{
  const state=createFreshState(),house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed);
- const resized=editor.moveWall("living","left",-2.4);
+ const resized=editor.moveWall("living","right",4.8);
  assert.equal(resized.ok,true,resized.reason);
  const moved=editor.moveObject("legacy-window",{wallSide:"front",wallOffset:1.2,y:1.8});
  assert.equal(moved.ok,true,moved.reason);
