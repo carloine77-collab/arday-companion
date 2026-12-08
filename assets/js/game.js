@@ -357,8 +357,6 @@ function openTab(name,force=false){
   $('choices').classList.add('shop-content');
   const nav=document.createElement('div');nav.className='shop-categories';
   ['食物食材','家具','书籍'].forEach(category=>{const button=document.createElement('button');button.type='button';button.className='shop-category'+(shopCategory===category?' active':'');button.textContent=category;button.onclick=()=>{shopCategory=category;openTab('商店',true)};nav.appendChild(button)});
-  const shopMasthead=document.createElement('section');shopMasthead.className='shop-masthead';shopMasthead.innerHTML='<div class="shop-kicker">ARDAY JOURNAL <span>HOME & LIVING</span></div><div class="shop-coverline"><span class="shop-cover-number">№ 08</span><span class="shop-cover-season">THE ART OF<br>EVERYDAY LIVING</span></div><div class="shop-cover-title">Objects<br><i>with a story.</i></div><div class="shop-cover-note"></div><div class="shop-cover-stamp">A HOME<br>IN THE<br>MAKING</div>'; 
-  if(shopCategory!=='书籍')$('choices').appendChild(shopMasthead);
   $('choices').appendChild(nav);
   if(shopCategory==='书籍'){
    const groups=bookCategories||{};
