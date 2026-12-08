@@ -1142,11 +1142,11 @@ test("moved wall openings stay attached to the canonical wall center after save 
  const room=house.floors[0].rooms.find(item=>item.id==="living"),bounds=context.ArdayHouseEditor.roomRect(room),record=state.placed.find(item=>item.id==="legacy-window");
  assert.ok(Math.abs(record.x-1.8)<.001,"the window must use the shifted wall center plus its local offset");
  const opening=house.floors[0].openings.find(item=>item.sourceObjectId==="legacy-window");
- assert.ok(opening);assert.equal(opening.wallId,"living-wall-front");assert.ok(Math.abs(opening.offset-1.2)<.001);
+ assert.ok(opening);assert.equal(opening.wallId,"living-wall-front");assert.ok(Math.abs(opening.offset-1.2)<.001);assert.ok(Math.abs(opening.sillHeight-.875)<.001);
  context.ArdayHouseData.migrate(state);
  const restored=state.placed.find(item=>item.id==="legacy-window"),restoredOpening=state.house.floors[0].openings.find(item=>item.sourceObjectId==="legacy-window");
  assert.ok(Math.abs(restored.x-1.8)<.001);assert.ok(Math.abs(restored.wallOffset-1.2)<.001);
- assert.equal(restoredOpening.wallId,"living-wall-front");assert.ok(Math.abs(restoredOpening.offset-1.2)<.001);
+ assert.equal(restoredOpening.wallId,"living-wall-front");assert.ok(Math.abs(restoredOpening.offset-1.2)<.001);assert.ok(Math.abs(restoredOpening.sillHeight-.875)<.001);
  assert.ok(bounds.maxX>bounds.minX);
 });
 
