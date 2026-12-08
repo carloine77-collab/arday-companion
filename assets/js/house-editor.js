@@ -220,9 +220,9 @@ function create(house,placed=[],onCommit=()=>{}){
     opening.offset=Math.max(-half+finite(opening.width)/2,Math.min(half-finite(opening.width)/2,finite(opening.offset)));
    }
    p.filter(x=>x.room===roomId&&x.wallSide).forEach(item=>{
-    const isX=item.wallSide==='back'||item.wallSide==='front',half=(isX?width:depth)/2,objectWidth=item.isDoor?1.24:item.id?.includes('window')?2.1:Math.max(.1,finite(item.width,.3));
-    const limit=Math.max(0,half-objectWidth/2-.02),off=Math.max(-limit,Math.min(limit,finite(item.wallOffset,isX?item.x-room.origin[0]:item.z-room.origin[2])));
-    item.wallOffset=off;if(isX)item.x=room.origin[0]+off;else item.z=room.origin[2]+off;
+    const opening=floor.openings.find(entry=>entry.sourceObjectId===item.id),isX=item.wallSide==='back'||item.wallSide==='front',half=(isX?width:depth)/2,objectWidth=opening?finite(opening.width,item.isDoor?1.24:2.1):item.isDoor||item.destination||/门/.test(String(item.name||''))?1.24:item.id?.includes('window')||/窗/.test(String(item.name||''))?2.1:Math.max(.1,finite(item.width,.3));
+    const limit=Math.max(0,half-objectWidth/2-.02),off=Math.max(-limit,Math.min(limit,finite(opening?.offset,finite(item.wallOffset,isX?item.x-room.origin[0]:item.z-room.origin[2]))));
+    item.wallOffset=off;if(opening)opening.offset=off;if(isX)item.x=room.origin[0]+off;else item.z=room.origin[2]+off;
     if(item.wallSide==='back')item.z=b.minZ+.31;if(item.wallSide==='front')item.z=b.maxZ-.31;
     if(item.wallSide==='left')item.x=b.minX+.24;if(item.wallSide==='right')item.x=b.maxX-.24;
    });
@@ -457,14 +457,13 @@ function mergeRooms(roomAId,roomBId){
    if(item.wallSide){
     const side=transform.wallSide||item.wallSide;if(!sides.includes(side))return '未知墙面';
     const wall=canonicalWallSpan(found.floor,room.id,side);if(!wall)return '目标墙体不存在';
-    const alongX=side==='back'||side==='front',half=wall.span/2,offset=finite(transform.wallOffset,finite(item.wallOffset)),objectWidth=item.isDoor?1.24:item.id?.includes('window')?2.1:Math.max(.1,finite(item.width,.3));
+    const alongX=side==='back'||side==='front',half=wall.span/2,opening=found.floor.openings?.find(x=>x.sourceObjectId===objectId),isDoor=item.isDoor||opening?.kind==='door'||item.destination||/门/.test(String(item.name||'')),offset=finite(transform.wallOffset,finite(item.wallOffset)),objectWidth=opening?finite(opening.width,isDoor?1.24:2.1):isDoor?1.24:item.id?.includes('window')||/窗/.test(String(item.name||''))?2.1:Math.max(.1,finite(item.width,.3));
     if(Math.abs(offset)>half-objectWidth/2-.02)return '家具超出墙体边界';
     item.wallSide=side;item.wallOffset=offset;item.y=Math.max(0,Math.min(finite(found.floor.wallHeight,4.8),finite(transform.y,item.y)));
     if(side==='back'){item.x=wall.center+offset;item.z=b.minZ+.31}
     if(side==='front'){item.x=wall.center+offset;item.z=b.maxZ-.31}
     if(side==='left'){item.x=b.minX+.24;item.z=wall.center+offset}
     if(side==='right'){item.x=b.maxX-.24;item.z=wall.center+offset}
-    const opening=found.floor.openings?.find(x=>x.sourceObjectId===objectId);
     if(opening){opening.wallId=wall.id;opening.offset=offset;opening.sillHeight=Math.max(0,finite(item.y));}
    }else{
     const x=finite(transform.x,item.x),z=finite(transform.z,item.z);
