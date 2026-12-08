@@ -1170,3 +1170,13 @@ test("inventory furniture without a saved transform never enters the legacy rest
  assert.match(game,/if\(!placed&&record&&restoring\)\s*\{[\s\S]{0,1500}const chosen=available\|\|fallbackSpots\[0\]/);
  assert.doesNotMatch(game,/if\(!placed&&record\)\s*\{/);
 });
+
+
+test("door movement respects the canonical opening width instead of a missing legacy furniture width",()=>{
+ const state=createFreshState();
+ state.placed.push({id:"test-door",name:"默认室内木门",room:"living",kind:"furniture",destination:"hall",wallSide:"back",wallOffset:0,x:0,y:0,z:-3.29});
+ const house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed),opening=house.floors[0].openings.find(item=>item.sourceObjectId==="test-door");
+ assert.ok(opening);assert.equal(opening.kind,"door");assert.equal(opening.width,1.24);
+ const result=editor.moveObject("test-door",{wallSide:"back",wallOffset:3.2,y:0});
+ assert.equal(result.ok,false);assert.match(result.reason,/超出墙体边界/);
+});
