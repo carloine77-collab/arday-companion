@@ -999,7 +999,7 @@ assert.match(css,/\.house-payment-dialog:before/);
  assert.match(css,/position:fixed!important/);
  assert.match(html,/game-panels\.css\?v=20261205-payment-modal-fix1/);
  assert.match(html,/layout-system\.css\?v=20261205-payment-modal-fix1/);
- assert.match(sw,/arday-shell-v507-wall-window-rebuild1/);
+ assert.match(sw,/arday-shell-v508-wall-window-vertical-extent1/);
  assert.match(sw,/layout-system\.css\?v=20261205-payment-modal-fix1/);
  assert.match(layout,/body > \.house-payment-backdrop\s*\{[\s\S]*z-index: 2147483647 !important/);
  assert.match(layout,/footer\.bottom\s*\{\s*z-index: 2147483000 !important/);
@@ -1074,8 +1074,8 @@ test("all room floor finishes use large-scale, matte material textures", () => {
   assert.match(source, /else if\(id==='buy-floor-checker'\)/);
   assert.match(source, /else if\(id==='buy-floor-concrete'\)/);
   assert.match(source, /else if\(id==='buy-floor-terrazzo'\)/);
-  assert.match(worker, /arday-shell-v507-wall-window-rebuild1/);
-  assert.match(html, /game\.js\?v=20261209-wall-window-commit-refresh1/);
+  assert.match(worker, /arday-shell-v508-wall-window-vertical-extent1/);
+  assert.match(html, /game\.js\?v=20261209-wall-window-vertical-extent1/);
 });
 
 
@@ -1110,6 +1110,24 @@ test("moving a wall-mounted opening in an editor group survives the group commit
  const back = floor.walls.find(item => item.id === "living-wall-back");
  assert.ok(context.ArdayHouseData.getWallSegments(front, floor.openings).length > 1);
  assert.equal(context.ArdayHouseData.getWallSegments(back, floor.openings).length, 1);
+});
+
+test("raised built-in windows keep the wall opening aligned with the rendered frame and persist it", () => {
+ const state=createFreshState();
+ state.placed.push({id:"living-window",name:"客厅窗户",room:"living",kind:"scene",wallSide:"back",wallOffset:0,x:0,y:0,z:-3.19,width:2.2,depth:.2,openingSillOffset:1.625,openingHeight:1.95});
+ const house=context.ArdayHouseData.migrate(state),events=[];
+ const editor=context.ArdayHouseEditor.create(house,state.placed,event=>events.push(event));
+ const moved=editor.moveObject("living-window",{wallOffset:1.1,y:.6});
+ assert.equal(moved.ok,true,moved.reason);
+ const floor=house.floors[0],opening=floor.openings.find(item=>item.sourceObjectId==="living-window"),record=state.placed.find(item=>item.id==="living-window");
+ assert.ok(Math.abs(opening.sillHeight-2.225)<.001,"opening sill must equal group Y plus the frame's local lower edge");
+ assert.ok(Math.abs(opening.height-1.95)<.001);
+ assert.ok(Math.abs(opening.sillHeight-(record.y+1.625))<.001);
+ context.ArdayHouseData.sync(state);
+ const restored=state.house.floors[0].openings.find(item=>item.sourceObjectId==="living-window");
+ assert.ok(Math.abs(restored.sillHeight-2.225)<.001,"migration must not reset the opening to its old fixed sill");
+ assert.ok(Math.abs(restored.height-1.95)<.001);
+ assert.ok(restored.sillHeight>=record.y+1.625-.001);
 });
 
 test("floor finish textures use distinct large-scale material patterns", () => {
