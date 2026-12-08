@@ -850,7 +850,7 @@ window.ArdayGameConfig = {
    ['芝士玉米焗饭','📖','buy-recipe-cornCheeseRice','56','解锁芝士玉米焗饭的制作方法']
   ],
   '读物':[
-   ['Modernism and Finance Capital: British Literature, 1870–1940','📚','buy-reading-modernism-finance-capital','168','从现代主义的历史语境出发，考察金融资本、现代公司、职业阶层与情感价值之间的关系。'],
+   ['Modernism and Finance Capital: British Literature, 1870–1940','📚','buy-reading-modernism-finance-capital','168','以康拉德帝国小说、《诺斯托罗莫》及英国现代主义为线索，分析金融资本、现代公司与情感价值的关系。'],
    ['Joseph Conrad: Slow Modernism','📚','buy-reading-conrad-slow-modernism','148','借助慢现代主义重新理解康拉德的叙事形式、时间经验与主体性问题。'],
    ['The New Economic Criticism: Studies at the Interface of Literature and Economics','📚','buy-reading-new-economic-criticism','158','汇集文学与经济学交叉研究，讨论语言、货币、市场、作者身份与现代主义之间的联系。'],
    ['Literature and Capital','📚','buy-reading-literature-and-capital','138','追溯文学制度与资本关系的历史变化，分析文学如何抵抗又参与经济价值体系。'],
