@@ -736,11 +736,12 @@ test("build mode exposes floor-level controls, a persistent floor selector and a
  assert.match(game,/createFloorButton\.hidden=constructionMode!=='build'/);
  assert.match(game,/wallCreationButton/);
  assert.match(game,/wallCreationButton\.onclick=\(\)=>\{wallCreationToolActive=!wallCreationToolActive/);
- assert.match(game,/houseEditor\?\.splitRoom\?\.\(state\.roomId,line\.axis,line\.coordinate\)/);
+ assert.match(game,/houseEditor\?\.addWallSegment\?\.\(state\.roomId,line\.start,line\.end\)/);
+ assert.match(game,/houseEditor\?\.splitRoom\?\.\(state\.roomId,divider\.axis,divider\.coordinate\)/);
  assert.match(game,/refreshHouseFloorSurface\(affectedRoomIds\?\.\[0\]\|\|selectedFloorRoomId\)/);
  assert.match(game,/wallCreationDrag/);
  assert.match(game,/drawWallCreationPreview/);
- assert.doesNotMatch(game,/addWallSegment\?\.\(state\.roomId,start,end\)/);
+ assert.match(game,/houseEditor\?\.addWallSegment\?\.\(state\.roomId,line\.start,line\.end\)/);
  assert.match(game,/roomFloorPolygons=\(floor\?\.floorSurfaces\|\|\[\]\)/);
 });
 
@@ -1108,7 +1109,7 @@ test("all room floor finishes use large-scale, matte material textures", () => {
   assert.match(source, /else if\(id==='buy-floor-concrete'\)/);
   assert.match(source, /else if\(id==='buy-floor-terrazzo'\)/);
   assert.match(worker, /arday-shell-v510-free-wall-tools2/);
-  assert.match(html, /game\.js\?v=20261209-wall-window-vertical-extent1/);
+  assert.match(html, /game\.js\?v=20261209-free-wall-tools2/);
 });
 
 
