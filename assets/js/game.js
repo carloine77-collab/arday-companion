@@ -1248,6 +1248,7 @@ function finishImmediateInteraction(at=Date.now()){
  if(s.lastUnifiedHourKey!==currentKey+'-'+currentHour)processActivityAt(at);
  s.activeInteraction=null;
  const activity=normalizeActivity(interaction.activity),meta=activityMeta[activity];
+ if(activity==='read')recordReadingSession(null,at);
  if(activity==='combatTraining')grantCombatTrainingAttribute(at);
  if(activity==='walk')discoverSpecialCommission(at);
  if(meta){
