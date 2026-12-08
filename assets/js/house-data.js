@@ -94,8 +94,7 @@ function normalizeEditableHouse(house,placed){
     opening.width=Number(opening.width)||Number(item.width)||(opening.kind==='door'?1.24:2.1);opening.height=Number(opening.height)||(opening.kind==='door'?2.42:1.85);
     if(opening.kind==='door'&&String(item.id||'').startsWith('default-door-'))opening.height=2.42;
     opening.offset=Number(item.wallOffset)||0;
-    const savedWindowSill=Number.isFinite(Number(item.windowSillHeight))?Number(item.windowSillHeight):(Number.isFinite(Number(item.y))?Number(item.y)-opening.height/2:1.675);
-    opening.sillHeight=opening.kind==='door'?Math.max(0,Number(item.y)||0):Math.max(0,savedWindowSill);
+    opening.sillHeight=opening.kind==='door'?Math.max(0,Number(item.y)||0):Math.max(0,Number(item.windowSillHeight??1.675)||1.675);
     opening.cutsWall=true;
     room.openingIds.push(opening.id);
    }
