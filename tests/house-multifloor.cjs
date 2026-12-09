@@ -1509,5 +1509,8 @@ test("character tap feedback uses star particles instead of faceted square-like 
   assert.match(effect, /new T\.Shape\(\)/);
   assert.match(effect, /new T\.ShapeGeometry\(starShape\)/);
   assert.match(effect, /const palette=\[0xffe4a6,0xf4c987,0xd98d68/);
+  assert.match(effect, /radius=\.18\+\(i%2\)\*\.08/);
+  assert.match(effect, /i%3===0\?\.06:\.045/);
+  assert.match(effect, /child\.scale\.setScalar\(\.82\+Math\.sin\(progress\*Math\.PI\)\*\.28\)/);
   assert.doesNotMatch(effect, /OctahedronGeometry|BoxGeometry|Box3/);
 });
