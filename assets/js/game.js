@@ -2134,7 +2134,7 @@ function showRecruitment(tab){
    if((Number(s.combat)||0)<req.combat)missing.push('战力 '+req.combat);
    if((Number(s.friend)||0)<req.friend)missing.push('友谊 '+req.friend);
    if(highestUnlockedDungeonIndex()<dungeonTierIndex(req.tier))missing.push(req.tier+'级副本通关');
-   if(isBureau){const successful=(s.dungeonHistory||[]).filter(result=>result&&result.success),best=successful.reduce((rating,result)=>['SS','S','A','B','C','D'].indexOf(result.rating)<['SS','S','A','B','C','D'].indexOf(rating)?result.rating:rating,'D');if(successful.length<Number(req.clears||0))missing.push('累计成功通关 '+req.clears+' 次');if(['SS','S'].includes(req.bestRating)&&!['SS','S'].includes(best))missing.push('至少取得一次 '+req.bestRating+' 级评级');}
+   if(isBureau){const successful=(s.dungeonHistory||[]).filter(result=>result&&result.success),best=successful.reduce((rating,result)=>['SS','S','A','B','C','D'].indexOf(result.rating)<['SS','S','A','B','C','D'].indexOf(rating)?result.rating:rating,'D');if(successful.length<Number(req.clears||0))missing.push('累计成功通关 '+req.clears+' 次');if(!successful.some(result=>dungeonTierIndex(result.tier)>=dungeonTierIndex(req.tier)))missing.push('至少成功通关一次 '+req.tier+'级副本');if(['SS','S'].includes(req.bestRating)&&!['SS','S'].includes(best))missing.push('至少取得一次 '+req.bestRating+' 级评级');}
    if(missing.length){s.factionApplications[f.id]={...previous,status:'ineligible',at:now,missing};save();toast('申请条件未满足：'+missing.join('、'));showRecruitment('organization');return}
   }
   const combat=Number(s.combat)||0,friend=Number(s.friend)||0;
