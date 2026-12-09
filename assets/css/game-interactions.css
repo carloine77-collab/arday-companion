@@ -1278,3 +1278,18 @@ header.top{position:relative}
  .stage .drawer.profile-expanded .dossier-record-heading>strong{min-width:36px!important;height:32px!important;font-size:16px!important}
  .stage .drawer.profile-expanded .dossier-tier-grid,.stage .drawer.profile-expanded .dossier-reading-list{grid-template-columns:minmax(0,1fr)!important;gap:7px!important}
 }
+
+
+/* Profile record menu palette: muted terracotta instead of dark brown. */
+.stage .drawer.profile-expanded .dossier-record-heading{
+ background:linear-gradient(135deg,#a45b55,#914b49)!important;
+}
+.stage .drawer.profile-expanded .dossier-record-kicker{color:#f0d2c9!important}
+.stage .drawer.profile-expanded .dossier-record-heading>b{color:#fff8f1!important}
+.stage .drawer.profile-expanded .dossier-record-heading>strong{
+ background:#f1dfd2!important;color:#98514a!important;
+}
+.stage .drawer.profile-expanded .dossier-record-chevron{
+ border-right-color:#f5e2da!important;border-bottom-color:#f5e2da!important;
+}
+.stage .drawer.profile-expanded .dossier-record-heading:focus-visible{outline-color:#b96b62!important}
