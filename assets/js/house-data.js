@@ -37,7 +37,7 @@ function getWallSegmentsForSegment(segment,wallSegments=[],openings=[]){
  if(length<1e-4)return [];
  const sourceId=segment.sourceWallId||segment.id,members=(wallSegments||[]).filter(item=>(item.sourceWallId||item.id)===sourceId&&!item.suppressedByUser&&!item.suppressedBySharedBoundary),ux=dx/length,uz=dz/length;
  const projected=members.flatMap(item=>[item.start,item.end]).filter(Array.isArray).map(point=>(Number(point[0])-Number(a[0]))*ux+(Number(point[1])-Number(a[1]))*uz),sourceCenter=projected.length?(Math.min(...projected)+Math.max(...projected))/2:length/2;
- const height=Math.max(.1,Number(segment.height)||4.8),thickness=Math.max(.04,Number(segment.thickness)||.2),localOpenings=(openings||[]).filter(item=>item.wallId===sourceId&&item.cutsWall===true).map(item=>({...item,offset:(Number(item.offset)||0)+sourceCenter-length/2}));
+ const height=Math.max(.1,Number(segment.height)||4.8),thickness=Math.max(.04,Number(segment.thickness)||.2),localOpenings=(openings||[]).filter(item=>item.wallId===sourceId&&item.cutsWall===true).map(item=>({...item,offset:(Number(item.offset)||0)+sourceCenter}));
  const cuts=localOpenings.map(o=>({o,at:Number(o.offset)||0,low:Number(o.sillHeight)||0,high:(Number(o.sillHeight)||0)+Number(o.height)})).filter(c=>Number(c.o.width)>0&&c.high>c.low);
  const angle=Math.atan2(-dz,dx),cx=(a[0]+b[0])/2,cz=(a[1]+b[1])/2;
  if(!cuts.length)return [{id:segment.id,sourceWallId:sourceId,center:[cx,height/2,cz],size:[length,height,thickness],rotationY:angle}];
