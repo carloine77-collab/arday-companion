@@ -2544,30 +2544,37 @@ function initArday3D(){
   const warmBounce=new T.DirectionalLight(0xffdfbd,.16);warmBounce.position.set(2.5,4,3.5);scene.add(warmBounce);
   const sun=new T.DirectionalLight(0xe8d9c2,.92);sun.position.set(-4,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-7;sun.shadow.camera.right=7;sun.shadow.camera.top=7;sun.shadow.camera.bottom=-7;sun.shadow.camera.near=.5;sun.shadow.camera.far=24;sun.shadow.bias=-.00012;sun.shadow.normalBias=.018;sun.shadow.radius=5;sun.shadow.camera.updateProjectionMatrix();scene.add(sun);
   const fill=new T.DirectionalLight(0xb8c2cb,.30);fill.position.set(5,4,-5);scene.add(fill);
-  // Sparse atmospheric motes: a small, deterministic field of soft light, not a dense particle cloud.
-  const moteCount=22,motePositions=new Float32Array(moteCount*3),motePhases=new Float32Array(moteCount),moteColors=new Float32Array(moteCount*3);
-  for(let i=0;i<moteCount;i++){
-   const a=i*2.399963229728653,r=.55+((i*37)%97)/97*2.25;
-   motePositions[i*3]=Math.cos(a)*r;
-   motePositions[i*3+1]=.38+((i*29)%89)/89*2.35;
-   motePositions[i*3+2]=Math.sin(a)*r;
-   motePhases[i]=(i*17%31)/31*Math.PI*2;
-   const c=new T.Color(i%5===0?0xb8d8ed:0xffe5b6);moteColors.set([c.r,c.g,c.b],i*3);
-  }
-  const moteGeometry=new T.BufferGeometry();
-  moteGeometry.setAttribute('position',new T.BufferAttribute(motePositions,3));
-  moteGeometry.setAttribute('aPhase',new T.BufferAttribute(motePhases,1));
-  moteGeometry.setAttribute('aColor',new T.BufferAttribute(moteColors,3));
+  // A shared shader drives a dense, room-sized field of slowly rising, wind-swayed light motes.
   const moteMaterial=new T.ShaderMaterial({
    transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,toneMapped:false,
-   uniforms:{uTime:{value:0}},
-   vertexShader:`attribute float aPhase;attribute vec3 aColor;uniform float uTime;varying float vAlpha;varying vec3 vColor;
-    void main(){vec3 p=position;p.x+=sin(uTime*.19+aPhase)*.075;p.y+=sin(uTime*.24+aPhase*1.7)*.11;p.z+=cos(uTime*.17+aPhase)*.07;
-    vec4 mvPosition=modelViewMatrix*vec4(p,1.0);float pulse=.62+.38*sin(uTime*.7+aPhase);vAlpha=pulse*(.52+.18*sin(aPhase*2.3));
-    vColor=aColor;gl_PointSize=clamp((2.2+pulse*1.7)*(24.0/max(1.0,-mvPosition.z)),1.25,5.2);gl_Position=projectionMatrix*mvPosition;}`,
-   fragmentShader:`varying float vAlpha;varying vec3 vColor;void main(){vec2 p=gl_PointCoord-.5;float d=length(p);float core=1.0-smoothstep(.02,.5,d);float halo=1.0-smoothstep(.12,.5,d);float alpha=(core*.46+halo*.22)*vAlpha;if(alpha<.012)discard;gl_FragColor=vec4(vColor,alpha);}`
+   uniforms:{uTime:{value:0},uCeiling:{value:4.8}},
+   vertexShader:`attribute float aPhase;attribute vec3 aColor;attribute float aSize;uniform float uTime;uniform float uCeiling;varying float vAlpha;varying vec3 vColor;
+    void main(){vec3 p=position;p.x+=sin(uTime*.31+aPhase)*.34+cos(uTime*.13+aPhase*1.9)*.16;p.z+=cos(uTime*.27+aPhase*1.3)*.31+sin(uTime*.11+aPhase*2.1)*.15;p.y=.28+mod(position.y+uTime*.19,uCeiling-.48)+sin(uTime*.42+aPhase)*.12;
+    vec4 mvPosition=modelViewMatrix*vec4(p,1.0);float pulse=.66+.34*sin(uTime*.82+aPhase);vAlpha=pulse*(.62+.22*sin(aPhase*2.1));vColor=aColor;
+    gl_PointSize=clamp((3.2+aSize*2.2+pulse*2.1)*(34.0/max(1.0,-mvPosition.z)),2.0,10.5);gl_Position=projectionMatrix*mvPosition;}`,
+   fragmentShader:`varying float vAlpha;varying vec3 vColor;void main(){vec2 p=gl_PointCoord-.5;float d=length(p);float core=1.0-smoothstep(.015,.23,d);float halo=1.0-smoothstep(.08,.5,d);float glint=exp(-abs(p.x)*34.0)*exp(-abs(p.y)*5.0)+exp(-abs(p.y)*34.0)*exp(-abs(p.x)*5.0);float alpha=(core*.68+halo*.34+glint*.055)*vAlpha;if(alpha<.012)discard;gl_FragColor=vec4(vColor,alpha);}`
   });
-  const ambientMotes=new T.Points(moteGeometry,moteMaterial);ambientMotes.name='ambient-light-motes';ambientMotes.frustumCulled=false;scene.add(ambientMotes);
+  function createRoomAmbientMotes(parent,room,bounds,ceiling){
+   const width=Math.max(1,bounds.maxX-bounds.minX),depth=Math.max(1,bounds.maxZ-bounds.minZ),area=width*depth;
+   const count=Math.max(128,Math.min(isTouchDevice?190:260,Math.round(area*(isTouchDevice?2.25:3.1))));
+   const positions=new Float32Array(count*3),phases=new Float32Array(count),colors=new Float32Array(count*3),sizes=new Float32Array(count);
+   const polygons=Array.isArray(room?.topologyPolygons)&&room.topologyPolygons.length?room.topologyPolygons:[room?.topologyPolygon].filter(poly=>Array.isArray(poly)&&poly.length>=3);
+   let seed=String(room?.id||'room').split('').reduce((value,char)=>(value*31+char.charCodeAt(0))>>>0,2166136261);
+   const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+   const inside=(x,z,poly)=>{let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])hit=!hit}return hit};
+   const palette=[0xffe7b5,0xfff2d7,0xc8dff0,0xd9c9f0,0xf4d7c7];
+   for(let i=0;i<count;i++){
+    let x=0,z=0,accepted=false;
+    for(let attempt=0;attempt<36;attempt++){x=bounds.minX+random()*width;z=bounds.minZ+random()*depth;if(!polygons.length||polygons.some(poly=>inside(x,z,poly))){accepted=true;break}}
+    if(!accepted){x=bounds.minX+random()*width;z=bounds.minZ+random()*depth}
+    positions[i*3]=x;positions[i*3+1]=random()*Math.max(1,ceiling-.55);positions[i*3+2]=z;
+    phases[i]=random()*Math.PI*2;sizes[i]=.65+random()*.9;
+    const color=new T.Color(palette[Math.floor(random()*palette.length)]);colors.set([color.r,color.g,color.b],i*3);
+   }
+   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(positions,3));geometry.setAttribute('aPhase',new T.BufferAttribute(phases,1));geometry.setAttribute('aColor',new T.BufferAttribute(colors,3));geometry.setAttribute('aSize',new T.BufferAttribute(sizes,1));
+   const motes=new T.Points(geometry,moteMaterial);motes.name='room-wide-dream-motes-'+(room?.id||'room');motes.frustumCulled=false;motes.renderOrder=3;parent.add(motes);moteMaterial.uniforms.uCeiling.value=Math.max(2,ceiling-.12);
+   return motes;
+  }
   const daylightWindows=[],practicalLights=[];let lastDaylightUpdate=0,activeLampShadowSource=null;const lampShadowWorldPosition=new T.Vector3(),lampShadowTargetPosition=new T.Vector3();
   const lampShadow=new T.SpotLight(0xffd8a6,0,8,Math.PI/3,.82,1.8);lampShadow.castShadow=false;lampShadow.shadow.mapSize.set(512,512);lampShadow.shadow.camera.near=.12;lampShadow.shadow.camera.far=9;lampShadow.shadow.bias=-.00016;lampShadow.shadow.normalBias=.025;lampShadow.shadow.radius=5;scene.add(lampShadow,lampShadow.target);
   function addWindowSun(root,windowGroup,centerY=2.65){
@@ -2930,6 +2937,7 @@ function initArday3D(){
     const wallRecord=side=>houseFloor?.walls?.find(item=>item.id===houseRoom?.wallIds?.find(id=>houseFloor.walls.find(w=>w.id===id)?.side===side))||houseFloor?.walls?.find(item=>item.roomId===roomId&&item.side===side);
    const wallRecords={back:wallRecord('back'),front:wallRecord('front'),left:wallRecord('left'),right:wallRecord('right')},openings=houseFloor?.openings||[],canonicalSurfaces=(houseFloor?.floorSurfaces||[]).filter(item=>item.roomId===roomId||item.sourceSlabId===houseRoom?.floorSlabId),slabRecords=canonicalSurfaces.length?canonicalSurfaces:(slab?[slab]:[{id:roomId+'-floor',center:[0,-.14,0],size:[7.2,.28,7.2]}]);
    group.userData.houseRoomId=houseRoom?.id||roomId;group.userData.houseRoomStackId=houseRoom?.roomStackId||roomId;group.userData.houseFloorId=houseFloor?.id||'floor-1';group.userData.houseFloorElevation=floorElevation;group.position.y=floorElevation;
+    const moteBounds=houseRoom?window.ArdayHouseEditor.roomRect(houseRoom):{minX:-3.6,maxX:3.6,minZ:-3.6,maxZ:3.6};createRoomAmbientMotes(group,houseRoom||{id:roomId},moteBounds,Math.max(2,Number(houseFloor?.wallHeight)||4.8));
    const floorSurfaceGroup=new T.Group();floorSurfaceGroup.name='house-floor-surfaces';for(const surface of slabRecords)if(surface&&!surface.suppressedByUser)buildFloorSlab(floorSurfaceGroup,surface,floorMaterial,'floor-surface');if(floorSurfaceGroup.children.length){group.add(floorSurfaceGroup);group.userData.floorMesh=floorSurfaceGroup}else group.userData.floorMesh=null;
    const backWallGroup=new T.Group(),frontWallGroup=new T.Group(),leftWallGroup=new T.Group(),rightWallGroup=new T.Group(),customWallGroup=new T.Group();group.add(backWallGroup,frontWallGroup,leftWallGroup,rightWallGroup,customWallGroup);
    group.userData.backWall=backWallGroup;group.userData.frontWall=frontWallGroup;group.userData.leftWall=leftWallGroup;group.userData.rightWall=rightWallGroup;group.userData.customWallGroup=customWallGroup;
@@ -4495,7 +4503,7 @@ if(wallMesh&&wallRecord){
     if(progress>=1){scene.remove(effect.group);effect.group.traverse?.(node=>{if(node.material){if(Array.isArray(node.material))node.material.forEach(m=>m.dispose());else node.material.dispose()}});effect.texture?.dispose();feedbackEffects.splice(i,1)}
    }
   }
-  function frame(t){const frameInterval=roomMode==='hall'?1000/30:1000/40;if(t-lastDraw<frameInterval){arday3D.raf=requestAnimationFrame(frame);return}const dt=Math.min(.06,(t-last)/1000);last=t;updateDaylight();moteMaterial.uniforms.uTime.value=t*.001;ambientMotes.visible=roomMode!=='hall';updateFeedbackEffects(dt);if(decorating)updateResizeHandles();if(pointers.size===0){targetTheta+=inertiaTheta*dt*1000;targetPhi+=inertiaPhi*dt*1000;const damp=Math.exp(-dt*5.2);inertiaTheta*=damp;inertiaPhi*=damp;if(Math.abs(inertiaTheta)<.000002)inertiaTheta=0;if(Math.abs(inertiaPhi)<.000002)inertiaPhi=0;applyCamera()}syncCamera(dt);
+  function frame(t){const frameInterval=roomMode==='hall'?1000/30:1000/40;if(t-lastDraw<frameInterval){arday3D.raf=requestAnimationFrame(frame);return}const dt=Math.min(.06,(t-last)/1000);last=t;updateDaylight();moteMaterial.uniforms.uTime.value=t*.001;updateFeedbackEffects(dt);if(decorating)updateResizeHandles();if(pointers.size===0){targetTheta+=inertiaTheta*dt*1000;targetPhi+=inertiaPhi*dt*1000;const damp=Math.exp(-dt*5.2);inertiaTheta*=damp;inertiaPhi*=damp;if(Math.abs(inertiaTheta)<.000002)inertiaTheta=0;if(Math.abs(inertiaPhi)<.000002)inertiaPhi=0;applyCamera()}syncCamera(dt);
    if(roomMode==='hall'){
     const dx=target.x-hallScene.center.x,dz=target.z-hallScene.center.z,len=Math.hypot(dx,dz);if(len>hallScene.radius){const k=hallScene.radius/len;target.x=hallScene.center.x+dx*k;target.z=hallScene.center.z+dz*k;}
     const follow=1-Math.exp(-dt*3);cameraTarget.x+=(person.position.x+hallCameraOffset.x-cameraTarget.x)*follow;cameraTarget.z+=(person.position.z+hallCameraOffset.z-cameraTarget.z)*follow;
