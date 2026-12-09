@@ -1476,6 +1476,7 @@ test("anomaly bureau admission requires elite combat, rapport, progression, clea
   const game = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
   assert.match(career, /id:'anomaly-bureau'[^}]*joinRequirements:\{combat:90,friend:75,tier:'A',clears:5,bestRating:'S'\}/);
   assert.match(game, /successful\.length<Number\(req\.clears\|\|0\)/);
+  assert.match(game, /successful\.some\(result=>dungeonTierIndex\(result\.tier\)>=dungeonTierIndex\(req\.tier\)\)/);
   assert.match(game, /!\['SS','S'\]\.includes\(best\)/);
   assert.match(game, /Math\.max\(\.04,Math\.min\(\.18,\.07\+/);
   assert.match(game, /isBureau\?\{cooldownUntil:now\+14\*86400000\}/);
