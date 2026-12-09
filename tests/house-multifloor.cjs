@@ -1116,6 +1116,13 @@ test("all room floor finishes use large-scale, matte material textures", () => {
 
 
 
+test("resize handles only target visible wall faces and separate projected hit areas",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(game,/if\(floorSelected\|\|!isWallFaceVisible\(activeRoot,side\)\)\{button\.style\.display='none';continue\}/);
+ assert.match(game,/edgeLines=\{back:\[\[b\.minX,y,b\.minZ\],\[b\.maxX,y,b\.minZ\]\]/);
+ assert.match(game,/candidates=\[\.25,\.5,\.75\]/);
+ assert.match(game,/placedHandlePoints\.map\(other=>Math\.hypot\(screen\[0\]-other\[0\],screen\[1\]-other\[1\]\)\)/);
+});
 test("build picking ignores cutaway-hidden wall meshes and wall furniture drags only target rendered wall faces",()=>{
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(game,/function isRaycastHitVisible\(hit\)\{[^}]*node\.visible===false/);
