@@ -1497,6 +1497,8 @@ test("profile challenge and reading records use compact divider-free layouts and
   assert.match(game, /dossier-record-chevron/);
   assert.match(game, /dossier-record-content/);
   assert.match(styles, /dossier-record-heading:focus-visible/);
+  assert.match(styles, /background:linear-gradient\(135deg,#a45b55,#914b49\)!important/);
+  assert.match(styles, /background:#f1dfd2!important;color:#98514a!important/);
   assert.match(styles, /grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,205px\),1fr\)\)/);
   assert.match(game, /dossier-reading-track/);
   assert.doesNotMatch(game, /暂无阅读记录/);
