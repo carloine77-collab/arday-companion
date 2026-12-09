@@ -1498,3 +1498,16 @@ test("profile challenge and reading records use compact divider-free layouts and
   assert.match(styles, /\.drawer \.dossier-tier-card\{[^}]*border:0!important/);
   assert.match(styles, /\.drawer \.dossier-reading-row\{[^}]*border:0!important/);
 });
+
+
+test("character tap feedback uses star particles instead of faceted square-like solids", () => {
+  const game = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
+  const start = game.indexOf("function showCharacterTap()");
+  const end = game.indexOf("function showStatGain", start);
+  assert.ok(start >= 0 && end > start, "character tap feedback function exists");
+  const effect = game.slice(start, end);
+  assert.match(effect, /new T\.Shape\(\)/);
+  assert.match(effect, /new T\.ShapeGeometry\(starShape\)/);
+  assert.match(effect, /const palette=\[0xffe4a6,0xf4c987,0xd98d68/);
+  assert.doesNotMatch(effect, /OctahedronGeometry|BoxGeometry|Box3/);
+});
