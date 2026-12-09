@@ -4143,7 +4143,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
   function handleBuildModePointerDown(e){if(constructionMode!=='build'||roomMode==='hall')return false;stage.querySelector('.house-wall-context-action')?.remove();const visibleRoomIds=new Set([...roomSceneRoots.values()].filter(root=>root.visible).map(root=>root.userData.houseRoomId));
    if(building&&roomMode!=='hall'){
     const buildRoots=[...roomSceneRoots.values()].filter(root=>root.visible),architecturalHits=raycaster.intersectObjects(buildRoots,true);
-    let wallMesh=null,wallRecord=null,hitFurniture=false,floorHit=null,floorRoot=null,floorSurfaceId=null;
+    let wallMesh=null,wallRecord=null,wallHit=null,hitFurniture=false,floorHit=null,floorRoot=null,floorSurfaceId=null;
     for(const hit of architecturalHits){
      let node=hit.object,furnitureNode=false,wallNode=null,floorNode=null;
      while(node){
@@ -4157,11 +4157,20 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
      if(wallNode){
       const floor=s.house?.floors?.find(item=>item.rooms?.some(room=>room.id===ownerRoot?.userData.houseRoomId));
       const record=floor?.walls?.find(item=>item.id===wallNode.userData.architecturalSourceWallId);
-      if(record){wallMesh=wallNode;wallRecord=record;wallDragRoomId=ownerRoot?.userData.houseRoomId;if(!pendingStairPlacement)break}
+      if(record){wallMesh=wallNode;wallRecord=record;wallHit=hit;wallDragRoomId=ownerRoot?.userData.houseRoomId;if(!pendingStairPlacement)break}
      }
      if(floorNode&&ownerRoot){floorHit=hit;floorRoot=ownerRoot;floorSurfaceId=floorNode.userData.architecturalId||null;break}
     }
     if(hitFurniture&&!pendingStairPlacement){e.preventDefault();return true}
+    if(wallCreationToolActive&&(wallHit||floorHit)&&!pendingStairPlacement){
+     const hit=wallHit||floorHit,root=buildRoots.find(candidate=>{let parent=hit.object;while(parent&&parent!==candidate)parent=parent.parent;return parent===candidate}),roomId=root?.userData?.houseRoomId;
+     if(root&&roomId){
+      const floor=s.house?.floors?.find(item=>item.rooms?.some(room=>room.id===roomId)),plane=new T.Plane(new T.Vector3(0,1,0),-Number(root.position.y||floor?.elevation||0));
+      wallCreationDrag={pointerId:e.pointerId,roomId,root,plane,startPoint:hit.point.clone(),lastPoint:hit.point.clone(),startX:e.clientX,startY:e.clientY,moved:false};
+      activeBuildRoomId=roomId;selectedFloorRoomId=roomId;selectedFloorSlabSelected=false;selectedFloorSurfaceId=null;selectFurniture(null);
+      gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return true;
+     }
+    }
     if(floorHit&&floorRoot&&wallDeletionToolActive&&!wallMesh){toast('请选择要敲碎的墙体');e.preventDefault();return true}
     if(floorHit&&floorRoot&&(!wallMesh||pendingStairPlacement)){
      if(!wallCreationToolActive)buildSelectionMode='floor';
