@@ -1423,3 +1423,19 @@ test("dream motes fill each room footprint and drift vertically and across the r
  assert.doesNotMatch(source,/const moteCount=22/);
  assert.doesNotMatch(source,/const moteCount=22/);
 });
+
+test("career, faction application, and teammate recruitment have independent daily quotas", () => {
+  const source = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
+  assert.match(source, /function dailyJobApplicationCount\(at=Date\.now\(\)\)/);
+  assert.match(source, /function dailyFactionApplicationCount\(at=Date\.now\(\)\)/);
+  assert.match(source, /function dailyTeammateRecruitmentCount\(at=Date\.now\(\)\)/);
+  assert.match(source, /dailyChanceLocked=!canMakeDailyJobApplication\(\)/);
+  assert.match(source, /chanceLocked=!canMakeDailyFactionApplication\(\)/);
+  assert.match(source, /consumeDailyJobApplication\(\)/);
+  assert.match(source, /consumeDailyFactionApplication\(now\)/);
+  assert.match(source, /consumeDailyTeammateRecruitment\('个人队友招募',sentAt\)/);
+  assert.match(source, /function dailyGuildReferralCount\(at=Date\.now\(\)\)\{return dailyTeammateRecruitmentCount\(at\)\}/);
+  assert.match(source, /今日申请 '\+dailyJobApplicationCount\(\)\+'\/2/);
+  assert.match(source, /今日申请 '\+dailyFactionApplicationCount\(\)\+'\/2/);
+  assert.match(source, /今日招募 '\+dailyTeammateRecruitmentCount\(\)\+'\/2/);
+});
