@@ -33,17 +33,18 @@ function getWallSegments(wall,openings=[]){
 
 function getWallSegmentsForSegment(segment,wallSegments=[],openings=[]){
  if(!segment||!Array.isArray(segment.start)||!Array.isArray(segment.end))return [];
- const a=segment.start,b=segment.end,dx=Number(b[0])-Number(a[0]),dz=Number(b[1])-Number(a[1]),alongX=Math.abs(dx)>=Math.abs(dz),axis=alongX?0:1;
- if(Math.abs(dx)<1e-4&&Math.abs(dz)<1e-4)return [];
- const sourceId=segment.sourceWallId||segment.id,side=segment.legacySide;
- if(!['back','front','left','right'].includes(side))return [];
- const members=(wallSegments||[]).filter(item=>(item.sourceWallId||item.id)===sourceId&&!item.suppressedByUser&&!item.suppressedBySharedBoundary);
- const coordinates=members.flatMap(item=>[item.start?.[axis],item.end?.[axis]]).map(Number).filter(Number.isFinite);
- const sourceCenter=coordinates.length?(Math.min(...coordinates)+Math.max(...coordinates))/2:(a[axis]+b[axis])/2;
- const segmentCenter=(a[axis]+b[axis])/2,height=Math.max(.1,Number(segment.height)||4.8),thickness=Math.max(.04,Number(segment.thickness)||.2),length=Math.hypot(dx,dz);
- const localOpenings=(openings||[]).filter(item=>item.wallId===sourceId&&item.cutsWall===true).map(item=>({...item,offset:(Number(item.offset)||0)+sourceCenter-segmentCenter}));
- const record={id:sourceId,side,center:[(a[0]+b[0])/2,height/2,(a[1]+b[1])/2],size:alongX?[length,height,thickness]:[thickness,height,length]};
- return getWallSegments(record,localOpenings);
+ const a=segment.start,b=segment.end,dx=Number(b[0])-Number(a[0]),dz=Number(b[1])-Number(a[1]),length=Math.hypot(dx,dz);
+ if(length<1e-4)return [];
+ const sourceId=segment.sourceWallId||segment.id,members=(wallSegments||[]).filter(item=>(item.sourceWallId||item.id)===sourceId&&!item.suppressedByUser&&!item.suppressedBySharedBoundary),ux=dx/length,uz=dz/length;
+ const totalLength=members.reduce((sum,item)=>sum+Math.hypot(Number(item.end?.[0])-Number(item.start?.[0]),Number(item.end?.[1])-Number(item.start?.[1])),0)||length;
+ const sourceCenter=members.length?members.reduce((sum,item)=>sum+Math.hypot(Number(item.end?.[0])-Number(item.start?.[0]),Number(item.end?.[1])-Number(item.start?.[1]))*((Number(item.sourceT0)||0)+(Number(item.sourceT1??1)||0))/2,0)/members.reduce((sum,item)=>sum+Math.hypot(Number(item.end?.[0])-Number(item.start?.[0]),Number(item.end?.[1])-Number(item.start?.[1])),0):length/2;
+ const height=Math.max(.1,Number(segment.height)||4.8),thickness=Math.max(.04,Number(segment.thickness)||.2),localOpenings=(openings||[]).filter(item=>item.wallId===sourceId&&item.cutsWall===true).map(item=>({...item,offset:(Number(item.offset)||0)+sourceCenter-length/2}));
+ const cuts=localOpenings.map(o=>({o,at:Number(o.offset)||0,low:Number(o.sillHeight)||0,high:(Number(o.sillHeight)||0)+Number(o.height)})).filter(c=>Number(c.o.width)>0&&c.high>c.low);
+ const angle=Math.atan2(-dz,dx),cx=(a[0]+b[0])/2,cz=(a[1]+b[1])/2;
+ if(!cuts.length)return [{id:segment.id,sourceWallId:sourceId,center:[cx,height/2,cz],size:[length,height,thickness],rotationY:angle}];
+ const xs=[0,length,...cuts.flatMap(c=>[Math.max(0,c.at-Number(c.o.width)/2),Math.min(length,c.at+Number(c.o.width)/2)])].sort((x,y)=>x-y),ys=[0,height,...cuts.flatMap(c=>[Math.max(0,c.low),Math.min(height,c.high)])].sort((x,y)=>x-y),uniq=v=>v.filter((x,i)=>i===0||Math.abs(x-v[i-1])>.0001),xx=uniq(xs),yy=uniq(ys),out=[];
+ for(let i=0;i<xx.length-1;i++)for(let j=0;j<yy.length-1;j++){const at=(xx[i]+xx[i+1])/2,y=(yy[j]+yy[j+1])/2;if(cuts.some(c=>Math.abs(at-c.at)<Number(c.o.width)/2&&y>c.low&&y<c.high))continue;const w=xx[i+1]-xx[i],h=yy[j+1]-yy[j];if(w<.001||h<.001)continue;const along=at-length/2;out.push({id:sourceId+'-opening-part-'+out.length,sourceWallId:sourceId,center:[cx+ux*along,y,cz+uz*along],size:[w,h,thickness],rotationY:angle})}
+ return out;
 }
 function floorStep(floor){
  const room=floor?.rooms?.[0],slab=(floor?.floorSlabs||[]).find(item=>item.roomId===room?.id)||floor?.floorSlabs?.[0];
@@ -98,15 +99,21 @@ function normalizeEditableHouse(house,placed){
    room.objectIds=roomItems.map(item=>item.id);room.openingIds=[];
    for(const item of roomItems){
     if(!(item.isDoor||/门|窗/.test(String(item.name||''))))continue;
-    const side=inferWall(item);if(!side)continue;
-    const openingId='opening-'+item.id,wall=floor.walls.find(w=>w.roomId===room.id&&w.side===side);
+    const customKey=item.wallSegmentId||item.wallId||null,custom=(floor.wallSegments||[]).find(segment=>segment.roomId===room.id&&segment.kind==='custom'&&(segment.sourceWallId===customKey||segment.id===customKey||segment.sourceSegmentId===customKey));
+    const side=custom?'custom':inferWall(item);if(!side)continue;
+    const openingId='opening-'+item.id,wall=custom?floor.walls.find(entry=>entry.id===(custom.sourceWallId||custom.id)):floor.walls.find(w=>w.roomId===room.id&&w.side===side);
     if(!wall)continue;
-    const alongX=side==='back'||side==='front',axisKey=alongX?'x':'z',center=wallAxisCenter(floor,room.id,side,room.origin);
-    if(!Number.isFinite(Number(item.wallOffset))){
-     const coordinate=Number(item[axisKey]);item.wallOffset=Number.isFinite(coordinate)?coordinate-center:0;
+    let canonicalOffset=Number(item.wallOffset)||0;
+    if(custom){
+     const a=custom.start,b=custom.end,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),ux=dx/(length||1),uz=dz/(length||1),cx=(a[0]+b[0])/2,cz=(a[1]+b[1])/2;
+     if(!Number.isFinite(Number(item.wallOffset)))canonicalOffset=(Number(item.x)-cx)*ux+(Number(item.z)-cz)*uz;
+     const nx=-uz,nz=ux,center=[Number(room.origin?.[0])||0,Number(room.origin?.[2])||0],sign=(center[0]-cx)*nx+(center[1]-cz)*nz>=0?1:-1,offset=Number(custom.thickness||.2)/2+.11;
+     item.wallSide='custom';item.wallSegmentId=custom.sourceWallId||custom.id;item.wallOffset=canonicalOffset;item.wallNormal=[nx*sign,nz*sign];item.x=cx+ux*canonicalOffset+nx*sign*offset;item.z=cz+uz*canonicalOffset+nz*sign*offset;
+    }else{
+     const alongX=side==='back'||side==='front',axisKey=alongX?'x':'z',center=wallAxisCenter(floor,room.id,side,room.origin);
+     if(!Number.isFinite(Number(item.wallOffset))){const coordinate=Number(item[axisKey]);item.wallOffset=Number.isFinite(coordinate)?coordinate-center:0}
+     canonicalOffset=Number(item.wallOffset)||0;item[axisKey]=center+canonicalOffset;
     }
-    const canonicalOffset=Number(item.wallOffset)||0;
-    item[axisKey]=center+canonicalOffset;
     let opening=floor.openings.find(x=>x.id===openingId||x.sourceObjectId===item.id);
     if(!opening){opening={id:openingId,sourceObjectId:item.id};floor.openings.push(opening)}
     opening.roomId=room.id;opening.wallId=wall.id;opening.kind=item.isDoor||/门/.test(String(item.name||''))?'door':'window';
