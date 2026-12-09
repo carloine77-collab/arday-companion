@@ -1310,3 +1310,56 @@ test("house migration removes orphaned openings after legacy window aliases are 
  assert.equal(floor.openings.some(opening=>opening.id==="opening-retired-window"),false);
  assert.equal(room.openingIds.includes("opening-retired-window"),false);
 });
+
+test("wall expansion repairs missing perimeter spans and restores a closed room boundary", () => {
+  const state = createFreshState();
+  const house = context.ArdayHouseData.migrate(state);
+  const floor = house.floors[0];
+  const room = floor.rooms.find(item => item.id === "living");
+  const bounds = context.ArdayHouseEditor.roomRect(room);
+  const back = floor.wallSegments.find(segment => segment.roomId === room.id && segment.legacySide === "back");
+  assert.ok(back);
+  floor.wallSegments = floor.wallSegments.filter(segment => segment !== back);
+  const middle = (bounds.minX + bounds.maxX) / 2;
+  floor.wallSegments.push(
+    { ...back, id: "back-left-gap-test", sourceSegmentId: "back-left-gap-test", start: [bounds.minX, bounds.minZ], end: [middle - 0.6, bounds.minZ], startNodeId: null, endNodeId: null },
+    { ...back, id: "back-right-gap-test", sourceSegmentId: "back-right-gap-test", start: [middle + 0.6, bounds.minZ], end: [bounds.maxX, bounds.minZ], startNodeId: null, endNodeId: null }
+  );
+
+  const editor = context.ArdayHouseEditor.create(house, state.placed);
+  const expanded = editor.moveWall(room.id, "right", bounds.maxX + 1.2);
+  assert.equal(expanded.ok, true, expanded.reason);
+
+  const currentFloor = house.floors[0];
+  const currentRoom = currentFloor.rooms.find(item => item.id === room.id);
+  const currentBounds = context.ArdayHouseEditor.roomRect(currentRoom);
+  for (const side of ["back", "front", "left", "right"]) {
+    const edge = side === "back" ? { axis: 1, fixed: currentBounds.minZ, min: currentBounds.minX, max: currentBounds.maxX }
+      : side === "front" ? { axis: 1, fixed: currentBounds.maxZ, min: currentBounds.minX, max: currentBounds.maxX }
+      : side === "left" ? { axis: 0, fixed: currentBounds.minX, min: currentBounds.minZ, max: currentBounds.maxZ }
+      : { axis: 0, fixed: currentBounds.maxX, min: currentBounds.minZ, max: currentBounds.maxZ };
+    const ranges = currentFloor.wallSegments
+      .filter(segment => segment.roomId === currentRoom.id && segment.legacySide === side && segment.kind !== "custom" && !segment.suppressedByUser)
+      .filter(segment => Math.abs(segment.start[edge.axis] - edge.fixed) < 0.04 && Math.abs(segment.end[edge.axis] - edge.fixed) < 0.04)
+      .map(segment => [Math.min(segment.start[1 - edge.axis], segment.end[1 - edge.axis]), Math.max(segment.start[1 - edge.axis], segment.end[1 - edge.axis])])
+      .sort((a, b) => a[0] - b[0]);
+    assert.ok(ranges.length, side + " perimeter wall must exist");
+    assert.ok(Math.abs(ranges[0][0] - edge.min) < 0.04, side + " perimeter must begin at the room corner");
+    let covered = ranges[0][1];
+    for (const range of ranges.slice(1)) {
+      assert.ok(range[0] <= covered + 0.04, side + " perimeter must not contain a gap");
+      covered = Math.max(covered, range[1]);
+    }
+    assert.ok(Math.abs(covered - edge.max) < 0.04, side + " perimeter must end at the room corner");
+  }
+  assert.equal(currentFloor.topology.faces.some(face => face.roomIds.includes(currentRoom.id)), true);
+  assert.equal(editor.validate().ok, true);
+});
+
+test("wall drawing can begin on an existing wall and the wall/delete tools remain adjacent", () => {
+  const source = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
+  assert.match(source, /wallCreationToolActive&&\(wallHit\|\|floorHit\)/);
+  assert.match(source, /wallHit=hit/);
+  assert.match(source, /buildFloorSwitch\.append\(floorDisplayButton,wallCreationButton,wallDeletionButton,createFloorButton\)/);
+  assert.match(source, /wallDeletionButton\.textContent='删'/);
+});
