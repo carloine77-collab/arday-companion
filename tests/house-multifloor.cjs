@@ -749,7 +749,9 @@ test("floor picking resolves nearest semantic hit and reveals handles immediatel
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(game,/for\(const hit of architecturalHits\)/);
  assert.match(game,/\['floor-slab','floor-surface'\]\.includes\(node\.userData\?\.architecturalRole\)/);
- assert.match(game,/if\(floorHit&&floorRoot&&\(!wallMesh\|\|pendingStairPlacement\)\)/);\n  assert.match(game,/if\(furnitureNode\)\{hitFurniture=true;continue\}/);\n  assert.match(game,/if\(hitFurniture&&!wallMesh&&!pendingStairPlacement\)/);
+  assert.match(game,/if\(floorHit&&floorRoot&&\(!wallMesh\|\|pendingStairPlacement\)\)/);
+  assert.match(game,/if\(furnitureNode\)\{hitFurniture=true;continue\}/);
+  assert.match(game,/if\(hitFurniture&&!wallMesh&&!pendingStairPlacement\)/);
  assert.match(game,/selectedFloorSlabSelected=true;[\s\S]{0,120}updateResizeHandles\(\);advanceEditTutorial\('build-floor-selected'\)/);
 });
 
