@@ -1,10 +1,10 @@
-const CACHE_NAME = "arday-shell-v522-custom-wall-openings2";
+const CACHE_NAME = "arday-shell-v523-dye-palette-center1";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./assets/css/game.css?v=20261123-css-dedupe1",
-  "./assets/css/game-panels.css?v=20261209-reading-books4",
+  "./assets/css/game-panels.css?v=20261209-dye-palette-center1",
   "./assets/css/game-interactions.css?v=20261209-book-title-layout2",
   "./assets/css/game-world.css?v=20261123-recruit-reply2",
   "./assets/css/game-career.css?v=20261130-guild-training1",
