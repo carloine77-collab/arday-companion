@@ -854,7 +854,452 @@ test("camera-side culling applies only to perimeter walls; internal walls remain
   const internal={side:"custom",center:[0,2.4,0],normal:[0,0,1]};
   assert.equal(data.shouldShowWall(internal,[0,2,8],.04),true,"internal wall remains visible from its positive side");
   assert.equal(data.shouldShowWall(internal,[0,2,-8],.04),true,"internal wall remains visible from its negative side");
-});;
+});
+
+test("floor switching resolves the matching room stack on every floor",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(game,/floor\.rooms\?\.find\(room=>\(room\.roomStackId\|\|room\.id\)===roomMode\)/);
+});
+
+test("room, furniture and build visibility follow the selected room stack on the active floor",()=>{
+ const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(source,/function getActiveHouseRoomRecord\(/);
+ assert.match(source,/function syncHouseRoomVisibility\(/);
+ assert.match(source,/sameRoomType&&owner\?\.id===activeFloorId/);
+ assert.match(source,/activeFloorRoomIds\.has\(entry\.room\)/);
+ assert.match(source,/syncHouseRoomVisibility\(\)/);
+ assert.match(source,/refreshHouseArchitecture\(\);stage\.classList\.add\('three-ready'\)/);
+});
+
+
+test("build grid segments stay inside a concave room polygon",()=>{
+ const polygon=[[0,0],[6,0],[6,2],[2,2],[2,6],[0,6]];
+ const segments=context.ArdayHouseEditor.gridSegments([polygon],1);
+ assert.ok(segments.length>0);
+ const inside=(point,poly)=>{let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>point[1])!==(b[1]>point[1])&&point[0]<(b[0]-a[0])*(point[1]-a[1])/(b[1]-a[1])+a[0])hit=!hit}return hit};
+ for(const [a,b] of segments){assert.equal(inside([(a[0]+b[0])/2,(a[1]+b[1])/2],polygon),true,"grid segment must not cross the concave cut-out");}
+ assert.equal(segments.some(([a,b])=>a[0]>2&&b[0]>2&&a[1]>2&&b[1]>2),false);
+});
+
+test("room geometry rebuild preserves multiple topology faces instead of filling their bounding box",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(x=>x.id==="living");
+ room.topologyPolygons=[[[0,0],[6,0],[6,2],[2,2],[2,6],[0,6]],[[8,0],[10,0],[10,2],[8,2]]];
+ context.ArdayHouseEditor.rebuildRoomGeometry(floor,room);
+ const surfaces=floor.floorSurfaces.filter(x=>x.roomId===room.id);
+ assert.equal(surfaces.length,2);
+ assert.deepEqual(Array.from(surfaces[0].polygon,p=>Array.from(p)),room.topologyPolygons[0]);
+ assert.deepEqual(Array.from(surfaces[1].polygon,p=>Array.from(p)),room.topologyPolygons[1]);
+});
+
+test("split-room refuses irregular topology without changing its source geometry",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living");
+ room.topologyPolygons=[[[0,0],[6,0],[6,2],[2,2],[2,6],[0,6]]];
+ context.ArdayHouseEditor.rebuildRoomGeometry(floor,room);
+ const before=JSON.stringify(room.topologyPolygons),editor=context.ArdayHouseEditor.create(house,state.placed),result=editor.splitRoom(room.id,"x",3);
+ assert.equal(result.ok,false);
+ assert.match(result.reason,/不是完整矩形/);
+ assert.equal(JSON.stringify(house.floors[0].rooms.find(item=>item.id==="living").topologyPolygons),before);
+});
+test("split-room operation creates two independently editable room footprints and floor surfaces",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living");
+ const bounds=context.ArdayHouseEditor.roomRect(room),cut=(bounds.minX+bounds.maxX)/2,editor=context.ArdayHouseEditor.create(house,state.placed);
+ const result=editor.splitRoom(room.id,"x",cut);
+ assert.equal(result.ok,true,result.reason);
+ const updatedFloor=house.floors.find(item=>item.id===floor.id),splitRooms=updatedFloor.rooms.filter(item=>item.roomStackId===room.roomStackId);
+ assert.equal(splitRooms.length,2);
+ for(const item of splitRooms){
+  assert.ok((updatedFloor.floorSurfaces||[]).some(surface=>surface.roomId===item.id&&surface.polygon?.length>=3));
+  assert.ok((updatedFloor.ceilings||[]).some(ceiling=>ceiling.roomId===item.id));
+  const b=context.ArdayHouseEditor.roomRect(item);
+  assert.ok(Math.abs((b.maxX-b.minX)-item.footprint.width)<.001);
+ }
+});
+test("build tools provide freehand interior walls and a neighboring demolition tool",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ const html=fs.readFileSync(path.join(process.cwd(),"index.html"),"utf8");
+ assert.match(game,/const wallCreationButton=document\.createElement\('button'\)/);
+ assert.match(game,/const wallDeletionButton=document\.createElement\('button'\)/);
+ assert.match(game,/wallDeletionButton\.textContent='删'/);
+ assert.match(game,/buildFloorSwitch\.append\(floorDisplayButton,wallCreationButton,wallDeletionButton,createFloorButton\)/);
+ assert.match(game,/wallDeletionButton\.hidden=constructionMode!=='build'/);
+ assert.match(game,/getCustomWallLine\(state,point\)/);
+ assert.match(game,/houseEditor\?\.addWallSegment\?\.\(state\.roomId,line\.start,line\.end\)/);
+ assert.match(game,/houseEditor\?\.deleteWallSegment\?\.\(wallRecord\.id\)/);
+ assert.match(game,/getFullRoomDivider\(state\.roomId,line\)/);
+ assert.match(game,/houseEditor\?\.splitRoom\?\.\(state\.roomId,divider\.axis,divider\.coordinate\)/);
+ assert.match(game,/const visible=roomMode!=='hall'&&!drawerOpen&&!calendarOpen;/);
+ assert.doesNotMatch(game,/doorDestination|openDoorWheel|updateDoorDestinationLabel/);
+ assert.doesNotMatch(html,/id="roomLabel"|class="room-label"/);
+ assert.match(game,/getFurnitureParent:roomId=>roomSceneRoots\.has\(roomId\)\?scene:null/);
+ assert.match(game,/buildRoomCeilingSurface\(root,floor,room,surfaceRecords,ceilingMaterial\)/);
+ assert.match(game,/upperSurface\?\.openings\?\.length\?upperSurface\.openings/);
+ assert.match(game,/item\.group\.position\.y\+\(a\[2\]\|\|1\.05\)/);
+ assert.match(game,/sameRoomType&&owner\?\.id===activeFloorId/);
+ assert.match(game,/activeBuildRoomId=floorRoot\.userData\.houseRoomId/);
+});
+test("bottom edit button cycles decorate, build, then play without a top mode bar",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.doesNotMatch(game,/edit-mode-switch|editModeBar/);
+ assert.match(game,/constructionMode==='play'\?'decorate':constructionMode==='decorate'\?'build':'play'/);
+ assert.match(game,/\$\('decorate'\)\.onclick=\(\)=>setConstructionMode/);
+ assert.match(game,/function startEditTutorial\(mode\)/);
+ assert.match(game,/function advanceEditTutorial\(action\)/);
+ for(const action of ["build-wall-selected","build-wall-resized","build-floor-selected","build-floor-resized","decorate-furniture-selected","decorate-furniture-moved"]){
+  assert.ok(game.includes("advanceEditTutorial('"+action+"')"),"tutorial action must be connected to a real edit: "+action);
+ }
+ assert.match(game,/if\(wallDrag\|\|furnitureDrag\|\|floorVertexDrag\|\|wallCreationDrag\)/);
+});
+
+
+test("coincident wall spans merge into one renderable wall",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0];
+ const source=floor.wallSegments.find(segment=>segment.roomId==="living"&&segment.legacySide==="back");
+ const duplicate={...source,id:"duplicate-back-segment",sourceSegmentId:"duplicate-back-segment",sourceWallId:"duplicate-back-wall",startNodeId:null,endNodeId:null,start:source.start.slice(),end:source.end.slice()};
+ floor.wallSegments.push(duplicate);
+ context.ArdayHouseTopology.syncHouse(house);
+ const a=source.start,b=source.end,key=points=>points.map(point=>point.join(",")).sort().join("|");
+ const matches=floor.wallSegments.filter(segment=>key([segment.start,segment.end])===key([a,b]));
+ assert.equal(matches.filter(segment=>!segment.suppressedByUser&&!segment.suppressedBySharedBoundary).length,1);
+ assert.equal(matches.filter(segment=>segment.suppressedBySharedBoundary).length,1);
+ assert.ok(matches.find(segment=>segment.suppressedBySharedBoundary)?.mergedIntoSegmentId);
+});
+
+test("indoor staircase placement succeeds between matching lower and upper room stacks",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed);
+ assert.equal(editor.createFloor("floor-1").ok,true);
+ const lower=house.floors.find(floor=>floor.id==="floor-1"),upper=house.floors.find(floor=>floor.id!=="floor-1");
+ const room=lower.rooms.find(item=>item.id==="living");
+ const result=editor.createStaircase(lower.id,room.id,[0,0,0],1.2,3.6,0);
+ assert.equal(result.ok,true,result.reason);
+ assert.equal(house.stairs.length,1);
+ const upperRoom=upper.rooms.find(item=>(item.roomStackId||item.id)===(room.roomStackId||room.id));
+ const updatedUpper=house.floors.find(floor=>floor.id===upper.id),slab=updatedUpper.floorSurfaces.find(item=>item.roomId===upperRoom.id);
+ assert.ok(slab.openings.some(opening=>opening.stairId===house.stairs[0].id));
+});
+
+test("built-in wall windows have canonical placed records before the editor can move them",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ const registration=game.match(/function registerWallObject\([\s\S]*?\n   \}/)?.[0]||"";
+ assert.match(registration,/if\(!saved\)/);
+ assert.match(registration,/id,name,room,kind:'scene'/);
+ assert.match(registration,/wallOffset:initialOffset/);
+ assert.match(registration,/s\.placed\.push\(saved\)/);
+});
+test("starter door and built-in windows create full-height canonical wall openings",()=>{
+ const state=createFreshState();
+ state.placed.push({id:"default-door-living",name:"默认室内木门",room:"living",x:3.36,y:0,z:.45,isDoor:true,destination:"hall",wallSide:"right",wallOffset:.45});
+ const house=context.ArdayHouseData.migrate(state),floor=house.floors[0];
+ const door=floor.openings.find(item=>item.sourceObjectId==="default-door-living");
+ const windowOpening=floor.openings.find(item=>item.sourceObjectId==="legacy-window");
+ assert.ok(door);assert.equal(door.kind,"door");assert.equal(door.cutsWall,true);assert.equal(door.height,2.42);
+ assert.ok(windowOpening);assert.equal(windowOpening.kind,"window");assert.equal(windowOpening.cutsWall,true);assert.equal(windowOpening.sillHeight,1.675);
+});
+test("stair placement closes the inventory drawer and can ray-pick a floor behind a wall hit",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(game,/if\(isStair\)\{save\(\);\$\('drawer'\)\.classList\.remove\('open'\);return\}/);
+ assert.match(game,/cancelPendingStairPlacement/);
+ assert.doesNotMatch(game.match(/function setConstructionMode\(next\)\{([\\s\\S]*?)\\n \}/)?.[1]||"",/pendingStairPlacement/);
+ assert.match(game,/if\(record\)\{wallMesh=wallNode;wallRecord=record;wallDragRoomId=ownerRoot\?\.userData\.houseRoomId;if\(!pendingStairPlacement\)break\}/);
+ assert.match(game,/if\(floorHit&&floorRoot&&\(!wallMesh\|\|pendingStairPlacement\)\)/);
+});
+
+test("architectural walls do not cast hard shadow-map polygons and static sun shadows are invalidated on change",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(game,/mesh\.castShadow=false;mesh\.receiveShadow=role!=='ceiling-surface'/);
+ assert.match(game,/if\(\['wall-segment','floor-surface','ceiling-surface'\]\.includes\(architecturalRole\)\)\{o\.castShadow=false/);
+ assert.match(game,/else if\(shadowMapDirty\)\{renderer\.shadowMap\.needsUpdate=true;shadowMapDirty=false\}/);
+ assert.doesNotMatch(game,/if\(sun\.castShadow\|\|lampShadow\.castShadow\)renderer\.shadowMap\.needsUpdate=true/);
+});
+
+test("floor controls remain in the lower-left strip with wall tool before the add-floor control",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ const css=fs.readFileSync(path.join(process.cwd(),"assets/css/game-panels.css"),"utf8");
+ const layout=fs.readFileSync(path.join(process.cwd(),"assets/css/layout-system.css"),"utf8");
+ const sw=fs.readFileSync(path.join(process.cwd(),"service-worker.js"),"utf8");
+ const html=fs.readFileSync(path.join(process.cwd(),"index.html"),"utf8");
+ assert.match(game,/buildFloorSwitch\.append\(floorDisplayButton,wallCreationButton,wallDeletionButton,createFloorButton\)/);
+ assert.match(css,/\.house-build-action-tools\{position:absolute!important;left:12px!important;right:auto!important;top:auto!important;bottom:12px!important;/);
+ assert.match(game,/stage\.appendChild\(buildActionTools\)/);
+ assert.ok(game.includes('function finishPaidFloorExpansion'));
+ assert.ok(game.includes('showHousePaymentDialog({title,detail:'));
+ assert.ok(game.includes('finishPaidFloorExpansion({beforeBounds:state.startBounds,afterBounds'));
+ assert.ok(game.includes('freeStarterTiles=36'), 'the 6x6 starter footprint must be the explicit free construction allowance');
+ assert.ok(game.includes('countBillableAddedGridTiles(beforeBounds,afterBounds,freeStarterTiles)'), 'wall expansion must bill only area beyond the 6x6 starter allowance');
+ assert.ok(game.includes('countBillableAddedFloorModules(beforePolygon,afterPolygon,freeStarterTiles)'), 'floor polygon edits must use the same 6x6 free allowance');
+ assert.ok(game.includes("measure:state.floorResize?'polygon':'bounds'"), 'wall dragging must bill from the resized room bounds, not a potentially stale floor-surface polygon');
+assert.ok(game.includes('wallDrag.lastTarget=target'), 'successful wall-edge moves must retain the actual committed edge coordinate for billing');
+assert.ok(game.includes('Number.isFinite(state.lastTarget)?{...state.startBounds,[edgeKey]:state.lastTarget}:actualAfterBounds'), 'wall expansion billing must use the successfully applied edge coordinate even if topology bounds lag');
+assert.match(css,/\.house-payment-dialog:before/);
+ assert.ok(game.includes("if(e.type==='pointerup'&&!state.custom&&!state.floorResize)"), 'wall billing must flush the final pointerup coordinate instead of relying only on throttled pointermove events');
+ assert.ok(game.includes("document.body.appendChild(overlay)"), 'payment dialog must escape the stage stacking and clipping context');
+ assert.match(css,/position:fixed!important/);
+ assert.match(html,/game-panels\.css\?v=20261205-payment-modal-fix1/);
+ assert.match(html,/layout-system\.css\?v=20261205-payment-modal-fix1/);
+ assert.match(sw,/arday-shell-v510-free-wall-tools2/);
+ assert.match(sw,/layout-system\.css\?v=20261205-payment-modal-fix1/);
+ assert.match(layout,/body > \.house-payment-backdrop\s*\{[\s\S]*z-index: 2147483647 !important/);
+ assert.match(layout,/footer\.bottom\s*\{\s*z-index: 2147483000 !important/);
+ assert.match(layout,/body > \.house-payment-backdrop > \.house-payment-dialog\s*\{[\s\S]*background: linear-gradient/);
+ assert.ok(game.includes("kicker.textContent='建筑施工结算'"), 'payment dialog labels must match the Chinese game UI');
+
+ assert.ok(game.includes("measure='polygon'"), 'floor-vertex edits retain polygon-area billing');
+ assert.ok(game.includes('startBounds:{...bounds}'));
+ assert.ok(game.includes('startPolygon:houseFloorSurfacePolygon(room.id)'), 'scene wall dragging must snapshot the actual floor polygon for billing');
+ assert.ok(game.includes('pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});wallDrag={pointerId:e.pointerId,roomId:room.id,side'), 'direct scene wall drags must register the pointer so window-level pointerup reaches billing');
+ assert.ok(game.includes('floorResize?houseFloorSlabBounds(state.roomId)'));
+ assert.ok(game.includes('startPolygon:surface.polygon.map(point=>point.slice())'));
+ assert.ok(game.includes("finishPaidFloorExpansion({beforeBounds,afterBounds,beforePolygon:state.startPolygon,afterPolygon:surface?.polygon,title:'地板扩建'})"));
+ assert.match(game,/floorCosts=\[50000,100000,180000/);
+ assert.match(game,/if\(!saved\)\{[\s\S]*?id,name,room,kind:'scene',[\s\S]*?wallOffset:initialOffset/);
+ assert.doesNotMatch(html,/id="roomLabel"|class="room-label"/);
+});
+
+ 
+test("starter living-room door keeps a direct route to the public hall",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(game,/destination:'hall',wallSide:'right',wallOffset:\.45,x:3\.36/);
+ assert.match(game,/enterRoomFromDoor\(item\.destination\|\|\(stack==='living'\?'hall':'living'\)\)/);
+ assert.match(game,/if\(item\.isDoor&&item\.destination\)saved\.destination=item\.destination/);
+ assert.ok(game.includes('settingsClickCount===1'));
+ assert.ok(game.includes('settingsClickCount=0;s.money=(Number(s.money)||0)+100000'));
+ assert.ok(game.includes('测试功能：双击设置按钮'));
+});
+
+test("legacy initial room walls are trimmed to perpendicular wall centerlines",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],room=floor.rooms.find(item=>item.id==="living"),bounds=context.ArdayHouseEditor.roomRect(room);
+ for(const side of ["back","front"]){
+  const segments=floor.wallSegments.filter(segment=>segment.roomId===room.id&&segment.legacySide===side);
+  assert.ok(segments.length>0);
+  for(const segment of segments)for(const point of [segment.start,segment.end]){
+   assert.ok(point[0]>=bounds.minX-.001&&point[0]<=bounds.maxX+.001,"horizontal wall end must meet side-wall centerlines: "+side+" "+point);
+  }
+ }
+ for(const side of ["left","right"]){
+  const segments=floor.wallSegments.filter(segment=>segment.roomId===room.id&&segment.legacySide===side);
+  assert.ok(segments.length>0);
+  for(const segment of segments)for(const point of [segment.start,segment.end]){
+   assert.ok(point[1]>=bounds.minZ-.001&&point[1]<=bounds.maxZ+.001,"side wall end must meet front/back centerlines: "+side+" "+point);
+  }
+ }
+});
+
+test("construction mode cancels stair placement through the scene bridge and restores saved room finishes",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ const mode=game.match(/function setConstructionMode\(next\)\{([\s\S]*?)\n \}/)?.[1]||"";
+ assert.match(mode,/cancelPendingStairPlacement/);
+ assert.doesNotMatch(mode,/pendingStairPlacement/);
+ assert.match(game,/cancelPendingStairPlacement:\(\)=>\{/);
+ assert.match(game,/function applySavedRoomFinishesToRoot\(root,room\)/);
+ assert.match(game,/applySavedRoomFinishesToRoot\(root,room\)/);
+ assert.match(game,/function setFloorDisplayMode\(mode='play'\)\{[^}]*invalidateShadowMap\(\)/);
+});
+
+
+test("all room floor finishes use large-scale, matte material textures", () => {
+  const source = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
+  const worker = fs.readFileSync(path.join(process.cwd(), "service-worker.js"), "utf8");
+  const html = fs.readFileSync(path.join(process.cwd(), "index.html"), "utf8");
+  assert.match(source, /texture\.repeat\.set\(type==='floor'\?\.72:2\.5,type==='floor'\?\.72:1\)/);
+  assert.match(source, /bumpMap:type==='floor'\?texture:null,bumpScale:type==='floor'\?\.0018:0/);
+  assert.match(source, /roughness:type==='floor'\?\.98:\.96,metalness:0/);
+  assert.match(source, /starter architectural floor uses broad, hand-finished oak boards/);
+  assert.match(source, /if\(id==='buy-floor-oak-plank'\|\|id==='buy-floor-herringbone'\)/);
+  assert.match(source, /else if\(id==='buy-floor-parquet'\)/);
+  assert.match(source, /else if\(id==='buy-floor-marble'\)/);
+  assert.match(source, /else if\(id==='buy-floor-slate'\)/);
+  assert.match(source, /else if\(id==='buy-floor-checker'\)/);
+  assert.match(source, /else if\(id==='buy-floor-concrete'\)/);
+  assert.match(source, /else if\(id==='buy-floor-terrazzo'\)/);
+  assert.match(worker, /arday-shell-v510-free-wall-tools2/);
+  assert.match(html, /game\.js\?v=20261209-free-wall-tools2/);
+});
+
+
+test("completed wall-mounted furniture drags rebuild wall geometry before the final save", () => {
+ const game = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
+ assert.ok(game.includes("else if(label==='group-commit'&&operation==='move-object')refreshHouseArchitecture(affectedRoomIds)"));
+ assert.ok(game.includes("if(!preview)save()"));
+});
+
+test("moving a wall-mounted opening in an editor group survives the group commit and migration", () => {
+ const state = createFreshState();
+ const house = context.ArdayHouseData.migrate(state);
+ const events = [];
+ const editor = context.ArdayHouseEditor.create(house, state.placed, event => events.push(event));
+ editor.beginGroup();
+ const moved = editor.moveObject("legacy-window", { wallSide: "front", wallOffset: 1.2, y: 1.675 });
+ assert.equal(moved.ok, true, moved.reason);
+ assert.equal(events.at(-1).preview, true);
+ editor.endGroup();
+ assert.equal(events.at(-1).label, "group-commit");
+ assert.equal(events.at(-1).operationLabel, "move-object");
+ assert.deepEqual(Array.from(events.at(-1).affectedRoomIds), ["living"]);
+ context.ArdayHouseData.sync(state);
+ const record = state.placed.find(item => item.id === "legacy-window");
+ const floor = state.house.floors[0];
+ const opening = floor.openings.find(item => item.sourceObjectId === "legacy-window");
+ assert.equal(record.wallSide, "front");
+ assert.ok(Math.abs(record.wallOffset - 1.2) < .001);
+ assert.equal(opening.wallId, "living-wall-front");
+ assert.ok(Math.abs(opening.offset - 1.2) < .001);
+ const front = floor.walls.find(item => item.id === "living-wall-front");
+ const back = floor.walls.find(item => item.id === "living-wall-back");
+ assert.ok(context.ArdayHouseData.getWallSegments(front, floor.openings).length > 1);
+ assert.equal(context.ArdayHouseData.getWallSegments(back, floor.openings).length, 1);
+});
+
+test("raised built-in windows keep the wall opening aligned with the rendered frame and persist it", () => {
+ const state=createFreshState();
+ state.placed.push({id:"living-window",name:"客厅窗户",room:"living",kind:"scene",wallSide:"back",wallOffset:0,x:0,y:0,z:-3.19,width:2.2,depth:.2,openingSillOffset:1.625,openingHeight:1.95});
+ const house=context.ArdayHouseData.migrate(state),events=[];
+ const editor=context.ArdayHouseEditor.create(house,state.placed,event=>events.push(event));
+ const moved=editor.moveObject("living-window",{wallOffset:1.1,y:.6});
+ assert.equal(moved.ok,true,moved.reason);
+ const floor=house.floors[0],opening=floor.openings.find(item=>item.sourceObjectId==="living-window"),record=state.placed.find(item=>item.id==="living-window");
+ assert.ok(Math.abs(opening.sillHeight-2.225)<.001,"opening sill must equal group Y plus the frame's local lower edge");
+ assert.ok(Math.abs(opening.height-1.95)<.001);
+ assert.ok(Math.abs(opening.sillHeight-(record.y+1.625))<.001);
+ context.ArdayHouseData.sync(state);
+ const restored=state.house.floors[0].openings.find(item=>item.sourceObjectId==="living-window");
+ assert.ok(Math.abs(restored.sillHeight-2.225)<.001,"migration must not reset the opening to its old fixed sill");
+ assert.ok(Math.abs(restored.height-1.95)<.001);
+ assert.ok(restored.sillHeight>=record.y+1.625-.001);
+});
+
+test("floor finish textures use distinct large-scale material patterns", () => {
+  const game = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
+  for (const id of [
+    "buy-floor-oak-plank", "buy-floor-herringbone", "buy-floor-parquet",
+    "buy-floor-marble", "buy-floor-slate", "buy-floor-checker",
+    "buy-floor-concrete", "buy-floor-terrazzo"
+  ]) assert.ok(game.includes(id), "floor texture branch missing: " + id);
+  assert.match(game, /texture\.repeat\.set\(type==='floor'\?\.72:2\.5,type==='floor'\?\.72:1\)/);
+  assert.match(game, /bumpScale:type==='floor'\?\.0018:0/);
+  assert.match(game, /roughness:type==='floor'\?\.98:\.96/);
+  assert.match(game, /starter architectural floor uses broad, hand-finished oak boards/);
+});
+
+test("first floor purchase unlocks permanently and later room replacements are free", () => {
+  const state = { money: 10000, roomFinishes: {}, inventory: [] };
+  let activeRoom = "living";
+  const calls = [];
+  const system = context.ArdayInventorySystem.create({
+    state, recipes: {}, shopCatalog: { "食物食材": [], furnitureCategories: {} },
+    ingredientNames: {}, furnitureNameById: {}, getShopFurnitureGroup: () => "建筑类",
+    getScene: () => ({ applyRoomFinish(id) { state.roomFinishes[activeRoom] = { ...(state.roomFinishes[activeRoom] || {}), floor: id }; return activeRoom; } }),
+    pantryCount: () => 0, addEvent: (...args) => calls.push(["event", ...args]),
+    toast: message => calls.push(["toast", message]), save: () => true,
+    render: () => {}, openTab: () => {}, remember: () => {}, saySystem: () => {},
+    moneyRecord: () => {}, $: () => null, feedback: null
+  });
+  system.purchase("buy-floor-concrete", "浅灰水泥地", 1300);
+  assert.equal(state.money, 8700, "first acquisition is charged once");
+  assert.ok(state.unlockedFloorFinishes.includes("buy-floor-concrete"));
+  activeRoom = "bedroom";
+  system.purchase("buy-floor-concrete", "浅灰水泥地", 1300);
+  assert.equal(state.money, 8700, "same floor is free in another room");
+  assert.equal(state.roomFinishes.bedroom.floor, "buy-floor-concrete");
+  system.purchase("buy-floor-marble", "奶油石砖", 3250);
+  assert.equal(state.money, 5450, "a different floor is charged on its first purchase");
+  system.purchase("buy-floor-marble", "奶油石砖", 3250);
+  assert.equal(state.money, 5450, "the newly unlocked floor is free on subsequent changes");
+});
+
+test("floor finishes already present in legacy room saves are treated as unlocked", () => {
+  const state = { money: 5000, roomFinishes: { living: { floor: "buy-floor-oak-plank" } }, inventory: [] };
+  const system = context.ArdayInventorySystem.create({
+    state, recipes: {}, shopCatalog: { "食物食材": [], furnitureCategories: {} },
+    ingredientNames: {}, furnitureNameById: {}, getShopFurnitureGroup: () => "建筑类",
+    getScene: () => ({ applyRoomFinish: () => "living" }),
+    pantryCount: () => 0, addEvent: () => {}, toast: () => {}, save: () => true,
+    render: () => {}, openTab: () => {}, remember: () => {}, saySystem: () => {},
+    moneyRecord: () => {}, $: () => null, feedback: null
+  });
+  system.purchase("buy-floor-oak-plank", "白橡木地板", 2020);
+  assert.equal(state.money, 5000, "legacy-used floors must not be charged again");
+  assert.ok(state.unlockedFloorFinishes.includes("buy-floor-oak-plank"));
+});
+
+
+test("moved wall openings stay attached to the canonical wall center after save migration",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed);
+ const resized=editor.moveWall("living","right",4.8);
+ assert.equal(resized.ok,true,resized.reason);
+ const moved=editor.moveObject("legacy-window",{wallSide:"front",wallOffset:1.2,y:1.675});
+ assert.equal(moved.ok,true,moved.reason);
+ const room=house.floors[0].rooms.find(item=>item.id==="living"),bounds=context.ArdayHouseEditor.roomRect(room),record=state.placed.find(item=>item.id==="legacy-window");
+ assert.ok(Math.abs(record.x-1.8)<.001,"the window must use the shifted wall center plus its local offset");
+ const opening=house.floors[0].openings.find(item=>item.sourceObjectId==="legacy-window");
+ assert.ok(opening);assert.equal(opening.wallId,"living-wall-front");assert.ok(Math.abs(opening.offset-1.2)<.001);assert.ok(Math.abs(opening.sillHeight-1.675)<.001);
+ context.ArdayHouseData.migrate(state);
+ const restored=state.placed.find(item=>item.id==="legacy-window"),restoredOpening=state.house.floors[0].openings.find(item=>item.sourceObjectId==="legacy-window");
+ assert.ok(Math.abs(restored.x-1.8)<.001);assert.ok(Math.abs(restored.wallOffset-1.2)<.001);
+ assert.equal(restoredOpening.wallId,"living-wall-front");assert.ok(Math.abs(restoredOpening.offset-1.2)<.001);assert.ok(Math.abs(restoredOpening.sillHeight-1.675)<.001);
+ const restoredFloor=state.house.floors[0],frontWall=restoredFloor.walls.find(item=>item.roomId==="living"&&item.side==="front"),backWall=restoredFloor.walls.find(item=>item.roomId==="living"&&item.side==="back");
+ assert.ok(context.ArdayHouseData.getWallSegments(frontWall,restoredFloor.openings).length>1,"the destination wall must retain the window cut");
+ assert.equal(context.ArdayHouseData.getWallSegments(backWall,restoredFloor.openings).length,1,"the source wall must be rebuilt without the old cut");
+ assert.ok(bounds.maxX>bounds.minX);
+});
+
+test("floor furniture search uses the owning room bounds rather than world origin",()=>{
+ const placement=context.ArdayFurniturePlacement,item={width:.6,depth:.6,group:{position:{x:0,z:0},rotation:{y:0}}},bounds={minX:10,maxX:14,minZ:-4,maxZ:2};
+ const result=placement.scanFloorPositions(item,[],bounds,(candidate,x,z)=>x>=bounds.minX&&x<=bounds.maxX&&z>=bounds.minZ&&z<=bounds.maxZ,0);
+ assert.ok(result);
+ assert.ok(result.x>=bounds.minX+.3&&result.x<=bounds.maxX-.3);
+ assert.ok(result.z>=bounds.minZ+.3&&result.z<=bounds.maxZ-.3);
+ assert.ok(Math.hypot(result.x-12,result.z+1)<.6,"search should start near the room center");
+});
+
+test("inventory furniture without a saved transform never enters the legacy restore fallback",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(game,/if\(!placed&&record&&restoring\)/);
+ assert.match(game,/scanFloorPositions\(item,furnitureRegistry,placementBounds,canPlaceFurniture,rotation\)/);
+ assert.match(game,/pendingBounds=pendingRoom\?window\.ArdayHouseEditor\.roomRect\(pendingRoom\):roomBounds/);
+ assert.match(game,/if\(!placed&&record&&restoring\)\s*\{[\s\S]{0,1500}const chosen=available\|\|fallbackSpots\[0\]/);
+ assert.doesNotMatch(game,/if\(!placed&&record\)\s*\{/);
+});
+
+
+test("door movement respects the canonical opening width instead of a missing legacy furniture width",()=>{
+ const state=createFreshState();
+ state.placed.push({id:"test-door",name:"默认室内木门",room:"living",kind:"furniture",destination:"hall",wallSide:"back",wallOffset:0,x:0,y:0,z:-3.29});
+ const house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed),opening=house.floors[0].openings.find(item=>item.sourceObjectId==="test-door");
+ assert.ok(opening);assert.equal(opening.kind,"door");assert.equal(opening.width,1.24);
+ const result=editor.moveObject("test-door",{wallSide:"back",wallOffset:3.2,y:0});
+ assert.equal(result.ok,false);assert.match(result.reason,/超出墙体边界/);
+});
+
+
+test("persisted wall offset remains authoritative when legacy world coordinates are stale",()=>{
+ const state=createFreshState();
+ const house=context.ArdayHouseData.migrate(state),record=state.placed.find(item=>item.id==="legacy-window");
+ record.wallOffset=1.2;record.x=-2.7;
+ context.ArdayHouseData.migrate(state);
+ const restored=state.placed.find(item=>item.id==="legacy-window"),opening=state.house.floors[0].openings.find(item=>item.sourceObjectId==="legacy-window");
+ assert.ok(Math.abs(restored.wallOffset-1.2)<.001);
+ assert.ok(Math.abs(restored.x-1.2)<.001,"world X must be projected from the canonical wall offset");
+ assert.ok(Math.abs(opening.offset-1.2)<.001);
+});
+
+test("legacy built-in window width is repaired instead of persisting the zero-width registry fallback",()=>{
+ const state=createFreshState();
+ state.placed.push({id:"living-window",name:"客厅窗户",room:"living",kind:"scene",wallSide:"back",wallOffset:.4,x:.4,y:0,z:-3.29,width:.3,depth:.2});
+ const house=context.ArdayHouseData.migrate(state),opening=house.floors[0].openings.find(item=>item.sourceObjectId==="living-window");
+ assert.ok(opening);
+ assert.equal(opening.width,2.2);
+});
+
+test("opening offset is converted from source-wall center to each split topology segment",()=>{
+ const segments=[
+  {id:"wall-left",sourceWallId:"wall-back",roomId:"living",legacySide:"back",start:[-3,-3],end:[-1,-3],height:4.8,thickness:.2},
+  {id:"wall-right",sourceWallId:"wall-back",roomId:"living",legacySide:"back",start:[-1,-3],end:[3,-3],height:4.8,thickness:.2}
+ ];
+ const opening={id:"window-opening",wallId:"wall-back",offset:1.5,width:2.2,height:1.85,sillHeight:1.675,cutsWall:true};
+ const parts=context.ArdayHouseData.getWallSegmentsForSegment(segments[1],segments,[opening]);
+ const pointCovered=parts.some(part=>{
+  const [x,y,z]=part.center,[w,h]=[part.size[0],part.size[1]];
+  return 1.5>=x-w/2-.001&&1.5<=x+w/2+.001&&2.5>=y-h/2-.001&&2.5<=y+h/2+.001&&Math.abs(z+3)<.001;
+ });
  assert.equal(pointCovered,false,"the center of the window opening must remain empty on the split wall segment");
 });
 
