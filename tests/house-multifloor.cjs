@@ -1470,3 +1470,14 @@ test("Arday scheduled activity letters have expanded, varied flirtation pools", 
   assert.match(sandbox.window.ArdayLetterCopy.generate({state:{},trigger:"read",random:()=>0.99}).detail, /我喜欢你这样对我说话/);
   assert.match(overrides, /这一口给你/);
 });
+
+test("anomaly bureau admission requires elite combat, rapport, progression, clear record and S rating", () => {
+  const career = fs.readFileSync(path.join(process.cwd(), "assets/js/game-data/career-data.js"), "utf8");
+  const game = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
+  assert.match(career, /id:'anomaly-bureau'[^}]*joinRequirements:\{combat:90,friend:75,tier:'A',clears:5,bestRating:'S'\}/);
+  assert.match(game, /successful\.length<Number\(req\.clears\|\|0\)/);
+  assert.match(game, /!\['SS','S'\]\.includes\(best\)/);
+  assert.match(game, /Math\.max\(\.04,Math\.min\(\.18,\.07\+/);
+  assert.match(game, /isBureau\?\{cooldownUntil:now\+14\*86400000\}/);
+  assert.match(game, /累计成功 '\+bureauClears\+'\//);
+});
