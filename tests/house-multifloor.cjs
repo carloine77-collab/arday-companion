@@ -749,7 +749,7 @@ test("floor picking resolves nearest semantic hit and reveals handles immediatel
  const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(game,/for\(const hit of architecturalHits\)/);
  assert.match(game,/\['floor-slab','floor-surface'\]\.includes\(node\.userData\?\.architecturalRole\)/);
- assert.match(game,/if\(floorHit&&floorRoot&&\(!wallMesh\|\|pendingStairPlacement\)\)/);
+ assert.match(game,/if\(floorHit&&floorRoot&&\(!wallMesh\|\|pendingStairPlacement\)\)/);\n  assert.match(game,/if\(furnitureNode\)\{hitFurniture=true;continue\}/);\n  assert.match(game,/if\(hitFurniture&&!wallMesh&&!pendingStairPlacement\)/);
  assert.match(game,/selectedFloorSlabSelected=true;[\s\S]{0,120}updateResizeHandles\(\);advanceEditTutorial\('build-floor-selected'\)/);
 });
 
@@ -999,7 +999,7 @@ test("stair placement closes the inventory drawer and can ray-pick a floor behin
  assert.match(game,/if\(isStair\)\{save\(\);\$\('drawer'\)\.classList\.remove\('open'\);return\}/);
  assert.match(game,/cancelPendingStairPlacement/);
  assert.doesNotMatch(game.match(/function setConstructionMode\(next\)\{([\\s\\S]*?)\\n \}/)?.[1]||"",/pendingStairPlacement/);
- assert.match(game,/if\(record\)\{wallMesh=wallNode;wallRecord=record;wallDragRoomId=ownerRoot\?\.userData\.houseRoomId;if\(!pendingStairPlacement\)break\}/);
+ assert.match(game,/if\(record&&wallNode\.visible!==false&&ownerRoot\?\.userData\?\.wallVisibilityRecords\?\.some\(entry=>entry\.meshes\?\.includes\(wallNode\)\)\)\{wallMesh=wallNode;wallRecord=record;wallHit=hit;wallDragRoomId=ownerRoot\?\.userData\.houseRoomId;break\}/);
  assert.match(game,/if\(floorHit&&floorRoot&&\(!wallMesh\|\|pendingStairPlacement\)\)/);
 });
 
@@ -1149,6 +1149,14 @@ test("windows can move onto an internal custom wall and preserve a real wall ope
  assert.ok(parts.every(part=>Math.abs(part.rotationY-Math.atan2(-2.4,0))<.001),"opening geometry must retain the diagonal/vertical custom wall orientation");
  context.ArdayHouseData.migrate(state);const restored=state.placed.find(item=>item.id===windowRecord.id),restoredOpening=state.house.floors[0].openings.find(item=>item.sourceObjectId===windowRecord.id);
  assert.equal(restored.wallSegmentId,added.wallId);assert.equal(restoredOpening.wallId,added.wallId);assert.ok(context.ArdayHouseData.getWallSegmentsForSegment(state.house.floors[0].wallSegments.find(item=>item.sourceWallId===added.wallId),state.house.floors[0].wallSegments,state.house.floors[0].openings).length>1);
+});
+test("custom wall opening resolves the nearest target wall when a legacy segment ID is missing",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],editor=context.ArdayHouseEditor.create(house,state.placed);
+ const added=editor.addWallSegment("living",[0,-2.4],[0,2.4]);assert.equal(added.ok,true,added.reason);
+ const windowRecord=state.placed.find(item=>item.id==="legacy-window");
+ const moved=editor.moveObject(windowRecord.id,{wallSide:"custom",x:0,z:0,y:1.675});
+ assert.equal(moved.ok,true,moved.reason);assert.equal(windowRecord.wallSide,"custom");assert.equal(windowRecord.wallSegmentId,added.wallId);
+ const opening=floor.openings.find(item=>item.sourceObjectId===windowRecord.id);assert.ok(opening);assert.equal(opening.wallId,added.wallId);
 });
 test("moving a wall-mounted opening in an editor group survives the group commit and migration", () => {
  const state = createFreshState();
