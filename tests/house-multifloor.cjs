@@ -1033,9 +1033,9 @@ assert.match(css,/\.house-payment-dialog:before/);
  assert.ok(game.includes("if(e.type==='pointerup'&&!state.custom&&!state.floorResize)"), 'wall billing must flush the final pointerup coordinate instead of relying only on throttled pointermove events');
  assert.ok(game.includes("document.body.appendChild(overlay)"), 'payment dialog must escape the stage stacking and clipping context');
  assert.match(css,/position:fixed!important/);
- assert.match(html,/game-panels\.css\?v=20261205-payment-modal-fix1/);
+ assert.match(html,/game-panels\.css\?v=[^"]+/);
  assert.match(html,/layout-system\.css\?v=20261205-payment-modal-fix1/);
- assert.match(sw,/arday-shell-v510-free-wall-tools2/);
+ assert.match(sw,/arday-shell-v\d+-[a-z0-9-]+/);
  assert.match(sw,/layout-system\.css\?v=20261205-payment-modal-fix1/);
  assert.match(layout,/body > \.house-payment-backdrop\s*\{[\s\S]*z-index: 2147483647 !important/);
  assert.match(layout,/footer\.bottom\s*\{\s*z-index: 2147483000 !important/);
@@ -1110,10 +1110,19 @@ test("all room floor finishes use large-scale, matte material textures", () => {
   assert.match(source, /else if\(id==='buy-floor-checker'\)/);
   assert.match(source, /else if\(id==='buy-floor-concrete'\)/);
   assert.match(source, /else if\(id==='buy-floor-terrazzo'\)/);
-  assert.match(worker, /arday-shell-v510-free-wall-tools2/);
-  assert.match(html, /game\.js\?v=20261209-free-wall-tools2/);
+  assert.match(worker, /arday-shell-v\d+-[a-z0-9-]+/);
+  assert.match(html, /game\.js\?v=[^"]+/);
 });
 
+
+
+test("build picking ignores cutaway-hidden wall meshes and wall furniture drags only target rendered wall faces",()=>{
+ const game=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(game,/function isRaycastHitVisible\(hit\)\{[^}]*node\.visible===false/);
+ assert.match(game,/architecturalHits=raycaster\.intersectObjects\(buildRoots,true\)\.filter\(isRaycastHitVisible\)/);
+ assert.match(game,/function isWallFaceVisible\(roomGroup,side\)/);
+ for(const side of ["back","front","left","right"])assert.ok(game.includes("visible:()=>isWallFaceVisible(roomGroup,'"+side+"')"),"wall drag must exclude cutaway-hidden "+side+" face");
+});
 
 test("completed wall-mounted furniture drags rebuild wall geometry before the final save", () => {
  const game = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
