@@ -1511,7 +1511,7 @@ test("profile challenge and reading records use compact divider-free layouts and
 test("character tap feedback uses star particles instead of faceted square-like solids", () => {
   const game = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
   const start = game.indexOf("function showCharacterTap()");
-  const end = game.indexOf("function showStatGain", start);
+  const end = game.indexOf("function updateFeedbackEffects", start);
   assert.ok(start >= 0 && end > start, "character tap feedback function exists");
   const effect = game.slice(start, end);
   assert.match(effect, /new T\.Shape\(\)/);
