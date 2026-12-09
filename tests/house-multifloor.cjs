@@ -1482,3 +1482,19 @@ test("anomaly bureau admission requires elite combat, rapport, progression, clea
   assert.match(game, /isBureau\?\{cooldownUntil:now\+14\*86400000\}/);
   assert.match(game, /累计成功 '\+bureauClears\+'\//);
 });
+
+
+test("profile challenge and reading records use compact divider-free layouts and shop masthead keeps its English cover text", () => {
+  const game = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
+  const styles = fs.readFileSync(path.join(process.cwd(), "assets/css/game-interactions.css"), "utf8");
+  assert.match(game, /shop-cover-season">THE ART OF<br>EVERYDAY LIVING/);
+  assert.match(game, /shop-cover-title">Objects<br><i>with a story\.<\/i>/);
+  assert.match(game, /shop-cover-stamp">A HOME<br>IN THE<br>MAKING/);
+  assert.match(game, /dossier-record-section/);
+  assert.match(game, /dossier-tier-grid/);
+  assert.match(game, /dossier-reading-track/);
+  assert.doesNotMatch(game, /暂无阅读记录/);
+  assert.match(styles, /\.drawer \.dossier-hero\{border:0!important\}/);
+  assert.match(styles, /\.drawer \.dossier-tier-card\{[^}]*border:0!important/);
+  assert.match(styles, /\.drawer \.dossier-reading-row\{[^}]*border:0!important/);
+});
