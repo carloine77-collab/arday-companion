@@ -1467,5 +1467,6 @@ test("Arday scheduled activity letters have expanded, varied flirtation pools", 
     assert.ok(seen.size >= 5, trigger + " has at least five selectable letters");
   }
   assert.match(overrides, /别只看书，看看我/);
+  assert.match(sandbox.window.ArdayLetterCopy.generate({state:{},trigger:"read",random:()=>0.99}).detail, /我喜欢你这样对我说话/);
   assert.match(overrides, /这一口给你/);
 });
