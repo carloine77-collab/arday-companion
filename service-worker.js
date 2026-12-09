@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v529-chromatic-motes-sparse1";
+const CACHE_NAME = "arday-shell-v530-visible-chromatic-motes1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -52,7 +52,7 @@ const APP_SHELL = [
   "./assets/js/house-data.js?v=20261209-custom-opening-offset-fix1",
   "./assets/js/house-editor.js?v=20261209-wall-target-resolution1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261209-chromatic-motes-sparse1",
+  "./assets/js/game.js?v=20261209-visible-chromatic-motes1",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
