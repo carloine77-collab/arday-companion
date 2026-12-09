@@ -1413,12 +1413,12 @@ test("wall drawing can begin on an existing wall and the wall/delete tools remai
 test("dream motes fill each room footprint and drift vertically and across the room",()=>{
  const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
  assert.match(source,/function createRoomAmbientMotes\(parent,room,bounds,ceiling\)/);
- assert.match(source,/Math\.max\(18,Math\.min\(isTouchDevice\?22:30/);
- assert.match(source,/createRoomAmbientMotes\(group,houseRoom\|\|\{id:roomId\},moteBounds/);
- assert.match(source,/gl_PointSize=clamp\(\(\.48\+aSize\*\.62\+pulse\*\.28\)/);
+ assert.match(source,/Math\.max\(28,Math\.min\(isTouchDevice\?34:44/);
+ assert.match(source,/gl_PointSize=clamp\(\(2\.6\+aSize\*1\.5\+pulse\*\.8\)\*\(34\.0\/max\(1\.0,-mvPosition\.z\)\),4\.8,7\.2\)/);
  assert.match(source,/p\.x\+=sin\(uTime\*\.2\+aPhase\)\*\.18/);
  assert.match(source,/mod\(position\.y\+uTime\*\.105,uCeiling-\.48\)/);
  assert.match(source,/const palette=\[0xffa93d,0x38cfff,0xa879ff,0xff65b7\]/);
+ assert.match(source,/gl_FragColor=vec4\(vColor\*1\.85,alpha\)/);
  assert.doesNotMatch(source,/const moteCount=22/);
  assert.doesNotMatch(source,/const moteCount=22/);
  assert.doesNotMatch(source,/const moteCount=22/);
