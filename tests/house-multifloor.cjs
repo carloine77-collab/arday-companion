@@ -1139,6 +1139,7 @@ test("windows can move onto an internal custom wall and preserve a real wall ope
  const opening=floor.openings.find(item=>item.sourceObjectId===windowRecord.id);assert.ok(opening);assert.equal(opening.wallId,added.wallId);assert.ok(Math.abs(opening.offset-.35)<.001);
  const segment=floor.wallSegments.find(item=>item.sourceWallId===added.wallId);const parts=context.ArdayHouseData.getWallSegmentsForSegment(segment,floor.wallSegments,floor.openings);
  assert.ok(parts.length>1,"custom wall must be geometrically split around the window opening");
+ assert.ok(parts.every(part=>Math.abs(part.rotationY-Math.atan2(-2.4,0))<.001),"opening geometry must retain the diagonal/vertical custom wall orientation");
  context.ArdayHouseData.migrate(state);const restored=state.placed.find(item=>item.id===windowRecord.id),restoredOpening=state.house.floors[0].openings.find(item=>item.sourceObjectId===windowRecord.id);
  assert.equal(restored.wallSegmentId,added.wallId);assert.equal(restoredOpening.wallId,added.wallId);assert.ok(context.ArdayHouseData.getWallSegmentsForSegment(state.house.floors[0].wallSegments.find(item=>item.sourceWallId===added.wallId),state.house.floors[0].wallSegments,state.house.floors[0].openings).length>1);
 });
