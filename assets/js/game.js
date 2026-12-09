@@ -4493,8 +4493,19 @@ if(wallMesh&&wallRecord){
   const statNames={energy:'精力',hunger:'食欲',clean:'卫生',fun:'娱乐',agility:'敏捷',strength:'力量',intelligence:'智力',perception:'感知',will:'意志'};
   function showCharacterTap(){
    const group=new T.Group();group.position.copy(person.position);group.position.y+=1.95;scene.add(group);
-   for(let i=0;i<7;i++){const material=new T.MeshBasicMaterial({color:0xffe6a8,transparent:true,opacity:.92,depthWrite:false});const star=new T.Mesh(new T.OctahedronGeometry(i%2?.075:.105,0),material);const angle=i/7*Math.PI*2;star.position.set(Math.cos(angle)*(.24+(i%2)*.12),Math.sin(angle)*(.2+(i%3)*.035),.08+(i%3)*.035);group.add(star)}
-   feedbackEffects.push({group,age:0,duration:.72,kind:'tap'});
+   const starShape=new T.Shape();
+   for(let point=0;point<10;point++){const angle=Math.PI*.5+point*Math.PI/5,radius=point%2?.42:1,x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;if(point===0)starShape.moveTo(x,y);else starShape.lineTo(x,y)}
+   starShape.closePath();
+   const starGeometry=new T.ShapeGeometry(starShape);
+   const palette=[0xffe4a6,0xf4c987,0xd98d68,0xfff2d6,0xe8b879,0xf7dba7,0xc98261];
+   for(let i=0;i<7;i++){
+    const material=new T.MeshBasicMaterial({color:palette[i],transparent:true,opacity:.96,depthWrite:false,side:T.DoubleSide});
+    const star=new T.Mesh(starGeometry,material),angle=i/7*Math.PI*2,radius=.24+(i%2)*.12;
+    star.scale.setScalar(i%3===0?.105:.078);
+    star.position.set(Math.cos(angle)*radius,Math.sin(angle)*(.2+(i%3)*.035),.08+(i%3)*.035);
+    star.rotation.z=angle*.28+(i%2?.18:-.18);group.add(star);
+   }
+   feedbackEffects.push({group,age:0,duration:.78,kind:'tap'});
   }
   function showStatGain(gains){
    const entries=Object.entries(gains||{}).filter(([key,value])=>statNames[key]&&Number(value)>0);if(!entries.length)return;
