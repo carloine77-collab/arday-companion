@@ -1,11 +1,11 @@
-const CACHE_NAME = "arday-shell-v544-character-tap-compact2";
+const CACHE_NAME = "arday-shell-v545-profile-record-mistblue1";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./assets/css/game.css?v=20261123-css-dedupe1",
   "./assets/css/game-panels.css?v=20261209-dye-palette-center1",
-  "./assets/css/game-interactions.css?v=20261210-profile-record-terracotta1",
+  "./assets/css/game-interactions.css?v=20261210-profile-record-mistblue1",
   "./assets/css/game-world.css?v=20261123-recruit-reply2",
   "./assets/css/game-career.css?v=20261130-guild-training1",
   "./assets/css/exchange.css?v=20261123-exchange-owned1",
