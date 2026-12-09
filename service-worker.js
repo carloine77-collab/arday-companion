@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v543-profile-record-terracotta1";
+const CACHE_NAME = "arday-shell-v544-character-tap-compact2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -52,7 +52,7 @@ const APP_SHELL = [
   "./assets/js/house-data.js?v=20261209-custom-opening-offset-fix1",
   "./assets/js/house-editor.js?v=20261209-wall-target-resolution1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
-  "./assets/js/game.js?v=20261209-character-tap-scale-fix1",
+  "./assets/js/game.js?v=20261210-character-tap-compact2",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
   "./apple-touch-icon.png",
   "./arday-touch-icon-20261130.png"
