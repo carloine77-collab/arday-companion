@@ -1408,3 +1408,15 @@ test("wall drawing can begin on an existing wall and the wall/delete tools remai
   assert.match(source, /buildFloorSwitch\.append\(floorDisplayButton,wallCreationButton,wallDeletionButton,createFloorButton\)/);
   assert.match(source, /wallDeletionButton\.textContent='删'/);
 });
+
+
+test("dream motes fill each room footprint and drift vertically and across the room",()=>{
+ const source=fs.readFileSync(path.join(process.cwd(),"assets/js/game.js"),"utf8");
+ assert.match(source,/function createRoomAmbientMotes\(parent,room,bounds,ceiling\)/);
+ assert.match(source,/Math\.max\(128,Math\.min\(isTouchDevice\?190:260/);
+ assert.match(source,/createRoomAmbientMotes\(group,houseRoom\|\|\{id:roomId\},moteBounds/);
+ assert.match(source,/p\.x\+=sin\(uTime\*\.31\+aPhase\)\*\.34/);
+ assert.match(source,/p\.z\+=cos\(uTime\*\.27\+aPhase\*1\.3\)\*\.31/);
+ assert.match(source,/mod\(position\.y\+uTime\*\.19,uCeiling-\.48\)/);
+ assert.doesNotMatch(source,/const moteCount=22/);
+});
