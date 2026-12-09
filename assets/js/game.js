@@ -4156,16 +4156,16 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
       if(!floorNode&&['floor-slab','floor-surface'].includes(node.userData?.architecturalRole))floorNode=node;
       node=node.parent;
      }
-     if(furnitureNode){hitFurniture=true;if(!pendingStairPlacement)break}
+     if(furnitureNode){hitFurniture=true;continue}
      const ownerRoot=buildRoots.find(root=>{let parent=hit.object;while(parent&&parent!==root)parent=parent.parent;return parent===root});
      if(wallNode){
       const floor=s.house?.floors?.find(item=>item.rooms?.some(room=>room.id===ownerRoot?.userData.houseRoomId));
       const record=floor?.walls?.find(item=>item.id===wallNode.userData.architecturalSourceWallId);
-      if(record){wallMesh=wallNode;wallRecord=record;wallHit=hit;wallDragRoomId=ownerRoot?.userData.houseRoomId;if(!pendingStairPlacement)break}
+      if(record&&wallNode.visible!==false&&ownerRoot?.userData?.wallVisibilityRecords?.some(entry=>entry.meshes?.includes(wallNode))){wallMesh=wallNode;wallRecord=record;wallHit=hit;wallDragRoomId=ownerRoot?.userData.houseRoomId;break}
      }
-     if(floorNode&&ownerRoot){floorHit=hit;floorRoot=ownerRoot;floorSurfaceId=floorNode.userData.architecturalId||null;break}
+     if(floorNode&&ownerRoot&&!wallHit){floorHit=hit;floorRoot=ownerRoot;floorSurfaceId=floorNode.userData.architecturalId||null;break}
     }
-    if(hitFurniture&&!pendingStairPlacement){e.preventDefault();return true}
+    if(hitFurniture&&!wallMesh&&!pendingStairPlacement){e.preventDefault();return true}
     if(wallCreationToolActive&&(wallHit||floorHit)&&!pendingStairPlacement){
      const hit=wallHit||floorHit,root=buildRoots.find(candidate=>{let parent=hit.object;while(parent&&parent!==candidate)parent=parent.parent;return parent===candidate}),roomId=root?.userData?.houseRoomId;
      if(root&&roomId){
