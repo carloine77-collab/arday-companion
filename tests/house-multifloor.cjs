@@ -1447,3 +1447,25 @@ test("moving a window to a custom wall preserves the exact wall identity through
   assert.match(game, /saved\.wallNormal=item\.wallSide==='custom'&&Array\.isArray\(item\.wallNormal\)/);
   assert.match(game, /if\(side==='custom'&&!customSegment\)return false/);
 });
+
+test("Arday scheduled activity letters have expanded, varied flirtation pools", () => {
+  const source = fs.readFileSync(path.join(process.cwd(), "assets/js/letter-copy.js"), "utf8");
+  const overrides = fs.readFileSync(path.join(process.cwd(), "assets/js/letter-copy-overrides.js"), "utf8");
+  const sandbox = { Math, window: {} };
+  vm.createContext(sandbox);
+  vm.runInContext(source, sandbox, { filename: "letter-copy.js" });
+  vm.runInContext(overrides, sandbox, { filename: "letter-copy-overrides.js" });
+  const triggers = ["read","laundry","music","walk","tidy","exercise","playPiano","listenRecords","purchase","computerPlay","watchTV","browseWeb","program","write","chat","rest","cook","meal"];
+  for (const trigger of triggers) {
+    const seen = new Set();
+    for (let n = 0; n < 5; n++) {
+      const letter = sandbox.window.ArdayLetterCopy.generate({state:{ardayLetterHistory:[...seen]},trigger,random:()=>0.99});
+      assert.ok(letter && letter.id && letter.title && letter.detail, trigger + " returns a complete letter");
+      assert.ok(!seen.has(letter.id), trigger + " does not repeat before its pool is exhausted");
+      seen.add(letter.id);
+    }
+    assert.ok(seen.size >= 5, trigger + " has at least five selectable letters");
+  }
+  assert.match(overrides, /别只看书，看看我/);
+  assert.match(overrides, /这一口给你/);
+});
