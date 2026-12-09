@@ -4501,7 +4501,7 @@ if(wallMesh&&wallRecord){
    for(let i=0;i<7;i++){
     const material=new T.MeshBasicMaterial({color:palette[i],transparent:true,opacity:.96,depthWrite:false,side:T.DoubleSide});
     const star=new T.Mesh(starGeometry,material),angle=i/7*Math.PI*2,radius=.18+(i%2)*.08;
-    star.scale.setScalar(i%3===0?.06:.045);
+    star.scale.setScalar(i%3===0?.06:.045);star.userData.baseScale=star.scale.x;
     star.position.set(Math.cos(angle)*radius,Math.sin(angle)*(.2+(i%3)*.035),.08+(i%3)*.035);
     star.rotation.z=angle*.28+(i%2?.18:-.18);group.add(star);
    }
@@ -4523,7 +4523,7 @@ if(wallMesh&&wallRecord){
    for(let i=feedbackEffects.length-1;i>=0;i--){
     const effect=feedbackEffects[i];effect.age+=dt;const progress=Math.min(1,effect.age/effect.duration),fade=1-progress;
     effect.group.position.y+=dt*(effect.kind==='tap'?.48:.34);
-    if(effect.kind==='tap'){effect.group.rotation.y+=dt*1.8;effect.group.children.forEach((child,j)=>{child.rotation.x+=dt*(1.8+j*.12);child.rotation.z+=dt*(j%2?2.1:-2.1);child.material.opacity=.92*fade;child.scale.setScalar(.82+Math.sin(progress*Math.PI)*.28)})}
+    if(effect.kind==='tap'){effect.group.rotation.y+=dt*1.8;effect.group.children.forEach((child,j)=>{child.rotation.x+=dt*(1.8+j*.12);child.rotation.z+=dt*(j%2?2.1:-2.1);child.material.opacity=.92*fade;child.scale.setScalar(child.userData.baseScale*(.88+Math.sin(progress*Math.PI)*.12))})}
     else effect.group.material.opacity=.86*fade;
     if(progress>=1){scene.remove(effect.group);effect.group.traverse?.(node=>{if(node.material){if(Array.isArray(node.material))node.material.forEach(m=>m.dispose());else node.material.dispose()}});effect.texture?.dispose();feedbackEffects.splice(i,1)}
    }
