@@ -3283,7 +3283,7 @@ function initArday3D(){
    return values.length?(Math.min(...values)+Math.max(...values))/2:(axis===0?(bounds.minX+bounds.maxX)/2:(bounds.minZ+bounds.maxZ)/2);
   }
   function wallTransform(group,side,offset,y=0,roomId=null){
-   const item=furnitureRegistry.find(entry=>entry.group===group),ownerRoom=item?.room||roomId||group.userData.roomKey,room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===ownerRoom),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;
+   const item=furnitureRegistry.find(entry=>entry.group===group)||s.placed?.find(entry=>entry.id===group.userData.furnitureKey),ownerRoom=item?.room||roomId||group.userData.roomKey,room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===ownerRoom),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;
    const width=item?.isDoor?1.24:(Number(item?.width)||Number(group.userData.furnitureWidth)||.35);
    if(side==='custom'){
     const floor=s.house?.floors?.find(entry=>entry.rooms?.some(room=>room.id===ownerRoom)),segment=(floor?.wallSegments||[]).find(entry=>entry.kind==='custom'&&(entry.sourceWallId===item?.wallSegmentId||entry.id===item?.wallSegmentId));
@@ -3299,12 +3299,12 @@ function initArday3D(){
    // Wall-mounted cabinets were previously allowed to overhang room edges.
    const alongBack=side==='back'||side==='front';
    const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(r=>r.id===item.room),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;
-   const wallHalf=(alongBack?(bounds.maxX-bounds.minX):(bounds.maxZ-bounds.minZ))/2-.02;
+   const customSegment=side==='custom'?(s.house?.floors?.find(floor=>floor.rooms?.some(room=>room.id===item.room))?.wallSegments||[]).find(segment=>segment.kind==='custom'&&(segment.sourceWallId===item.wallSegmentId||segment.id===item.wallSegmentId)):null;const wallHalf=(customSegment?Math.hypot(customSegment.end[0]-customSegment.start[0],customSegment.end[1]-customSegment.start[1]):(alongBack?(bounds.maxX-bounds.minX):(bounds.maxZ-bounds.minZ)))/2-.02;
    const width=item.isDoor?1.24:(Number(item.width)||.35);
    const half=width/2,limit=wallHalf-half;
    if(Math.abs(offset)>limit)return false;
    for(const other of furnitureRegistry){
-    if(other===item||other.room!==item.room||!other.wallAxis||other.wallSide!==side)continue;
+    if(other===item||other.room!==item.room||!other.wallAxis||other.wallSide!==side||(side==='custom'&&other.wallSegmentId!==item.wallSegmentId))continue;
     const otherWidth=other.isDoor?1.24:(Number(other.width)||.35);
     const clearance=Math.max(0,(width+otherWidth)/2-.025);
     if(Math.abs(wallOffset(other)-offset)<clearance)return false;
@@ -3318,7 +3318,7 @@ function initArday3D(){
     const side=saved?.wallSide||wallSide||(wallAxis==='x'?'back':'right');
     const roomRecord=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===room),center=getWallAxisCenter(room,side,roomRecord);
     const offset=saved?.wallOffset??saved?.offset??saved?.position??(side==='back'||side==='front'?(Number(saved?.x??group.position.x)-center):(Number(saved?.z??group.position.z)-center));
-    wallTransform(group,side,offset,saved?.y??group.position.y,room);wallSide=side;wallAxis=side==='back'||side==='front'?'x':'z';
+    wallTransform(group,side,offset,saved?.y??group.position.y,room);wallSide=side;wallAxis=side==='custom'?'custom':side==='back'||side==='front'?'x':'z';
    }else if(saved){group.position.set(saved.x??0,saved.y??0,saved.z??0);group.rotation.y=saved.rotation||0}
    else{
     /* Position is restored from the canonical placed entity above. */
@@ -3361,13 +3361,14 @@ function initArday3D(){
    }else{
     saved.wallSide=savedSide;
    }
+   if(savedSide==='custom')saved.wallSegmentId=saved.wallSegmentId||saved.wallId||null;
    saved.wallOffset=initialOffset;saved.width=objectWidth;saved.depth=.2;
    // The movable window group is an anchor; its visible frame is built 1.625m above it.
    // Persist that local bottom offset so wall openings follow the rendered frame vertically.
    saved.openingSillOffset=1.625;saved.openingHeight=1.95;
    saved.x=group.position.x;saved.z=group.position.z;
    const button=document.createElement('button');button.className='hotspot furniture-hotspot wall-hotspot spot-'+id;button.type='button';button.textContent=id.includes('door')?'门':'窗';button.setAttribute('aria-label',name);button.dataset.object=name;button.dataset.furnitureId=id;stage.appendChild(button);
-   const item={id,name,room,group,button,wallAxis:savedSide==='back'||savedSide==='front'?'x':'z',wallSide:savedSide,wallRange:range,anchor:anchor||[0,0],action,width:objectWidth,depth:.2,wallAnchorY:(anchor?.[1]??2.55)-group.position.y};
+   const item={id,name,room,group,button,wallAxis:savedSide==='custom'?'custom':savedSide==='back'||savedSide==='front'?'x':'z',wallSide:savedSide,wallRange:range,anchor:anchor||[0,0],action,width:objectWidth,depth:.2,wallAnchorY:(anchor?.[1]??2.55)-group.position.y};
    classifyFurnitureShadows(group,{name,width:0,depth:0,wallAxis:true});
    button.onclick=()=>{if(building)return;if(decorating)selectFurniture(item);else invokeFurnitureAction(item)};
    furnitureRegistry.push(item);return item;
@@ -4343,10 +4344,10 @@ if(wallMesh&&wallRecord){
        // cannot prevent the pointer from reaching another available wall.
        if(!canPlaceOnWall(item,candidate.side,offset))continue;
        const distance=point.distanceTo(raycaster.ray.origin);
-       if(!best||distance<best.distance)best={side:candidate.side,wallSegmentId:candidate.wallSegmentId||null,point,offset,distance};
+       if(!best||distance<best.distance)best={side:candidate.side,wallSegmentId:candidate.wallSegmentId||null,wallNormal:candidate.side==='custom'?[candidate.nx,candidate.nz]:null,point,offset,distance};
       }
       if(best){
-       item.wallSegmentId=best.wallSegmentId;item.wallSide=best.side;item.wallAxis=best.side==='custom'?'custom':best.side==='back'||best.side==='front'?'x':'z';
+       item.wallSegmentId=best.wallSegmentId;item.wallSide=best.side;item.wallNormal=best.wallNormal;item.wallAxis=best.side==='custom'?'custom':best.side==='back'||best.side==='front'?'x':'z';
        wallTransform(g,best.side,best.offset,Math.max(.05,Math.min(4.5,best.point.y+furnitureDrag.wallYOffset)));
        if(item.pendingPlacement)item.pendingValid=true;
       }
