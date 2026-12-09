@@ -2544,31 +2544,31 @@ function initArday3D(){
   const warmBounce=new T.DirectionalLight(0xffdfbd,.16);warmBounce.position.set(2.5,4,3.5);scene.add(warmBounce);
   const sun=new T.DirectionalLight(0xe8d9c2,.92);sun.position.set(-4,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-7;sun.shadow.camera.right=7;sun.shadow.camera.top=7;sun.shadow.camera.bottom=-7;sun.shadow.camera.near=.5;sun.shadow.camera.far=24;sun.shadow.bias=-.00012;sun.shadow.normalBias=.018;sun.shadow.radius=5;sun.shadow.camera.updateProjectionMatrix();scene.add(sun);
   const fill=new T.DirectionalLight(0xb8c2cb,.30);fill.position.set(5,4,-5);scene.add(fill);
-  // A shared shader drives a dense, room-sized field of slowly rising, wind-swayed light motes.
+  // A restrained room-wide field of fine luminous motes, with crisp star-like glints.
   const moteMaterial=new T.ShaderMaterial({
    transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,toneMapped:false,
    uniforms:{uTime:{value:0},uCeiling:{value:4.8}},
    vertexShader:`attribute float aPhase;attribute vec3 aColor;attribute float aSize;uniform float uTime;uniform float uCeiling;varying float vAlpha;varying vec3 vColor;
-    void main(){vec3 p=position;p.x+=sin(uTime*.31+aPhase)*.34+cos(uTime*.13+aPhase*1.9)*.16;p.z+=cos(uTime*.27+aPhase*1.3)*.31+sin(uTime*.11+aPhase*2.1)*.15;p.y=.28+mod(position.y+uTime*.19,uCeiling-.48)+sin(uTime*.42+aPhase)*.12;
-    vec4 mvPosition=modelViewMatrix*vec4(p,1.0);float pulse=.66+.34*sin(uTime*.82+aPhase);vAlpha=pulse*(.62+.22*sin(aPhase*2.1));vColor=aColor;
-    gl_PointSize=clamp((3.2+aSize*2.2+pulse*2.1)*(34.0/max(1.0,-mvPosition.z)),2.0,10.5);gl_Position=projectionMatrix*mvPosition;}`,
-   fragmentShader:`varying float vAlpha;varying vec3 vColor;void main(){vec2 p=gl_PointCoord-.5;float d=length(p);float core=1.0-smoothstep(.015,.23,d);float halo=1.0-smoothstep(.08,.5,d);float glint=exp(-abs(p.x)*34.0)*exp(-abs(p.y)*5.0)+exp(-abs(p.y)*34.0)*exp(-abs(p.x)*5.0);float alpha=(core*.68+halo*.34+glint*.055)*vAlpha;if(alpha<.012)discard;gl_FragColor=vec4(vColor,alpha);}`
+    void main(){vec3 p=position;p.x+=sin(uTime*.24+aPhase)*.22+cos(uTime*.1+aPhase*1.9)*.08;p.z+=cos(uTime*.2+aPhase*1.3)*.19+sin(uTime*.09+aPhase*2.1)*.07;p.y=.28+mod(position.y+uTime*.115,uCeiling-.48)+sin(uTime*.3+aPhase)*.07;
+    vec4 mvPosition=modelViewMatrix*vec4(p,1.0);float pulse=.58+.42*sin(uTime*.72+aPhase);vAlpha=pulse*(.72+.2*sin(aPhase*2.1));vColor=aColor;
+    gl_PointSize=clamp((1.15+aSize*1.15+pulse*.55)*(31.0/max(1.0,-mvPosition.z)),1.15,5.2);gl_Position=projectionMatrix*mvPosition;}`,
+   fragmentShader:`varying float vAlpha;varying vec3 vColor;void main(){vec2 p=gl_PointCoord-.5;float d=length(p);float halo=1.0-smoothstep(.04,.5,d);float core=1.0-smoothstep(.015,.105,d);float rayH=exp(-abs(p.y)*72.0)*exp(-abs(p.x)*8.0);float rayV=exp(-abs(p.x)*72.0)*exp(-abs(p.y)*8.0);float diagonal=(exp(-abs(p.x-p.y)*48.0)+exp(-abs(p.x+p.y)*48.0))*exp(-d*8.0);float alpha=(halo*.13+core*.95+(rayH+rayV)*.2+diagonal*.045)*vAlpha;if(alpha<.008)discard;vec3 lightColor=mix(vColor,vec3(1.0,.96,.84),core*.72);gl_FragColor=vec4(lightColor,alpha);}`
   });
   function createRoomAmbientMotes(parent,room,bounds,ceiling){
    const width=Math.max(1,bounds.maxX-bounds.minX),depth=Math.max(1,bounds.maxZ-bounds.minZ),area=width*depth;
-   const count=Math.max(128,Math.min(isTouchDevice?190:260,Math.round(area*(isTouchDevice?2.25:3.1))));
+   const count=Math.max(48,Math.min(isTouchDevice?68:88,Math.round(area*.92)));
    const positions=new Float32Array(count*3),phases=new Float32Array(count),colors=new Float32Array(count*3),sizes=new Float32Array(count);
    const polygons=Array.isArray(room?.topologyPolygons)&&room.topologyPolygons.length?room.topologyPolygons:[room?.topologyPolygon].filter(poly=>Array.isArray(poly)&&poly.length>=3);
    let seed=String(room?.id||'room').split('').reduce((value,char)=>(value*31+char.charCodeAt(0))>>>0,2166136261);
    const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
    const inside=(x,z,poly)=>{let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])hit=!hit}return hit};
-   const palette=[0xffe7b5,0xfff2d7,0xc8dff0,0xd9c9f0,0xf4d7c7];
+   const palette=[0xffe8bd,0xfff8e8,0xcfe6f2,0xe6d8f4];
    for(let i=0;i<count;i++){
     let x=0,z=0,accepted=false;
     for(let attempt=0;attempt<36;attempt++){x=bounds.minX+random()*width;z=bounds.minZ+random()*depth;if(!polygons.length||polygons.some(poly=>inside(x,z,poly))){accepted=true;break}}
     if(!accepted){x=bounds.minX+random()*width;z=bounds.minZ+random()*depth}
     positions[i*3]=x;positions[i*3+1]=random()*Math.max(1,ceiling-.55);positions[i*3+2]=z;
-    phases[i]=random()*Math.PI*2;sizes[i]=.65+random()*.9;
+    phases[i]=random()*Math.PI*2;sizes[i]=.45+random()*.55;
     const color=new T.Color(palette[Math.floor(random()*palette.length)]);colors.set([color.r,color.g,color.b],i*3);
    }
    const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(positions,3));geometry.setAttribute('aPhase',new T.BufferAttribute(phases,1));geometry.setAttribute('aColor',new T.BufferAttribute(colors,3));geometry.setAttribute('aSize',new T.BufferAttribute(sizes,1));
