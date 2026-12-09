@@ -2876,8 +2876,8 @@ function initArday3D(){
    if(!segment||segment.suppressedByUser||segment.suppressedBySharedBoundary)return [];
    const a=segment.start||[],b=segment.end||[],dx=Number(b[0])-Number(a[0]),dz=Number(b[1])-Number(a[1]),length=Math.hypot(dx,dz);if(!Number.isFinite(length)||length<.001)return [];
    const height=Math.max(.1,Number(segment.height)||4.8),thickness=Math.max(.04,Number(segment.thickness)||.2),center=[(a[0]+b[0])/2,height/2,(a[1]+b[1])/2],sourceId=segment.sourceWallId||segment.id,linked=openings.filter(item=>item.wallId===sourceId&&item.cutsWall===true);
-   if(linked.length&&segment.legacySide&&['back','front','left','right'].includes(segment.legacySide)&&(Math.abs(dx)<1e-4||Math.abs(dz)<1e-4)){
-    return window.ArdayHouseData.getWallSegmentsForSegment(segment,wallSegments,linked).map(part=>buildArchitecturalBox(parent,part,material,'wall-segment'));
+   if(linked.length){
+    return window.ArdayHouseData.getWallSegmentsForSegment(segment,wallSegments,linked).map(part=>{const mesh=buildArchitecturalBox(parent,part,material,'wall-segment');mesh.rotation.y=Number(part.rotationY)||Math.atan2(-dz,dx);mesh.userData.architecturalSourceWallId=sourceId;mesh.userData.architecturalRoomId=segment.roomId||null;return mesh});
    }
    const mesh=buildArchitecturalBox(parent,{id:segment.id,sourceWallId:sourceId,center,size:[length,height,thickness]},material,'wall-segment');mesh.rotation.y=Math.atan2(-dz,dx);mesh.userData.architecturalRoomId=segment.roomId||null;return [mesh];
   }
@@ -3284,15 +3284,16 @@ function initArday3D(){
   }
   function wallTransform(group,side,offset,y=0,roomId=null){
    const item=furnitureRegistry.find(entry=>entry.group===group),ownerRoom=item?.room||roomId||group.userData.roomKey,room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===ownerRoom),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;
-   const alongX=side==='back'||side==='front',half=(alongX?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2,center=getWallAxisCenter(ownerRoom,side,room);
-   const width=item?.isDoor?1.24:(Number(item?.width)||Number(group.userData.furnitureWidth)||.35),limit=Math.max(0,half-width/2-.02),clamped=Math.max(-limit,Math.min(limit,Number(offset)||0));
-   if(side==='back'){group.position.set(center+clamped,y,bounds.minZ+.31);group.rotation.y=0}
-   else if(side==='front'){group.position.set(center+clamped,y,bounds.maxZ-.31);group.rotation.y=Math.PI}
-   else if(side==='left'){group.position.set(bounds.minX+.24,y,center+clamped);group.rotation.y=Math.PI/2}
-   else if(side==='right'){group.position.set(bounds.maxX-.24,y,center+clamped);group.rotation.y=-Math.PI/2}
+   const width=item?.isDoor?1.24:(Number(item?.width)||Number(group.userData.furnitureWidth)||.35);
+   if(side==='custom'){
+    const floor=s.house?.floors?.find(entry=>entry.rooms?.some(room=>room.id===ownerRoom)),segment=(floor?.wallSegments||[]).find(entry=>entry.kind==='custom'&&(entry.sourceWallId===item?.wallSegmentId||entry.id===item?.wallSegmentId));
+    if(segment){const a=segment.start,b=segment.end,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),ux=dx/(length||1),uz=dz/(length||1),cx=(a[0]+b[0])/2,cz=(a[1]+b[1])/2,limit=Math.max(0,length/2-width/2-.02),clamped=Math.max(-limit,Math.min(limit,Number(offset)||0)),nx=-uz,nz=ux,center=[Number(room?.origin?.[0])||0,Number(room?.origin?.[2])||0],sign=(center[0]-cx)*nx+(center[1]-cz)*nz>=0?1:-1,normalOffset=Number(segment.thickness||.2)/2+.11;group.position.set(cx+ux*clamped+nx*sign*normalOffset,y,cz+uz*clamped+nz*sign*normalOffset);group.rotation.y=Math.atan2(nx*sign,nz*sign);return}
+   }
+   const alongX=side==='back'||side==='front',half=(alongX?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2,center=getWallAxisCenter(ownerRoom,side,room),limit=Math.max(0,half-width/2-.02),clamped=Math.max(-limit,Math.min(limit,Number(offset)||0));
+   if(side==='back'){group.position.set(center+clamped,y,bounds.minZ+.31);group.rotation.y=0}else if(side==='front'){group.position.set(center+clamped,y,bounds.maxZ-.31);group.rotation.y=Math.PI}else if(side==='left'){group.position.set(bounds.minX+.24,y,center+clamped);group.rotation.y=Math.PI/2}else if(side==='right'){group.position.set(bounds.maxX-.24,y,center+clamped);group.rotation.y=-Math.PI/2}
   }
   function isWallFaceVisible(roomGroup,side){return (roomGroup?.userData?.wallVisibilityRecords||[]).some(entry=>entry.side===side&&(entry.meshes||[]).some(mesh=>mesh.visible!==false))}
-  function wallOffset(item){const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===item.room),center=getWallAxisCenter(item.room,item.wallSide,room);return item.wallSide==='back'||item.wallSide==='front'?item.group.position.x-center:item.group.position.z-center}
+  function wallOffset(item){if(item.wallSide==='custom'){const floor=s.house?.floors?.find(entry=>entry.rooms?.some(room=>room.id===item.room)),segment=(floor?.wallSegments||[]).find(entry=>entry.kind==='custom'&&(entry.sourceWallId===item.wallSegmentId||entry.id===item.wallSegmentId));if(segment){const dx=segment.end[0]-segment.start[0],dz=segment.end[1]-segment.start[1],length=Math.hypot(dx,dz),ux=dx/(length||1),uz=dz/(length||1),cx=(segment.start[0]+segment.end[0])/2,cz=(segment.start[1]+segment.end[1])/2;return (item.group.position.x-cx)*ux+(item.group.position.z-cz)*uz}}const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===item.room),center=getWallAxisCenter(item.room,item.wallSide,room);return item.wallSide==='back'||item.wallSide==='front'?item.group.position.x-center:item.group.position.z-center}
   function canPlaceOnWall(item,side,offset){
    // Validate the full wall-mounted object's span, not only its center.
    // Wall-mounted cabinets were previously allowed to overhang room edges.
@@ -4235,9 +4236,9 @@ if(wallMesh&&wallRecord){
     if(furniture&&item){
      if(item){
       selectFurniture(item);advanceEditTutorial('decorate-furniture-selected');
-      const plane=item.wallAxis?(item.wallSide==='back'||item.wallSide==='front'?new T.Plane(new T.Vector3(0,0,1),-furniture.position.z):new T.Plane(new T.Vector3(1,0,0),-furniture.position.x)):new T.Plane(new T.Vector3(0,1,0),-furniture.position.y);
+      const plane=item.wallAxis?(item.wallSide==='custom'?(()=>{const n=item.wallNormal||[0,1],normal=new T.Vector3(n[0],0,n[1]);return new T.Plane(normal,-normal.dot(furniture.position))})():item.wallSide==='back'||item.wallSide==='front'?new T.Plane(new T.Vector3(0,0,1),-furniture.position.z):new T.Plane(new T.Vector3(1,0,0),-furniture.position.x)):new T.Plane(new T.Vector3(0,1,0),-furniture.position.y);
       if(raycaster.ray.intersectPlane(plane,dragPoint)){
-       dragOffset.copy(furniture.position).sub(dragPoint);if(!item.pendingPlacement)arday3D?.houseEditor?.beginGroup?.();furnitureDrag={pointerId:e.pointerId,group:furniture,item,plane,rect:stage.getBoundingClientRect(),startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,lastUpdate:performance.now(),moved:false,initial:furniture.position[item.wallAxis||'x'],offsetX:furniture.position.x-dragPoint.x,offsetZ:furniture.position.z-dragPoint.z,wallOffsetDelta:item.wallAxis?wallOffset(item)-((item.wallSide==='back'||item.wallSide==='front'?dragPoint.x:dragPoint.z)-getWallAxisCenter(item.room,item.wallSide,s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===item.room))):0,wallYOffset:item.wallAxis?furniture.position.y-dragPoint.y:0};
+       dragOffset.copy(furniture.position).sub(dragPoint);if(!item.pendingPlacement)arday3D?.houseEditor?.beginGroup?.();furnitureDrag={pointerId:e.pointerId,group:furniture,item,plane,rect:stage.getBoundingClientRect(),startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,lastUpdate:performance.now(),moved:false,initial:furniture.position[item.wallAxis||'x'],offsetX:furniture.position.x-dragPoint.x,offsetZ:furniture.position.z-dragPoint.z,wallOffsetDelta:item.wallAxis&&item.wallSide!=='custom'?wallOffset(item)-((item.wallSide==='back'||item.wallSide==='front'?dragPoint.x:dragPoint.z)-getWallAxisCenter(item.room,item.wallSide,s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===item.room))):0,wallYOffset:item.wallAxis?furniture.position.y-dragPoint.y:0};
        gestureSurface.setPointerCapture(e.pointerId);e.preventDefault();return true;
       }
      }
@@ -4323,24 +4324,30 @@ if(wallMesh&&wallRecord){
        {side:'left',plane:new T.Plane(new T.Vector3(1,0,0),-(bounds.minX+.24)),visible:()=>isWallFaceVisible(roomGroup,'left')},
        {side:'right',plane:new T.Plane(new T.Vector3(1,0,0),-(bounds.maxX-.24)),visible:()=>isWallFaceVisible(roomGroup,'right')}
       ];
+      const wallFloor=s.house?.floors?.find(entry=>entry.rooms?.some(room=>room.id===item.room));
+      for(const segment of (wallFloor?.wallSegments||[]).filter(entry=>entry.roomId===item.room&&entry.kind==='custom'&&!entry.suppressedByUser)){
+       const a=segment.start,b=segment.end,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);if(length<.3)continue;
+       const ux=dx/length,uz=dz/length,cx=(a[0]+b[0])/2,cz=(a[1]+b[1])/2,nx=-uz,nz=ux,roomCenter=[Number(roomRecord?.origin?.[0])||0,Number(roomRecord?.origin?.[2])||0],sign=(roomCenter[0]-cx)*nx+(roomCenter[1]-cz)*nz>=0?1:-1,normal=new T.Vector3(nx*sign,0,nz*sign),point=new T.Vector3(cx,0,cz).addScaledVector(normal,Number(segment.thickness||.2)/2+.11),plane=new T.Plane(normal,-normal.dot(point));
+       candidates.push({side:'custom',wallSegmentId:segment.sourceWallId||segment.id,plane,visible:()=>isWallFaceVisible(roomGroup,'custom'),length,ux,uz,cx,cz,nx:nx*sign,nz:nz*sign});
+      }
       let best=null;
       for(const candidate of candidates){
        if(!candidate.visible())continue;
        const point=raycaster.ray.intersectPlane(candidate.plane,new T.Vector3());if(!point)continue;
        const alongX=candidate.side==='back'||candidate.side==='front';
-       const center=getWallAxisCenter(item.room,candidate.side,roomRecord),offset=(alongX?point.x:point.z)-center+furnitureDrag.wallOffsetDelta;
-       const half=(alongX?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2,width=item.isDoor?1.24:(Number(item.width)||.35);
+       const center=candidate.side==='custom'?0:getWallAxisCenter(item.room,candidate.side,roomRecord),offset=candidate.side==='custom'?(point.x-candidate.cx)*candidate.ux+(point.z-candidate.cz)*candidate.uz:(alongX?point.x:point.z)-center+furnitureDrag.wallOffsetDelta;
+       const half=candidate.side==='custom'?candidate.length/2:(alongX?bounds.maxX-bounds.minX:bounds.maxZ-bounds.minZ)/2,width=item.isDoor?1.24:(Number(item.width)||.35);
        if(Math.abs(offset)>half-width/2-.02)continue;
        if(point.y<.1||point.y>4.7)continue;
        // Filter blocked candidates before distance ranking, so a blocked near wall
        // cannot prevent the pointer from reaching another available wall.
        if(!canPlaceOnWall(item,candidate.side,offset))continue;
        const distance=point.distanceTo(raycaster.ray.origin);
-       if(!best||distance<best.distance)best={side:candidate.side,point,offset,distance};
+       if(!best||distance<best.distance)best={side:candidate.side,wallSegmentId:candidate.wallSegmentId||null,point,offset,distance};
       }
       if(best){
+       item.wallSegmentId=best.wallSegmentId;item.wallSide=best.side;item.wallAxis=best.side==='custom'?'custom':best.side==='back'||best.side==='front'?'x':'z';
        wallTransform(g,best.side,best.offset,Math.max(.05,Math.min(4.5,best.point.y+furnitureDrag.wallYOffset)));
-       item.wallSide=best.side;item.wallAxis=best.side==='back'||best.side==='front'?'x':'z';
        if(item.pendingPlacement)item.pendingValid=true;
       }
      }else if(raycaster.ray.intersectPlane(furnitureDrag.plane,dragPoint)){
