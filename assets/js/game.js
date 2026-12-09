@@ -3319,7 +3319,7 @@ function initArday3D(){
    // Wall-mounted cabinets were previously allowed to overhang room edges.
    const alongBack=side==='back'||side==='front';
    const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(r=>r.id===item.room),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;
-   const targetWallId=wallSegmentId||item.wallSegmentId,customSegment=side==='custom'?(s.house?.floors?.find(floor=>floor.rooms?.some(room=>room.id===item.room))?.wallSegments||[]).find(segment=>segment.kind==='custom'&&(segment.sourceWallId===targetWallId||segment.id===targetWallId)):null;const wallHalf=(customSegment?Math.hypot(customSegment.end[0]-customSegment.start[0],customSegment.end[1]-customSegment.start[1]):(alongBack?(bounds.maxX-bounds.minX):(bounds.maxZ-bounds.minZ)))/2-.02;
+   const targetWallId=wallSegmentId||item.wallSegmentId,customSegment=side==='custom'?(s.house?.floors?.find(floor=>floor.rooms?.some(room=>room.id===item.room))?.wallSegments||[]).find(segment=>segment.roomId===item.room&&segment.kind==='custom'&&(segment.sourceWallId===targetWallId||segment.id===targetWallId)):null;if(side==='custom'&&!customSegment)return false;const wallHalf=(customSegment?Math.hypot(customSegment.end[0]-customSegment.start[0],customSegment.end[1]-customSegment.start[1]):(alongBack?(bounds.maxX-bounds.minX):(bounds.maxZ-bounds.minZ)))/2-.02;
    const width=item.isDoor?1.24:(Number(item.width)||.35);
    const half=width/2,limit=wallHalf-half;
    if(Math.abs(offset)>limit)return false;
@@ -3724,7 +3724,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    if(typeof item.lightOn==='boolean')saved.lightOn=item.lightOn;
    if(item.isDoor&&item.destination)saved.destination=item.destination;
    invalidateShadowMap();
-   if(item.wallAxis){saved.wallSide=item.wallSide;saved.wallOffset=wallOffset(item)}
+   if(item.wallAxis){saved.wallSide=item.wallSide;saved.wallOffset=wallOffset(item);saved.wallSegmentId=item.wallSide==='custom'?item.wallSegmentId:null;saved.wallNormal=item.wallSide==='custom'&&Array.isArray(item.wallNormal)?item.wallNormal.slice(0,2):null}
    save();
   }
   function recycleDoor(item){
@@ -3748,7 +3748,7 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
    arday3D?.houseEditor?.beginGroup?.();
    const ox=item.group.position.x,oy=item.group.position.y,oz=item.group.position.z,oa=item.group.rotation.y;
    item.group.rotation.y=next;moveSupportedFurniture(item,ox,oy,oz,oa);
-   const moved=arday3D?.houseEditor?.moveObject?.(item.id,{x:item.group.position.x,y:item.group.position.y,z:item.group.position.z,rotation:item.group.rotation.y,wallSide:item.wallSide,wallOffset:item.wallAxis?wallOffset(item):undefined});
+   const moved=arday3D?.houseEditor?.moveObject?.(item.id,{x:item.group.position.x,y:item.group.position.y,z:item.group.position.z,rotation:item.group.rotation.y,wallSide:item.wallSide,wallSegmentId:item.wallSide==='custom'?item.wallSegmentId:undefined,wallOffset:item.wallAxis?wallOffset(item):undefined});
    if(!moved?.ok){arday3D?.houseEditor?.cancelGroup?.();toast(moved?.reason||'家具位置无法保存');return}
    persistFurniture(item);persistSupportedChildren(item);arday3D?.houseEditor?.endGroup?.();updateFurnitureHotspots();advanceEditTutorial('decorate-furniture-rotated');
   };
