@@ -1492,6 +1492,12 @@ test("profile challenge and reading records use compact divider-free layouts and
   assert.match(game, /shop-cover-stamp">A HOME<br>IN THE<br>MAKING/);
   assert.match(game, /dossier-record-section/);
   assert.match(game, /dossier-tier-grid/);
+  assert.match(game, /<details class="dossier-record-section dossier-dungeon-section" open>/);
+  assert.match(game, /<details class="dossier-record-section dossier-reading-section" open>/);
+  assert.match(game, /dossier-record-chevron/);
+  assert.match(game, /dossier-record-content/);
+  assert.match(styles, /dossier-record-heading:focus-visible/);
+  assert.match(styles, /grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,205px\),1fr\)\)/);
   assert.match(game, /dossier-reading-track/);
   assert.doesNotMatch(game, /暂无阅读记录/);
   assert.match(styles, /\.drawer \.dossier-hero\{border:0!important\}/);
