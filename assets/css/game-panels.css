@@ -486,7 +486,7 @@ body.standalone .app{padding-top:calc(12px + env(safe-area-inset-top))}
 
 .house-build-action[aria-pressed="true"]{background:#765b42;color:#fff8ed;border-color:#765b42}
 
-.stage.editing:not(.building-mode)>.furniture-dye-palette{position:absolute;left:10px;bottom:10px;z-index:95;max-width:min(68%,520px);}
+.stage.editing:not(.building-mode)>.furniture-dye-palette{position:absolute;left:50%;right:auto;bottom:10px;transform:translateX(-50%);z-index:95;max-width:min(68%,520px);}
 
 .house-payment-backdrop{position:fixed!important;inset:0!important;z-index:2147483646!important;display:grid!important;place-items:center!important;padding:20px!important;background:rgba(18,16,15,.72)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;pointer-events:auto!important;box-sizing:border-box!important}
 body>.house-payment-backdrop .house-payment-dialog{position:relative!important;display:block!important;box-sizing:border-box!important;width:min(360px,100%)!important;margin:0!important;padding:25px 24px 20px 28px!important;border:1px solid #b98b72!important;border-radius:4px!important;background:linear-gradient(145deg,#f2e7d4 0%,#e8d8c0 100%)!important;color:#292522!important;box-shadow:0 24px 70px #09080799!important;text-align:left!important;overflow:hidden!important;font-family:inherit!important}
