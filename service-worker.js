@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v535-expanded-arday-activity-letters2";
+const CACHE_NAME = "arday-shell-v536-bureau-eligibility1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -19,7 +19,7 @@ const APP_SHELL = [
   "./assets/js/game-data/dungeon-data.js?v=20261121-long-progression1",
   "./assets/js/commission-data.js?v=20261129-special-task-expansion1",
   "./assets/js/commission-system.js?v=20261204-action-feedback4",
-  "./assets/js/game-data/career-data.js?v=20261123-infinite-org-team1",
+  "./assets/js/game-data/career-data.js?v=20261209-bureau-eligibility1",
   "./assets/js/schedule-engine.js?v=20261130-guild-training1",
   "./assets/js/food-models.js?v=20261122-food-models2",
   "./assets/js/furniture-models-bathroom.js?v=20261129-bath-fixture-detail1",
