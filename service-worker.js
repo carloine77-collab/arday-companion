@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v517-book-title-layout2";
+const CACHE_NAME = "arday-shell-v518-wall-drawing-closure1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -50,7 +50,7 @@ const APP_SHELL = [
   "./assets/js/goal-view.js?v=20261204-action-feedback4",
   "./assets/js/house-topology.js?v=20261205-legacy-wall-thickness-fix1",
   "./assets/js/house-data.js?v=20261209-wall-window-vertical-extent1",
-  "./assets/js/house-editor.js?v=20261209-free-wall-tools1",
+  "./assets/js/house-editor.js?v=20261209-wall-drawing-closure1",
   "./assets/js/scene-fallback.js?v=20261204-phase1",
   "./assets/js/game.js?v=20261209-book-title-layout2",
   "./assets/js/ui-overlay-manager.js?v=20261204-phase1",
