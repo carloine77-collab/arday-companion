@@ -1439,3 +1439,11 @@ test("career, faction application, and teammate recruitment have independent dai
   assert.match(source, /今日申请 '\+dailyFactionApplicationCount\(\)\+'\/2/);
   assert.match(source, /今日招募 '\+dailyTeammateRecruitmentCount\(\)\+'\/2/);
 });
+
+test("moving a window to a custom wall preserves the exact wall identity through game drag and save", () => {
+  const game = fs.readFileSync(path.join(process.cwd(), "assets/js/game.js"), "utf8");
+  assert.match(game, /wallSegmentId:item\.wallSide==='custom'\?item\.wallSegmentId:undefined/);
+  assert.match(game, /saved\.wallSegmentId=item\.wallSide==='custom'\?item\.wallSegmentId:null/);
+  assert.match(game, /saved\.wallNormal=item\.wallSide==='custom'&&Array\.isArray\(item\.wallNormal\)/);
+  assert.match(game, /if\(side==='custom'&&!customSegment\)return false/);
+});
