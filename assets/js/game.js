@@ -3294,17 +3294,17 @@ function initArday3D(){
   }
   function isWallFaceVisible(roomGroup,side){return (roomGroup?.userData?.wallVisibilityRecords||[]).some(entry=>entry.side===side&&(entry.meshes||[]).some(mesh=>mesh.visible!==false))}
   function wallOffset(item){if(item.wallSide==='custom'){const floor=s.house?.floors?.find(entry=>entry.rooms?.some(room=>room.id===item.room)),segment=(floor?.wallSegments||[]).find(entry=>entry.kind==='custom'&&(entry.sourceWallId===item.wallSegmentId||entry.id===item.wallSegmentId));if(segment){const dx=segment.end[0]-segment.start[0],dz=segment.end[1]-segment.start[1],length=Math.hypot(dx,dz),ux=dx/(length||1),uz=dz/(length||1),cx=(segment.start[0]+segment.end[0])/2,cz=(segment.start[1]+segment.end[1])/2;return (item.group.position.x-cx)*ux+(item.group.position.z-cz)*uz}}const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===item.room),center=getWallAxisCenter(item.room,item.wallSide,room);return item.wallSide==='back'||item.wallSide==='front'?item.group.position.x-center:item.group.position.z-center}
-  function canPlaceOnWall(item,side,offset){
+  function canPlaceOnWall(item,side,offset,wallSegmentId=null){
    // Validate the full wall-mounted object's span, not only its center.
    // Wall-mounted cabinets were previously allowed to overhang room edges.
    const alongBack=side==='back'||side==='front';
    const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(r=>r.id===item.room),bounds=room?window.ArdayHouseEditor.roomRect(room):roomBounds;
-   const customSegment=side==='custom'?(s.house?.floors?.find(floor=>floor.rooms?.some(room=>room.id===item.room))?.wallSegments||[]).find(segment=>segment.kind==='custom'&&(segment.sourceWallId===item.wallSegmentId||segment.id===item.wallSegmentId)):null;const wallHalf=(customSegment?Math.hypot(customSegment.end[0]-customSegment.start[0],customSegment.end[1]-customSegment.start[1]):(alongBack?(bounds.maxX-bounds.minX):(bounds.maxZ-bounds.minZ)))/2-.02;
+   const targetWallId=wallSegmentId||item.wallSegmentId,customSegment=side==='custom'?(s.house?.floors?.find(floor=>floor.rooms?.some(room=>room.id===item.room))?.wallSegments||[]).find(segment=>segment.kind==='custom'&&(segment.sourceWallId===targetWallId||segment.id===targetWallId)):null;const wallHalf=(customSegment?Math.hypot(customSegment.end[0]-customSegment.start[0],customSegment.end[1]-customSegment.start[1]):(alongBack?(bounds.maxX-bounds.minX):(bounds.maxZ-bounds.minZ)))/2-.02;
    const width=item.isDoor?1.24:(Number(item.width)||.35);
    const half=width/2,limit=wallHalf-half;
    if(Math.abs(offset)>limit)return false;
    for(const other of furnitureRegistry){
-    if(other===item||other.room!==item.room||!other.wallAxis||other.wallSide!==side||(side==='custom'&&other.wallSegmentId!==item.wallSegmentId))continue;
+    if(other===item||other.room!==item.room||!other.wallAxis||other.wallSide!==side||(side==='custom'&&other.wallSegmentId!==targetWallId))continue;
     const otherWidth=other.isDoor?1.24:(Number(other.width)||.35);
     const clearance=Math.max(0,(width+otherWidth)/2-.025);
     if(Math.abs(wallOffset(other)-offset)<clearance)return false;
@@ -3368,7 +3368,7 @@ function initArday3D(){
    saved.openingSillOffset=1.625;saved.openingHeight=1.95;
    saved.x=group.position.x;saved.z=group.position.z;
    const button=document.createElement('button');button.className='hotspot furniture-hotspot wall-hotspot spot-'+id;button.type='button';button.textContent=id.includes('door')?'门':'窗';button.setAttribute('aria-label',name);button.dataset.object=name;button.dataset.furnitureId=id;stage.appendChild(button);
-   const item={id,name,room,group,button,wallAxis:savedSide==='custom'?'custom':savedSide==='back'||savedSide==='front'?'x':'z',wallSide:savedSide,wallRange:range,anchor:anchor||[0,0],action,width:objectWidth,depth:.2,wallAnchorY:(anchor?.[1]??2.55)-group.position.y};
+   const item={id,name,room,group,button,wallAxis:savedSide==='custom'?'custom':savedSide==='back'||savedSide==='front'?'x':'z',wallSide:savedSide,wallSegmentId:saved?.wallSegmentId||null,wallNormal:saved?.wallNormal||null,wallRange:range,anchor:anchor||[0,0],action,width:objectWidth,depth:.2,wallAnchorY:(anchor?.[1]??2.55)-group.position.y};
    classifyFurnitureShadows(group,{name,width:0,depth:0,wallAxis:true});
    button.onclick=()=>{if(building)return;if(decorating)selectFurniture(item);else invokeFurnitureAction(item)};
    furnitureRegistry.push(item);return item;
@@ -4342,7 +4342,7 @@ if(wallMesh&&wallRecord){
        if(point.y<.1||point.y>4.7)continue;
        // Filter blocked candidates before distance ranking, so a blocked near wall
        // cannot prevent the pointer from reaching another available wall.
-       if(!canPlaceOnWall(item,candidate.side,offset))continue;
+       if(!canPlaceOnWall(item,candidate.side,offset,candidate.wallSegmentId))continue;
        const distance=point.distanceTo(raycaster.ray.origin);
        if(!best||distance<best.distance)best={side:candidate.side,wallSegmentId:candidate.wallSegmentId||null,wallNormal:candidate.side==='custom'?[candidate.nx,candidate.nz]:null,point,offset,distance};
       }
