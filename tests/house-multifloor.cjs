@@ -673,7 +673,7 @@ test("normal, build and furnishing pointer events use mutually exclusive handler
  assert.match(source,/pointerup:handleFurnishingModePointerUp/);
  assert.match(source,/gestureSurface\.addEventListener\('lostpointercapture',endPointer\)/);
  assert.match(source,/const owned=wallDrag\?\.pointerId===e\.pointerId/);
- assert.match(source,/if\(hitFurniture&&!pendingStairPlacement\)\{e\.preventDefault\(\);return true\}/);
+  assert.match(source,/if\(hitFurniture&&!wallMesh&&!pendingStairPlacement\)\{e\.preventDefault\(\);return true\}/);
  assert.match(source,/\['floor-slab','floor-surface'\]\.includes\(node\.userData\?\.architecturalRole\)/);
  assert.match(source,/function handleFurnishingModePointerDown\(e\)\{if\(constructionMode!=='decorate'\)return false/);
  const pointerdown=source.slice(source.indexOf("gestureSurface.addEventListener('pointerdown'"),source.indexOf("gestureSurface.addEventListener('pointermove'"));
@@ -1140,17 +1140,19 @@ test("completed wall-mounted furniture drags rebuild wall geometry before the fi
 });
 
 test("windows can move onto an internal custom wall and preserve a real wall opening after migration",()=>{
- const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],editor=context.ArdayHouseEditor.create(house,state.placed);
- const added=editor.addWallSegment("living",[0,-2.4],[0,2.4]);assert.equal(added.ok,true,added.reason);
- const windowRecord=state.placed.find(item=>item.id==="legacy-window");assert.ok(windowRecord);
- const moved=editor.moveObject(windowRecord.id,{wallSide:"custom",wallSegmentId:added.wallId,wallOffset:.35,y:1.675});
- assert.equal(moved.ok,true,moved.reason);assert.equal(windowRecord.wallSide,"custom");assert.equal(windowRecord.wallSegmentId,added.wallId);
- const opening=floor.openings.find(item=>item.sourceObjectId===windowRecord.id);assert.ok(opening);assert.equal(opening.wallId,added.wallId);assert.ok(Math.abs(opening.offset-.35)<.001);
- const segment=floor.wallSegments.find(item=>item.sourceWallId===added.wallId);const parts=context.ArdayHouseData.getWallSegmentsForSegment(segment,floor.wallSegments,floor.openings);
- assert.ok(parts.length>1,"custom wall must be geometrically split around the window opening");
- assert.ok(parts.every(part=>Math.abs(part.rotationY-Math.atan2(-2.4,0))<.001),"opening geometry must retain the diagonal/vertical custom wall orientation");
- context.ArdayHouseData.migrate(state);const restored=state.placed.find(item=>item.id===windowRecord.id),restoredOpening=state.house.floors[0].openings.find(item=>item.sourceObjectId===windowRecord.id);
- assert.equal(restored.wallSegmentId,added.wallId);assert.equal(restoredOpening.wallId,added.wallId);assert.ok(context.ArdayHouseData.getWallSegmentsForSegment(state.house.floors[0].wallSegments.find(item=>item.sourceWallId===added.wallId),state.house.floors[0].wallSegments,state.house.floors[0].openings).length>1);
+  const state=createFreshState(),house=context.ArdayHouseData.migrate(state),editor=context.ArdayHouseEditor.create(house,state.placed);
+  const added=editor.addWallSegment("living",[0,-2.4],[0,2.4]);assert.equal(added.ok,true,added.reason);
+  const windowRecord=state.placed.find(item=>item.id==="legacy-window");assert.ok(windowRecord);
+  const moved=editor.moveObject(windowRecord.id,{wallSide:"custom",wallSegmentId:added.wallId,wallOffset:.35,y:1.675});
+  assert.equal(moved.ok,true,moved.reason);
+  const currentWindow=state.placed.find(item=>item.id===windowRecord.id),currentFloor=house.floors[0];
+  assert.equal(currentWindow.wallSide,"custom");assert.equal(currentWindow.wallSegmentId,added.wallId);
+  const opening=currentFloor.openings.find(item=>item.sourceObjectId===windowRecord.id);assert.ok(opening);assert.equal(opening.wallId,added.wallId);assert.ok(Math.abs(opening.offset-.35)<.001);
+  const segment=currentFloor.wallSegments.find(item=>item.sourceWallId===added.wallId);const parts=context.ArdayHouseData.getWallSegmentsForSegment(segment,currentFloor.wallSegments,currentFloor.openings);
+  assert.ok(parts.length>1,"custom wall must be geometrically split around the window opening");
+  assert.ok(parts.every(part=>Math.abs(part.rotationY-Math.atan2(-2.4,0))<.001),"opening geometry must retain the diagonal/vertical custom wall orientation");
+  context.ArdayHouseData.migrate(state);const restored=state.placed.find(item=>item.id===windowRecord.id),restoredOpening=state.house.floors[0].openings.find(item=>item.sourceObjectId===windowRecord.id);
+  assert.equal(restored.wallSegmentId,added.wallId);assert.equal(restoredOpening.wallId,added.wallId);assert.ok(context.ArdayHouseData.getWallSegmentsForSegment(state.house.floors[0].wallSegments.find(item=>item.sourceWallId===added.wallId),state.house.floors[0].wallSegments,state.house.floors[0].openings).length>1);
 });
 test("custom wall opening resolves the nearest target wall when a legacy segment ID is missing",()=>{
  const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],editor=context.ArdayHouseEditor.create(house,state.placed);
