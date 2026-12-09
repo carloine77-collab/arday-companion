@@ -1130,6 +1130,18 @@ test("completed wall-mounted furniture drags rebuild wall geometry before the fi
  assert.ok(game.includes("if(!preview)save()"));
 });
 
+test("windows can move onto an internal custom wall and preserve a real wall opening after migration",()=>{
+ const state=createFreshState(),house=context.ArdayHouseData.migrate(state),floor=house.floors[0],editor=context.ArdayHouseEditor.create(house,state.placed);
+ const added=editor.addWallSegment("living",[0,-2.4],[0,2.4]);assert.equal(added.ok,true,added.reason);
+ const windowRecord=state.placed.find(item=>item.id==="legacy-window");assert.ok(windowRecord);
+ const moved=editor.moveObject(windowRecord.id,{wallSide:"custom",wallSegmentId:added.wallId,wallOffset:.35,y:1.675});
+ assert.equal(moved.ok,true,moved.reason);assert.equal(windowRecord.wallSide,"custom");assert.equal(windowRecord.wallSegmentId,added.wallId);
+ const opening=floor.openings.find(item=>item.sourceObjectId===windowRecord.id);assert.ok(opening);assert.equal(opening.wallId,added.wallId);assert.ok(Math.abs(opening.offset-.35)<.001);
+ const segment=floor.wallSegments.find(item=>item.sourceWallId===added.wallId);const parts=context.ArdayHouseData.getWallSegmentsForSegment(segment,floor.wallSegments,floor.openings);
+ assert.ok(parts.length>1,"custom wall must be geometrically split around the window opening");
+ context.ArdayHouseData.migrate(state);const restored=state.placed.find(item=>item.id===windowRecord.id),restoredOpening=state.house.floors[0].openings.find(item=>item.sourceObjectId===windowRecord.id);
+ assert.equal(restored.wallSegmentId,added.wallId);assert.equal(restoredOpening.wallId,added.wallId);
+});
 test("moving a wall-mounted opening in an editor group survives the group commit and migration", () => {
  const state = createFreshState();
  const house = context.ArdayHouseData.migrate(state);
