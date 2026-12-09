@@ -4500,9 +4500,9 @@ if(wallMesh&&wallRecord){
    const palette=[0xffe4a6,0xf4c987,0xd98d68,0xfff2d6,0xe8b879,0xf7dba7,0xc98261];
    for(let i=0;i<7;i++){
     const material=new T.MeshBasicMaterial({color:palette[i],transparent:true,opacity:.96,depthWrite:false,side:T.DoubleSide});
-    const star=new T.Mesh(starGeometry,material),angle=i/7*Math.PI*2,radius=.18+(i%2)*.08;
-    star.scale.setScalar(i%3===0?.06:.045);star.userData.baseScale=star.scale.x;
-    star.position.set(Math.cos(angle)*radius,Math.sin(angle)*(.2+(i%3)*.035),.08+(i%3)*.035);
+    const star=new T.Mesh(starGeometry,material),angle=i/7*Math.PI*2,radius=.055+(i%2)*.025;
+    star.scale.setScalar(i%3===0?.022:.016);star.userData.baseScale=star.scale.x;
+    star.position.set(Math.cos(angle)*radius,Math.sin(angle)*(.07+(i%3)*.012),.04+(i%3)*.01);
     star.rotation.z=angle*.28+(i%2?.18:-.18);group.add(star);
    }
    feedbackEffects.push({group,age:0,duration:.78,kind:'tap'});
