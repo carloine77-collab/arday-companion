@@ -201,6 +201,26 @@ function create(house,placed=[],onCommit=()=>{}){
    if(changed)surface.geometryEdited=true;
   }
  }
+ function ensureClosedRoomPerimeter(floor,room,bounds){
+  const height=finite(floor.wallHeight,4.8),wallThickness=.2;
+  const edges={back:{fixedAxis:1,fixed:bounds.minZ,alongAxis:0,min:bounds.minX,max:bounds.maxX},front:{fixedAxis:1,fixed:bounds.maxZ,alongAxis:0,min:bounds.minX,max:bounds.maxX},left:{fixedAxis:0,fixed:bounds.minX,alongAxis:1,min:bounds.minZ,max:bounds.maxZ},right:{fixedAxis:0,fixed:bounds.maxX,alongAxis:1,min:bounds.minZ,max:bounds.maxZ}};
+  floor.wallSegments=Array.isArray(floor.wallSegments)?floor.wallSegments:[];
+  room.wallIds=Array.isArray(room.wallIds)?room.wallIds:[];
+  for(const side of sides){
+   const edge=edges[side],wallId=room.id+'-wall-'+side;
+   const intervals=floor.wallSegments.filter(segment=>segment.roomId===room.id&&segment.legacySide===side&&segment.kind!=='custom'&&!segment.suppressedByUser&&Array.isArray(segment.start)&&Array.isArray(segment.end))
+    .filter(segment=>Math.abs(finite(segment.start[edge.fixedAxis])-edge.fixed)<.04&&Math.abs(finite(segment.end[edge.fixedAxis])-edge.fixed)<.04)
+    .map(segment=>[Math.max(edge.min,Math.min(finite(segment.start[edge.alongAxis]),finite(segment.end[edge.alongAxis]))),Math.min(edge.max,Math.max(finite(segment.start[edge.alongAxis]),finite(segment.end[edge.alongAxis])))])
+    .filter(range=>range[1]-range[0]>EPS).sort((a,b)=>a[0]-b[0]);
+   const merged=[];for(const range of intervals){const last=merged[merged.length-1];if(last&&range[0]<=last[1]+.025)last[1]=Math.max(last[1],range[1]);else merged.push(range.slice())}
+   const gaps=[];let cursor=edge.min;for(const range of merged){if(range[0]>cursor+.025)gaps.push([cursor,range[0]]);cursor=Math.max(cursor,range[1])}if(cursor<edge.max-.025)gaps.push([cursor,edge.max]);
+   for(const [from,to] of gaps){
+    const start=edge.fixedAxis===1?[from,edge.fixed]:[edge.fixed,from],end=edge.fixedAxis===1?[to,edge.fixed]:[edge.fixed,to],segmentId=id('wall-seal');
+    floor.wallSegments.push({id:segmentId,sourceSegmentId:segmentId,sourceT0:0,sourceT1:1,floorId:floor.id,start,end,startNodeId:null,endNodeId:null,sourceWallId:wallId,roomId:room.id,legacySide:side,segmentMode:'generated',kind:'generated',height,thickness:wallThickness,material:null,suppressedBySharedBoundary:false});
+   }
+   if(!room.wallIds.includes(wallId))room.wallIds.push(wallId);
+  }
+ }
  function resizeEdge(roomId,side,delta){
   if(!sides.includes(side))return {ok:false,reason:'未知墙面'};
   return commit('resize-room-edge',(h,p)=>{
@@ -230,7 +250,7 @@ function create(house,placed=[],onCommit=()=>{}){
     if(!a||!d||[a[0],d[0]].some(x=>x<b.minX-EPS||x>b.maxX+EPS)||[a[1],d[1]].some(z=>z<b.minZ-EPS||z>b.maxZ+EPS))return '墙体移动会使自定义墙段超出房间范围，请先调整墙段';
    }
    const previousBounds=roomRect(room);room.origin=[(b.minX+b.maxX)/2,0,(b.minZ+b.maxZ)/2];room.footprint={width,depth};
-   const invalid=validateRoom(room);if(invalid)return invalid;updateCanonicalRoomBoundary(floor,room,previousBounds,b,side);
+   const invalid=validateRoom(room);if(invalid)return invalid;updateCanonicalRoomBoundary(floor,room,previousBounds,b,side);ensureClosedRoomPerimeter(floor,room,b);
    const wall=canonicalWallSpan(floor,roomId,side);
    for(const opening of floor.openings.filter(o=>o.wallId===wall?.id)){
     const half=(side==='back'||side==='front'?width:depth)/2;
