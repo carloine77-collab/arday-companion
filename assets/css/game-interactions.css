@@ -1293,3 +1293,18 @@ header.top{position:relative}
  border-right-color:#f5e2da!important;border-bottom-color:#f5e2da!important;
 }
 .stage .drawer.profile-expanded .dossier-record-heading:focus-visible{outline-color:#b96b62!important}
+
+
+/* Profile record menu palette: cool mist blue-grey. */
+.stage .drawer.profile-expanded .dossier-record-heading{
+ background:linear-gradient(135deg,#dce5e5,#cbd8da)!important;
+}
+.stage .drawer.profile-expanded .dossier-record-kicker{color:#657a80!important}
+.stage .drawer.profile-expanded .dossier-record-heading>b{color:#34464c!important}
+.stage .drawer.profile-expanded .dossier-record-heading>strong{
+ background:#eef1ec!important;color:#4d646b!important;
+}
+.stage .drawer.profile-expanded .dossier-record-chevron{
+ border-right-color:#536a70!important;border-bottom-color:#536a70!important;
+}
+.stage .drawer.profile-expanded .dossier-record-heading:focus-visible{outline-color:#82999d!important}
