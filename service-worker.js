@@ -1,4 +1,4 @@
-const CACHE_NAME = "arday-shell-v533-custom-window-wall-binding1";
+const CACHE_NAME = "arday-shell-v534-expanded-arday-activity-letters1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -35,7 +35,7 @@ const APP_SHELL = [
   "./assets/js/chat-copy.js?v=20261119a",
   "./assets/js/chat-system.js?v=20261119a",
   "./assets/js/letter-copy.js?v=20261129-meal-missed-letters2",
-  "./assets/js/letter-copy-overrides.js?v=20261204-letter-rewrite1",
+  "./assets/js/letter-copy-overrides.js?v=20261209-expanded-arday-activity-letters1",
   "./assets/js/character-tap-lines.js?v=20261119a",
   "./assets/js/character-model.js?v=20261204-character-diagnostic2",
   "./assets/js/hall/hall-scene.js?v=20261122-exchange-label2",
