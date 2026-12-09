@@ -3291,6 +3291,7 @@ function initArday3D(){
    else if(side==='left'){group.position.set(bounds.minX+.24,y,center+clamped);group.rotation.y=Math.PI/2}
    else if(side==='right'){group.position.set(bounds.maxX-.24,y,center+clamped);group.rotation.y=-Math.PI/2}
   }
+  function isWallFaceVisible(roomGroup,side){return (roomGroup?.userData?.wallVisibilityRecords||[]).some(entry=>entry.side===side&&(entry.meshes||[]).some(mesh=>mesh.visible!==false))}
   function wallOffset(item){const room=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===item.room),center=getWallAxisCenter(item.room,item.wallSide,room);return item.wallSide==='back'||item.wallSide==='front'?item.group.position.x-center:item.group.position.z-center}
   function canPlaceOnWall(item,side,offset){
    // Validate the full wall-mounted object's span, not only its center.
@@ -4140,9 +4141,10 @@ function floorElevationForRoom(roomId){const floor=s.house?.floors?.find(f=>(f.r
   function getCustomWallLine(state,point){const start=constructionWallPoint(state.roomId,[state.startPoint.x,state.startPoint.z]),end=constructionWallPoint(state.roomId,[point.x,point.z]);return Math.hypot(end[0]-start[0],end[1]-start[1])<.3?null:{start,end}}
   function getFullRoomDivider(roomId,line){const room=s.house?.floors?.flatMap(floor=>floor.rooms||[]).find(item=>item.id===roomId);if(!room)return null;const b=window.ArdayHouseEditor.roomRect(room),[a,c]=[line.start,line.end],eps=.08;if(Math.abs(a[1]-c[1])<.015&&((Math.abs(a[0]-b.minX)<eps&&Math.abs(c[0]-b.maxX)<eps)||(Math.abs(c[0]-b.minX)<eps&&Math.abs(a[0]-b.maxX)<eps)))return {axis:'z',coordinate:(a[1]+c[1])/2};if(Math.abs(a[0]-c[0])<.015&&((Math.abs(a[1]-b.minZ)<eps&&Math.abs(c[1]-b.maxZ)<eps)||(Math.abs(c[1]-b.minZ)<eps&&Math.abs(a[1]-b.maxZ)<eps)))return {axis:'x',coordinate:(a[0]+c[0])/2};return null}
   function drawWallCreationPreview(state,point){const line=getCustomWallLine(state,point);if(!line){clearWallCreationPreview();return}if(!wallCreationPreview){const geometry=new T.BufferGeometry(),material=new T.LineBasicMaterial({color:0xb45c43,transparent:true,opacity:.95,depthTest:false});wallCreationPreview=new T.Line(geometry,material);wallCreationPreview.renderOrder=1200;scene.add(wallCreationPreview)}wallCreationPreview.geometry.setFromPoints([new T.Vector3(line.start[0],state.root.position.y+.08,line.start[1]),new T.Vector3(line.end[0],state.root.position.y+.08,line.end[1])]);wallCreationPreview.geometry.computeBoundingSphere()}
+  function isRaycastHitVisible(hit){for(let node=hit?.object;node;node=node.parent){if(node.visible===false)return false;if(node===scene)break;}return true}
   function handleBuildModePointerDown(e){if(constructionMode!=='build'||roomMode==='hall')return false;stage.querySelector('.house-wall-context-action')?.remove();const visibleRoomIds=new Set([...roomSceneRoots.values()].filter(root=>root.visible).map(root=>root.userData.houseRoomId));
    if(building&&roomMode!=='hall'){
-    const buildRoots=[...roomSceneRoots.values()].filter(root=>root.visible),architecturalHits=raycaster.intersectObjects(buildRoots,true);
+    const buildRoots=[...roomSceneRoots.values()].filter(root=>root.visible),architecturalHits=raycaster.intersectObjects(buildRoots,true).filter(isRaycastHitVisible);
     let wallMesh=null,wallRecord=null,wallHit=null,hitFurniture=false,floorHit=null,floorRoot=null,floorSurfaceId=null;
     for(const hit of architecturalHits){
      let node=hit.object,furnitureNode=false,wallNode=null,floorNode=null;
@@ -4316,10 +4318,10 @@ if(wallMesh&&wallRecord){
       const roomGroup=roomSceneRoots.get(item.room)||(item.room==='bedroom'?bedroom:item.room==='kitchen'?kitchen:item.room==='bathroom'?bathroom:living);
       const roomRecord=s.house?.floors?.flatMap(f=>f.rooms||[]).find(record=>record.id===item.room),bounds=roomRecord?window.ArdayHouseEditor.roomRect(roomRecord):roomBounds;
       const candidates=[
-       {side:'back',plane:new T.Plane(new T.Vector3(0,0,1),-(bounds.minZ+.31)),visible:()=>roomGroup.userData.backWall?.visible!==false},
-       {side:'front',plane:new T.Plane(new T.Vector3(0,0,1),-(bounds.maxZ-.31)),visible:()=>roomGroup.userData.frontWall?.visible!==false},
-       {side:'left',plane:new T.Plane(new T.Vector3(1,0,0),-(bounds.minX+.24)),visible:()=>roomGroup.userData.leftWall?.visible!==false},
-       {side:'right',plane:new T.Plane(new T.Vector3(1,0,0),-(bounds.maxX-.24)),visible:()=>roomGroup.userData.rightWall?.visible!==false}
+       {side:'back',plane:new T.Plane(new T.Vector3(0,0,1),-(bounds.minZ+.31)),visible:()=>isWallFaceVisible(roomGroup,'back')},
+       {side:'front',plane:new T.Plane(new T.Vector3(0,0,1),-(bounds.maxZ-.31)),visible:()=>isWallFaceVisible(roomGroup,'front')},
+       {side:'left',plane:new T.Plane(new T.Vector3(1,0,0),-(bounds.minX+.24)),visible:()=>isWallFaceVisible(roomGroup,'left')},
+       {side:'right',plane:new T.Plane(new T.Vector3(1,0,0),-(bounds.maxX-.24)),visible:()=>isWallFaceVisible(roomGroup,'right')}
       ];
       let best=null;
       for(const candidate of candidates){
